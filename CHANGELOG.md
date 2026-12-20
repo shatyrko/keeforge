@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixes
+
+- Fix a Mac App Group path comparison that could block database saves or recovery.
+
 ## v1.24.0 (2026-12-08)
 
 ### New Features

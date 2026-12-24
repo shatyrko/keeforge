@@ -796,6 +796,7 @@ final class DatabaseViewModel {
     /// list's drainer, the only uploader. Installed by `DatabaseSessionStore`.
     @ObservationIgnored var pendingUploadDrain: (@MainActor (DatabaseReference) async -> Void)?
     @ObservationIgnored private var isAdoptingChangedCloudCache = false
+    @ObservationIgnored private var isAdoptingChangedLocalFile = false
     private(set) var unlockStatusMessage: String
     private var entryIndex: [UUID: KPEntry] = [:]
     /// Built on first use over `currentRootGroup` + `sessionKey`; dropped with
@@ -5043,6 +5044,51 @@ final class DatabaseViewModel {
         return true
     }
 
+    /// Shows a local database's new version when another program, such as a sync
+    /// tool or KeePassXC, replaced its file. Only a session with nothing unsaved
+    /// is replaced. A version that does not open with this session's key leaves
+    /// the session as it is; the next save still reports the conflict.
+    @discardableResult
+    func adoptChangedLocalFileIfPossible() async -> Bool {
+        func canAdopt() -> Bool {
+            state == .unlocked && databaseReference.isCloudBacked == false && isLockPending == false
+                && isSaving == false && isDirty == false && hasUnsavedEditor == false
+                && saveConflict == nil && sessionUsesHardwareKey == false
+        }
+        guard canAdopt(), isAdoptingChangedLocalFile == false, let compositeKey, let observedSHA512 = openTimeSHA512 else { return false }
+        isAdoptingChangedLocalFile = true
+        defer { isAdoptingChangedLocalFile = false }
+        let expectedLockCycleID = lockCycleID
+        let observedReference = databaseReference
+
+        // Parsed before anything on screen changes, so a file that is still
+        // being written, or has another password, disturbs nothing.
+        let reloaded = await Task.detached(priority: .userInitiated) { () -> ReloadedDatabase? in
+            guard PendingLocalSaveStore.hasSaves(for: observedReference.id) == false,
+                  case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: observedReference, renewBookmark: false),
+                  let data = try? Self.readSecurityScopedData(from: url),
+                  FileDigest.sha512(data) != observedSHA512 else { return nil }
+            return try? await Self.parseReloadedDatabase(
+                data: data, reference: observedReference, compositeKey: compositeKey, cloudSyncStatus: nil
+            )
+        }.value
+        guard let reloaded, lockCycleID == expectedLockCycleID, canAdopt(),
+              databaseReference == observedReference, openTimeSHA512 == observedSHA512 else { return false }
+
+        // Replaced the way Sync Now does it, so no view outlives the tree.
+        state = .unlocking
+        isReplacingOpenDatabase = true
+        unlockStatusMessage = Self.decryptingStatusMessage
+        try? await Task.sleep(for: .milliseconds(50))
+        guard lockCycleID == expectedLockCycleID else { return false }
+        isReplacingOpenDatabase = false
+        applyReloadedDatabase(reloaded)
+        state = .unlocked
+        synchronizeSelections()
+        refreshCredentialStoreForCurrentTreeIfNeeded()
+        return true
+    }
+
     /// Same cloud file and master-key epoch: a rekey or relink elsewhere
     /// needs a fresh unlock, not an adopted cache.
     private static func cloudIdentityMatches(_ stored: DatabaseReference, _ session: DatabaseReference) -> Bool {
@@ -5254,11 +5300,14 @@ final class DatabaseViewModel {
         guard remaining > 0 else { return }
 
         inactivityTimerInterval = remaining
-        inactivityTimer = Timer.scheduledTimer(withTimeInterval: remaining, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: remaining, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.lockRequest(cause: .inactivity(SettingsService.autoLockTimeout))
             }
         }
+        // `.common`, so an open menu or file panel doesn't hold the lock back.
+        RunLoop.main.add(timer, forMode: .common)
+        inactivityTimer = timer
     }
 
     @discardableResult

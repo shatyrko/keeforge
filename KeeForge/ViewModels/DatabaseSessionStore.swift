@@ -70,6 +70,7 @@ final class DatabaseSessionStore {
             #endif
             session.refreshSharedDatabaseCacheIfPossible()
             Task { await session.adoptChangedCloudCacheIfPossible() }
+            Task { await session.adoptChangedLocalFileIfPossible() }
         }
     }
 

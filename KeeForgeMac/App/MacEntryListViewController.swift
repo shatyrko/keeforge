@@ -306,8 +306,11 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         let newIDs = Set(newRows.map(\.id))
         // Row by row is quadratic, and cannot tell two rows with one ID apart (a
         // badly merged file can hold them).
-        let differing = zip(rows, newRows).count { $0.id != $1.id } + abs(rows.count - newRows.count)
-        if differing > 500 || newIDs.count != newRows.count || Set(rows.map(\.id)).count != rows.count {
+        let oldIDs = Set(rows.map(\.id))
+        let kept = rows.lazy.map(\.id).filter(newIDs.contains)
+        let keptNow = newRows.lazy.map(\.id).filter(oldIDs.contains)
+        let differing = zip(kept, keptNow).count { $0 != $1 } + newIDs.symmetricDifference(oldIDs).count
+        if differing > 500 || newIDs.count != newRows.count || oldIDs.count != rows.count {
             rows = newRows
             tableView.reloadData()
             return

@@ -710,6 +710,12 @@ extension KDBXMerger {
                   try plaintext(lhs.passkeyPrivateKey) == plaintext(rhs.passkeyPrivateKey)
             else { return false }
 
+            guard Set(lhs.storedOTPFields.keys) == Set(rhs.storedOTPFields.keys),
+                  try lhs.storedOTPFields.allSatisfy({ key, value in
+                      try plaintext(value) == plaintext(rhs.storedOTPFields[key])
+                  })
+            else { return false }
+
             return try hasEqualTOTP(lhs.totpConfig, rhs.totpConfig)
         }
 

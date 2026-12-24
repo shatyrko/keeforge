@@ -815,6 +815,7 @@ struct DatabaseDraft: Sendable {
             passkeyPrivateKey: version.passkeyPrivateKey,
             totpConfig: version.totpConfig,
             otpURL: version.otpURL,
+            storedOTPFields: version.storedOTPFields,
             creationTime: current.creationTime,
             lastModificationTime: Date.now,
             expires: version.expires,
@@ -1127,6 +1128,8 @@ struct DatabaseDraft: Sendable {
         )
 
         let customFields = activeCustomFields(from: draft)
+        let storedOTPFields = keepsStoredCode(draft: draft, originalEntry: originalEntry)
+            ? originalEntry.storedOTPFields : [:]
         let passkeyPrivateKey = try draftPasskeyPrivateKey(
             from: draft,
             fallback: originalEntry.passkeyPrivateKey
@@ -1146,6 +1149,7 @@ struct DatabaseDraft: Sendable {
             passkeyPrivateKey: passkeyPrivateKey,
             totpConfig: try makeTOTPConfig(from: draft.totpConfig, originalEntry: originalEntry),
             otpURL: updatedOtpURL(draft: draft, originalEntry: originalEntry),
+            storedOTPFields: storedOTPFields,
             creationTime: originalEntry.creationTime,
             lastModificationTime: timestamp,
             expires: originalEntry.expires,
@@ -1161,7 +1165,7 @@ struct DatabaseDraft: Sendable {
                 from: draft,
                 customFields: customFields,
                 passkeyPrivateKey: passkeyPrivateKey
-            )),
+            )).union(originalEntry.protectedStringKeys.intersection(storedOTPFields.keys)),
             attachments: originalEntry.attachments
         )
         try validateText(in: draft, protectedStringKeys: entry.protectedStringKeys)
@@ -1212,6 +1216,21 @@ struct DatabaseDraft: Sendable {
         // A KeeOTP source in a custom-named field never owns the otp slot;
         // whatever the entry stored there must survive verbatim.
         return source.fieldName == "otp" ? source.rawQuery : originalEntry.otpURL
+    }
+
+    /// Whether the edit leaves the entry's code alone, so the fields it is
+    /// stored in, and any second code beside it, stay as they are.
+    private func keepsStoredCode(draft: EntryDraftPayload, originalEntry: KPEntry) -> Bool {
+        guard let draftConfig = draft.totpConfig, let originalConfig = originalEntry.totpConfig else {
+            return draft.totpConfig == nil && originalEntry.totpConfig == nil
+        }
+        guard draftConfig.otpauthURI == nil,
+              let originalSecret = try? originalConfig.secret.decrypt(using: sessionKey) else { return false }
+        return draftConfig.secret == originalSecret
+            && draftConfig.keeOTPSource == originalConfig.keeOTPSource
+            && draftConfig.period == originalConfig.period
+            && draftConfig.digits == originalConfig.digits
+            && draftConfig.algorithm == originalConfig.algorithm
     }
 
     private func preservedOtpURL(

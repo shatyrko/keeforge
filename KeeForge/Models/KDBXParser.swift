@@ -132,7 +132,7 @@ enum KDBXParser {
             tags: source.tags ?? [],
             hasTagsElement: source.tags != nil,
             customFields: fields.customFields.filter {
-                !$0.key.hasPrefix("TimeOtp-") && $0.key != "TOTP Settings" && $0.key != "TOTP Seed"
+                !KPEntry.isStoredOTPField($0.key)
                     && $0.key != keeOTPFieldName
                     && $0.key != PasskeyCredential.privateKeyPEMKey
             },
@@ -140,6 +140,8 @@ enum KDBXParser {
             passkeyPrivateKey: passkeyPrivateKey,
             totpConfig: totpConfig,
             otpURL: fields.otpURL,
+            storedOTPFields: fields.customFields.filter { KPEntry.isStoredOTPField($0.key) }
+                .mapValues { (try? EncryptedValue.encrypt($0, using: sessionKey)) ?? .empty },
             creationTime: source.times.creationTime,
             lastModificationTime: source.times.lastModificationTime,
             expires: source.expires,

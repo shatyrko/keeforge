@@ -35,6 +35,11 @@ struct KPEntry: Identifiable, Sendable {
     /// verbatim instead of decomposing into `TimeOtp-*` fields, which would
     /// drop the issuer/label and any custom query parameters.
     var otpURL: String?
+    /// The entry's `TimeOtp-*`, `TOTP Seed` and `TOTP Settings` fields exactly as
+    /// stored, sealed like `totpConfig`'s secret. They may hold a second code or
+    /// settings `totpConfig` cannot express (`30;S`), so the writer emits them
+    /// verbatim. Emptied when the user changes or removes the code.
+    var storedOTPFields: [String: EncryptedValue]
     var creationTime: Date?
     var lastModificationTime: Date?
     /// KeePass only considers `expiryTime` active when this flag is true.
@@ -72,6 +77,7 @@ struct KPEntry: Identifiable, Sendable {
         passkeyPrivateKey: EncryptedValue? = nil,
         totpConfig: TOTPConfig? = nil,
         otpURL: String? = nil,
+        storedOTPFields: [String: EncryptedValue] = [:],
         creationTime: Date? = nil,
         lastModificationTime: Date? = nil,
         expires: Bool = false,
@@ -97,6 +103,7 @@ struct KPEntry: Identifiable, Sendable {
         self.passkeyPrivateKey = passkeyPrivateKey
         self.totpConfig = totpConfig
         self.otpURL = otpURL
+        self.storedOTPFields = storedOTPFields
         self.creationTime = creationTime
         self.lastModificationTime = lastModificationTime
         self.expires = expires
@@ -125,6 +132,18 @@ struct KPEntry: Identifiable, Sendable {
     /// diverted, session-key-sealed private key, if present.
     var passkeyCredential: PasskeyCredential? {
         PasskeyCredential(customFields: customFields, privateKey: passkeyPrivateKey)
+    }
+
+    /// Whether a custom string belongs to KeePass's or KeeTrayTOTP's code storage.
+    static func isStoredOTPField(_ key: String) -> Bool {
+        key.hasPrefix("TimeOtp-") || key == "TOTP Settings" || key == "TOTP Seed"
+    }
+
+    /// Whether `storedOTPFields` hold a secret, and so say on their own what the code is.
+    var storedOTPFieldsHoldSecret: Bool {
+        storedOTPFields.contains {
+            $0.value.hasValue && ($0.key == "TOTP Seed" || KeePassTOTPSecretField(rawValue: $0.key) != nil)
+        }
     }
 
     /// Whether this entry has a TOTP configuration.

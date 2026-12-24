@@ -192,7 +192,13 @@ enum KDBXWriter {
             // unrelated value in the standard otp slot.
             fields.append(field(source.fieldName, source.rawQuery))
         }
-        if keeOTPSource == nil, entry.otpURL == nil, let totpConfig = entry.totpConfig {
+        // Stored code fields go back verbatim, next to an `otp` value too: they
+        // may hold a second code, or settings the config cannot express.
+        for key in entry.orderedCustomFieldKeys(in: Set(entry.storedOTPFields.keys)) {
+            fields.append(field(key, try entry.storedOTPFields[key]?.decrypt(using: sessionKey) ?? ""))
+        }
+        if keeOTPSource == nil, entry.otpURL == nil, entry.storedOTPFieldsHoldSecret == false,
+           let totpConfig = entry.totpConfig {
             fields += [
                 field(totpConfig.keePassSecretField.rawValue, try totpConfig.secret.decrypt(using: sessionKey), protected: true),
                 field("TimeOtp-Period", String(totpConfig.period), protected: false),

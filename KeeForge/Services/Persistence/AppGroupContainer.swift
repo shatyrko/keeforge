@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Single resolution point for the App Group storage the app and its AutoFill
 /// extensions share: the container directory and the shared `UserDefaults`
@@ -67,15 +68,19 @@ enum AppGroupContainer {
         #endif
         return isRedirectedForTesting
             ? testContainerURL
-            : FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) ?? ownStorageURL
+            : ownStorageURL ?? FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
     }
 
     /// A Mac build signed without an Apple team cannot have the App Group. It
     /// keeps its data in its own Application Support instead, because a
-    /// temporary directory would lose the database list and the backups.
+    /// temporary directory would lose the database list and the backups. Read
+    /// from the signature: macOS names a container the app may not use, too.
     private static let ownStorageURL: URL? = {
         #if os(macOS)
-        guard let support = try? FileManager.default.url(
+        let groups = SecTaskCreateFromSelf(nil).flatMap {
+            SecTaskCopyValueForEntitlement($0, "com.apple.security.application-groups" as CFString, nil)
+        } as? [String]
+        guard groups?.contains(identifier) != true, let support = try? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         ) else { return nil }
         let url = support.appendingPathComponent("KeeForge", isDirectory: true)
@@ -91,9 +96,7 @@ enum AppGroupContainer {
     }
 
     private static var liveDefaults: UserDefaults {
-        #if os(macOS)
-        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) == nil { return .standard }
-        #endif
+        if ownStorageURL != nil { return .standard }
         return UserDefaults(suiteName: identifier) ?? .standard
     }
 

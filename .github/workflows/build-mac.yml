@@ -43,7 +43,8 @@ jobs:
             > build/app.log 2>&1 || { grep -E 'error:|FAILED' build/app.log | sort -u | head -50; tail -30 build/app.log; exit 1; }
           app=build/dd/Build/Products/Release/KeeForge.app
           codesign --verify --deep --strict --verbose=2 "$app"
-          codesign -d --entitlements - --xml "$app" | plutil -p -
+          codesign -d --entitlements - --xml "$app" | plutil -p - | tee build/entitlements.txt
+          ! grep -q get-task-allow build/entitlements.txt
           ditto -c -k --keepParent "$app" build/KeeForge-mac.zip
           shasum -a 256 build/KeeForge-mac.zip | tee -a "$GITHUB_STEP_SUMMARY"
 

@@ -13,6 +13,8 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_ENTITLEMENTS: KeeForgeMac/KeeForgeMacSelfBuilt.entitlements
         REGISTER_APP_GROUPS: "NO"
+        # Xcode would add get-task-allow, which lets other programs read the memory.
+        CODE_SIGN_INJECT_BASE_ENTITLEMENTS: "NO"
     dependencies:REPLACE:
       - package: KDBXKit
       - package: KDBXXML

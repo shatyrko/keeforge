@@ -120,10 +120,10 @@ final class SettingsServiceTests: XCTestCase {
     #endif
 
     #if os(macOS)
-    func testAuthenticationGracePeriodDefaultsToNeverAskOnMac() {
+    func testAuthenticationGracePeriodDefaultsToThirtySecondsOnMac() {
         UserDefaults.standard.removeObject(forKey: authenticationGraceKey)
-        XCTAssertEqual(SettingsService.AuthenticationGracePeriod.defaultValue, .never)
-        XCTAssertEqual(SettingsService.authenticationGracePeriod, .never)
+        XCTAssertEqual(SettingsService.AuthenticationGracePeriod.defaultValue, .thirtySeconds)
+        XCTAssertEqual(SettingsService.authenticationGracePeriod, .thirtySeconds)
     }
     #else
     func testAuthenticationGracePeriodDefaultsToAlwaysAskOnIOS() {

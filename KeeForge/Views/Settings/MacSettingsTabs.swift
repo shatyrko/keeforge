@@ -158,7 +158,7 @@ struct MacSecuritySettingsTab: View {
             MacSettingsSeparator()
             MacSettingsRow("Clear clipboard:") {
                 MacSettingsHelpRow(help: MacSettingsHelpButton(label: "Clipboard Help",
-                    text: "KeeForge leaves the clipboard alone if you copied something else since. With Never, a copy stays until the database locks. Unlike iOS, macOS cannot exclude copies from Handoff's Universal Clipboard, so a copied password may appear on your other devices' clipboards.",
+                    text: "KeeForge leaves the clipboard alone if you copied something else since. With Never, a copy stays until the database locks.",
                     identifier: "settings.security.clipboard.help")) {
                     Picker("Clipboard Clear Timeout", selection: $settings.clipboardTimeout) {
                         ForEach(SettingsService.ClipboardTimeout.allCases, id: \.self) { Text($0.title).tag($0) }

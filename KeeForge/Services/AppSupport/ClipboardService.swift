@@ -57,8 +57,9 @@ import AppKit
 
 /// macOS pasteboard behavior.
 ///
-/// `NSPasteboard` has no expiration or "local only" options, so the iOS
-/// guarantees are approximated as closely as the platform allows:
+/// `NSPasteboard` has no expiration, so the iOS guarantees are approximated as
+/// closely as the platform allows:
+/// - every copy is `.currentHostOnly`, which keeps it off Universal Clipboard;
 /// - every copy is marked with `org.nspasteboard.ConcealedType` so clipboard
 ///   managers (Alfred, Maccy, Paste, ...) skip recording it;
 /// - a timer clears the pasteboard after `SettingsService.clipboardTimeout`
@@ -68,11 +69,8 @@ import AppKit
 ///   `changeCount` guard. Every Mac lock trigger (screen lock, screensaver,
 ///   sleep, user switching, explicit lock) scrubs; the iOS
 ///   backgrounding exemption does not apply here, since none of those mean
-///   the user is switching apps to paste — and macOS has no expiration or
-///   Universal Clipboard exclusion to fall back on.
-///
-/// There is no macOS equivalent of iOS's `.localOnly` (Universal Clipboard
-/// exclusion) — Settings documents this honest regression.
+///   the user is switching apps to paste — and macOS has no expiration to
+///   fall back on.
 @MainActor
 enum ClipboardService {
     /// De-facto standard type that tells clipboard managers not to store this
@@ -88,7 +86,8 @@ enum ClipboardService {
 
     static func copy(_ string: String) {
         let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
+        // Empties the pasteboard too, and keeps what follows off Universal Clipboard.
+        pasteboard.prepareForNewContents(with: .currentHostOnly)
         pasteboard.setString(string, forType: .string)
         pasteboard.setString("", forType: concealedType)
         ownedChangeCount = pasteboard.changeCount

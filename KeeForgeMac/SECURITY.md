@@ -562,7 +562,7 @@ copied subsequently. With the clear timeout set to Never there is no timer, so
 only a lock or a later copy removes the value.
 
 macOS has no equivalent of the iOS `.localOnly` and `.expirationDate` copy options.
-Copied secrets can follow the user's Universal Clipboard setting. The clear timer
+Copied secrets are `.currentHostOnly`, so Universal Clipboard does not carry them. The clear timer
 lives in the process, so a quit that goes ahead clears a still-owned copy itself,
 with the same `changeCount` guard (`MacWindowCoordinator`); it locks no session.
 Quit, logout, restart and every other `NSApplication.terminate` reach

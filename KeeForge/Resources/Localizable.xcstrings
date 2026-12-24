@@ -44444,54 +44444,54 @@
         }
       }
     },
-    "KeeForge leaves the clipboard alone if you copied something else since. With Never, a copy stays until the database locks. Unlike iOS, macOS cannot exclude copies from Handoff's Universal Clipboard, so a copied password may appear on your other devices' clipboards." : {
+    "KeeForge leaves the clipboard alone if you copied something else since. With Never, a copy stays until the database locks." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hast du seitdem etwas anderes kopiert, lässt KeeForge die Zwischenablage unverändert. Mit „Nie“ bleibt eine Kopie erhalten, bis die Datenbank gesperrt wird. Anders als iOS kann macOS Kopien nicht von der universellen Zwischenablage von Handoff ausnehmen, daher kann ein kopiertes Passwort in den Zwischenablagen deiner anderen Geräte erscheinen."
+            "value" : "Hast du seitdem etwas anderes kopiert, lässt KeeForge die Zwischenablage unverändert. Mit „Nie“ bleibt eine Kopie erhalten, bis die Datenbank gesperrt wird."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge no toca el portapapeles si has copiado otra cosa desde entonces. Con «Nunca», una copia se mantiene hasta que se bloquea la base de datos. A diferencia de iOS, macOS no puede excluir las copias del portapapeles universal de Handoff, así que una contraseña copiada puede aparecer en el portapapeles de tus otros dispositivos."
+            "value" : "KeeForge no toca el portapapeles si has copiado otra cosa desde entonces. Con «Nunca», una copia se mantiene hasta que se bloquea la base de datos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge ne touche pas au presse-papiers si vous avez copié autre chose entre-temps. Avec « Jamais », une copie reste jusqu'au verrouillage de la base de données. Contrairement à iOS, macOS ne peut pas exclure les copies du presse-papiers universel de Handoff : un mot de passe copié peut donc apparaître dans le presse-papiers de vos autres appareils."
+            "value" : "KeeForge ne touche pas au presse-papiers si vous avez copié autre chose entre-temps. Avec « Jamais », une copie reste jusqu'au verrouillage de la base de données."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge non tocca gli appunti se nel frattempo hai copiato altro. Con “Mai”, una copia resta finché il database non si blocca. A differenza di iOS, macOS non può escludere le copie dagli appunti universali di Handoff, quindi una password copiata può comparire negli appunti degli altri tuoi dispositivi."
+            "value" : "KeeForge non tocca gli appunti se nel frattempo hai copiato altro. Con “Mai”, una copia resta finché il database non si blocca."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その後に別のものをコピーした場合、KeeForge はクリップボードを変更しません。「しない」では、データベースがロックされるまでコピーが残ります。iOS と異なり、macOS では Handoff のユニバーサルクリップボードからコピーを除外できないため、コピーしたパスワードがほかのデバイスのクリップボードに表示されることがあります。"
+            "value" : "その後に別のものをコピーした場合、KeeForge はクリップボードを変更しません。「しない」では、データベースがロックされるまでコピーが残ります。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если вы с тех пор скопировали что-то другое, KeeForge не трогает буфер обмена. При «Никогда» копия остаётся до блокировки базы данных. В отличие от iOS, macOS не может исключить копии из универсального буфера обмена Handoff, поэтому скопированный пароль может появиться в буфере обмена других ваших устройств."
+            "value" : "Если вы с тех пор скопировали что-то другое, KeeForge не трогает буфер обмена. При «Никогда» копия остаётся до блокировки базы данных."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果你之后拷贝了其他内容，KeeForge 不会改动剪贴板。选择“永不”时，拷贝会保留到数据库锁定为止。与 iOS 不同，macOS 无法将拷贝排除在“接力”的通用剪贴板之外，因此拷贝的密码可能会出现在你其他设备的剪贴板中。"
+            "value" : "如果你之后拷贝了其他内容，KeeForge 不会改动剪贴板。选择“永不”时，拷贝会保留到数据库锁定为止。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果你之後拷貝了其他內容，KeeForge 不會變更剪貼簿。選擇「永不」時，拷貝會保留到資料庫鎖定為止。與 iOS 不同，macOS 無法將拷貝排除在「接力」的通用剪貼簿之外，因此拷貝的密碼可能會出現在你其他裝置的剪貼簿中。"
+            "value" : "如果你之後拷貝了其他內容，KeeForge 不會變更剪貼簿。選擇「永不」時，拷貝會保留到資料庫鎖定為止。"
           }
         }
       }

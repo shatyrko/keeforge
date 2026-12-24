@@ -55,7 +55,9 @@ enum SecurityScopedBookmarkManager {
             return true
         }
 
-        return url.pathComponents.contains(".Trash")
+        // Syncthing moves a replaced or deleted file into `.stversions`; following
+        // it there would keep saving to a copy that never syncs.
+        return url.pathComponents.contains(".Trash") || url.pathComponents.contains(".stversions")
     }
 
     static func resolveURL(from bookmarkData: Data) -> (url: URL, isStale: Bool)? {

@@ -476,6 +476,11 @@ enum LocalDatabaseSaver {
         guard baseline.covers(currentSHA512) else {
             return .conflict(remoteSHA512: currentSHA512, remoteData: currentData)
         }
+        #if os(macOS)
+        // Refused before the recovery record exists, so a file made writable
+        // again saves at once instead of asking for recovery.
+        if FileManager.default.isWritableFile(atPath: location.url.path) == false { throw CocoaError(.fileWriteNoPermission) }
+        #endif
 
         if authorization.enforcesEpoch {
             try PendingLocalSaveStore.validateReferenceAssociation(reference)

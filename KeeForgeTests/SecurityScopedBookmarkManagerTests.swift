@@ -143,6 +143,11 @@ final class SecurityScopedBookmarkManagerTests: XCTestCase {
         XCTAssertFalse(SecurityScopedBookmarkManager.isInTrashDirectory(url))
     }
 
+    func testSyncthingOldVersionsCountAsTrash() {
+        let url = URL(fileURLWithPath: "/Users/me/Sync/.stversions/Passwords~20260101-120000.kdbx")
+        XCTAssertTrue(SecurityScopedBookmarkManager.isInTrashDirectory(url))
+    }
+
     private func makeTemporaryFileURL(name: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)

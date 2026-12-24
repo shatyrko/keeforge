@@ -304,6 +304,14 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     /// views, the selection and the scroll position.
     private func applyRowChanges(_ newRows: [MacEntryListSnapshot.Row], refreshingAll: Bool) {
         let newIDs = Set(newRows.map(\.id))
+        // Row by row is quadratic, and cannot tell two rows with one ID apart (a
+        // badly merged file can hold them).
+        let differing = zip(rows, newRows).count { $0.id != $1.id } + abs(rows.count - newRows.count)
+        if differing > 500 || newIDs.count != newRows.count || Set(rows.map(\.id)).count != rows.count {
+            rows = newRows
+            tableView.reloadData()
+            return
+        }
         let oldByID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         tableView.beginUpdates()
         let removed = IndexSet(rows.indices.filter { newIDs.contains(rows[$0].id) == false })

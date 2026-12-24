@@ -1,0 +1,103 @@
+name: Build Mac app
+
+# Builds the Mac app and runs its unit tests side by side. The app is ad-hoc
+# signed (project-self-built.yml) and kept as the `KeeForge-mac` artifact.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    # The only GitHub image with Xcode 27; Swift 6.3 crashes on the Mac app.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate the project
+        env:
+          DROPBOX_APP_KEY: ciplaceholderdropboxappkey
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          BOOTSTRAP_LOCAL_CONFIG_FROM_ENV=1 ./ci_scripts/prepare_build_config.sh .
+          xcodegen generate --spec project-self-built.yml
+
+      - name: Build
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build -project KeeForge.xcodeproj -scheme KeeForgeMac -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd \
+            -skipPackagePluginValidation ARCHS=arm64 DEVELOPMENT_TEAM= \
+            > build/app.log 2>&1 || { grep -E 'error:|FAILED' build/app.log | sort -u | head -50; tail -30 build/app.log; exit 1; }
+          app=build/dd/Build/Products/Release/KeeForge.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - --xml "$app" | plutil -p -
+          ditto -c -k --keepParent "$app" build/KeeForge-mac.zip
+          shasum -a 256 build/KeeForge-mac.zip | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KeeForge-mac
+          path: build/KeeForge-mac.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: app-build-log
+          path: build/app.log
+
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate the project
+        env:
+          DROPBOX_APP_KEY: ciplaceholderdropboxappkey
+        run: |
+          brew install xcodegen
+          BOOTSTRAP_LOCAL_CONFIG_FROM_ENV=1 ./ci_scripts/prepare_build_config.sh .
+          xcodegen generate
+
+      # The same run and verdict as `macos-unit-tests` in tests.yml.
+      - name: Run the Mac unit tests
+        run: |
+          set -uo pipefail
+          mkdir -p build
+          result=build/macos-unit.xcresult
+          set +e
+          xcodebuild test -project KeeForge.xcodeproj -scheme KeeForgeMac -destination 'platform=macOS' \
+            -only-testing:KeeForgeMacTests -skipPackagePluginValidation \
+            -retry-tests-on-failure -test-iterations 3 -resultBundlePath "$result" \
+            GCC_OPTIMIZATION_LEVEL=s CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_ENTITLEMENTS= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            > build/macos-unit.log 2>&1
+          status=$?
+          set -e
+          grep -E 'error:|Executed [0-9]+ tests' build/macos-unit.log | sort -u | tail -80 || true
+          python3 ci_scripts/validate_xcresult_summary.py \
+            --result-bundle "$result" --suite KeeForgeMacTests --xcodebuild-exit "$status"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-unit-tests
+          path: |
+            build/macos-unit.log
+            build/macos-unit.xcresult
+          if-no-files-found: warn
+          retention-days: 14

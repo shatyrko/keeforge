@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is a modified version of [KeeForge](https://github.com/KeeForge/KeeForge) 1.24.0, not the official app. [FORK.md](FORK.md) lists what was changed and how to build it.
+
 <p align="center">
   <img src=".github/assets/KeeForge-iOS-Default-1024x1024@1x.png" alt="KeeForge app icon" width="128" />
 </p>

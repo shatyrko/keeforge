@@ -1,0 +1,21 @@
+# The Mac app signed without an Apple team, for building it yourself:
+#   xcodegen generate --spec project-self-built.yml
+# Its own bundle ID keeps it apart from the App Store app. The browser helper and
+# the AutoFill extension are left out: neither works without an Apple team.
+include:
+  - project.yml
+targets:
+  KeeForgeMac:
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.shatyrko.keeforge
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_ENTITLEMENTS: KeeForgeMac/KeeForgeMacSelfBuilt.entitlements
+        REGISTER_APP_GROUPS: "NO"
+    dependencies:REPLACE:
+      - package: KDBXKit
+      - package: KDBXXML
+      - package: SiteMatching
+      - package: OneTimeCodes
+      - package: RemoteFileTransports

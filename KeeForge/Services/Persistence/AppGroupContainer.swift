@@ -67,15 +67,34 @@ enum AppGroupContainer {
         #endif
         return isRedirectedForTesting
             ? testContainerURL
-            : FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
+            : FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) ?? ownStorageURL
     }
+
+    /// A Mac build signed without an Apple team cannot have the App Group. It
+    /// keeps its data in its own Application Support instead, because a
+    /// temporary directory would lose the database list and the backups.
+    private static let ownStorageURL: URL? = {
+        #if os(macOS)
+        guard let support = try? FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ) else { return nil }
+        let url = support.appendingPathComponent("KeeForge", isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)) != nil else { return nil }
+        return url
+        #else
+        return nil
+        #endif
+    }()
 
     static var defaults: UserDefaults {
         isRedirectedForTesting ? testDefaults : liveDefaults
     }
 
     private static var liveDefaults: UserDefaults {
-        UserDefaults(suiteName: identifier) ?? .standard
+        #if os(macOS)
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) == nil { return .standard }
+        #endif
+        return UserDefaults(suiteName: identifier) ?? .standard
     }
 
     private static let testSuiteName = identifier + ".unit-tests"

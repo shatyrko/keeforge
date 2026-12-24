@@ -102,7 +102,9 @@ jobs:
             > build/macos-unit.log 2>&1
           status=$?
           set -e
-          grep -E 'error:|Executed [0-9]+ tests' build/macos-unit.log | sort -u | tail -80 || true
+          # The failed assertions, one line each; the app's own system messages are noise.
+          grep -aE "Tests\.swift:[0-9]+: error: |Test Case .* failed|: error: .*\.swift|Restarting after" build/macos-unit.log \
+            | sed -E 's#^.*/KeeForgeTests/##' | cut -c1-600 | sort | uniq -c | head -200 || true
           python3 ci_scripts/validate_xcresult_summary.py \
             --result-bundle "$result" --suite KeeForgeMacTests --xcodebuild-exit "$status"
 
@@ -110,8 +112,6 @@ jobs:
         if: always()
         with:
           name: mac-unit-tests-${{ matrix.part }}
-          path: |
-            build/macos-unit.log
-            build/macos-unit.xcresult
+          path: build/macos-unit.log
           if-no-files-found: warn
           retention-days: 14

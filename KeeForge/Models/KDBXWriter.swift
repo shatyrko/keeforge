@@ -192,19 +192,23 @@ enum KDBXWriter {
             // unrelated value in the standard otp slot.
             fields.append(field(source.fieldName, source.rawQuery))
         }
-        // Stored code fields go back verbatim, next to an `otp` value too: they
+        // The active code in KeePass's own fields is written under the names
+        // KeePass 2 expects. Every other stored code field goes back verbatim: it
         // may hold a second code, or settings the config cannot express.
-        for key in entry.orderedCustomFieldKeys(in: Set(entry.storedOTPFields.keys)) {
-            fields.append(field(key, try entry.storedOTPFields[key]?.decrypt(using: sessionKey) ?? ""))
-        }
-        if keeOTPSource == nil, entry.otpURL == nil, entry.storedOTPFieldsHoldSecret == false,
-           let totpConfig = entry.totpConfig {
-            fields += [
+        var writtenKeys: Set<String> = []
+        if keeOTPSource == nil, entry.otpURL == nil, let totpConfig = entry.totpConfig,
+           entry.storedOTPFieldsHoldSecret == false || entry.storedOTPFields[totpConfig.keePassSecretField.rawValue]?.hasValue == true {
+            let codeFields = [
                 field(totpConfig.keePassSecretField.rawValue, try totpConfig.secret.decrypt(using: sessionKey), protected: true),
                 field("TimeOtp-Period", String(totpConfig.period), protected: false),
                 field("TimeOtp-Length", String(totpConfig.digits), protected: false),
                 field("TimeOtp-Algorithm", totpConfig.algorithm.keePassName, protected: false),
             ]
+            fields += codeFields
+            writtenKeys = Set(codeFields.map(\.key))
+        }
+        for key in entry.orderedCustomFieldKeys(in: Set(entry.storedOTPFields.keys).subtracting(writtenKeys)) {
+            fields.append(field(key, try entry.storedOTPFields[key]?.decrypt(using: sessionKey) ?? ""))
         }
 
         // The diverted passkey PEM goes back under its key at its stored

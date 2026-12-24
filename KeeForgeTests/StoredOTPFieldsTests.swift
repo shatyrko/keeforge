@@ -33,7 +33,9 @@ final class StoredOTPFieldsTests: XCTestCase {
         ]
         for fields in cases {
             let model = model(fields)
-            XCTAssertEqual(try written(model.rootGroup, model.meta), Dictionary(uniqueKeysWithValues: fields))
+            // KeePass's own fields may gain the missing period, length and algorithm.
+            let saved = try written(model.rootGroup, model.meta)
+            for (key, value) in fields { XCTAssertEqual(saved[key], value, key) }
         }
     }
 

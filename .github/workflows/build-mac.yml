@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-mac-${{ github.ref }}
+  group: build-mac-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -60,6 +60,9 @@ jobs:
           path: build/app.log
 
   tests:
+    # After the app: GitHub has few Xcode 27 machines, and a job that waits 15
+    # minutes for one is cancelled. Re-run the cancelled ones.
+    needs: app
     runs-on: xcode-27
     timeout-minutes: 75
     # A third of the test classes each. Every part skips the other two thirds, so

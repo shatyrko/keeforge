@@ -561,7 +561,7 @@ pasteboard's `changeCount` still matches KeeForge's write, preserving anything
 copied subsequently. With the clear timeout set to Never there is no timer, so
 only a lock or a later copy removes the value.
 
-macOS has no equivalent of the iOS `.localOnly` and `.expirationDate` copy options.
+macOS has no equivalent of the iOS `.expirationDate` copy option.
 Copied secrets are `.currentHostOnly`, so Universal Clipboard does not carry them. The clear timer
 lives in the process, so a quit that goes ahead clears a still-owned copy itself,
 with the same `changeCount` guard (`MacWindowCoordinator`); it locks no session.

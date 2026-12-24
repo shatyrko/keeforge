@@ -177,7 +177,7 @@ final class AppSettingsViewModelTests: XCTestCase {
         let model = AppSettingsViewModel()
 
         #if os(macOS)
-        XCTAssertEqual(model.authenticationGracePeriod, .never)
+        XCTAssertEqual(model.authenticationGracePeriod, .thirtySeconds)
         #else
         XCTAssertEqual(model.authenticationGracePeriod, .alwaysAsk)
         #endif

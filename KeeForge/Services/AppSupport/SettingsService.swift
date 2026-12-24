@@ -129,7 +129,7 @@ enum SettingsService {
 
         /// Used until the user picks a period.
         #if os(macOS)
-        static let defaultValue = AuthenticationGracePeriod.never
+        static let defaultValue = AuthenticationGracePeriod.thirtySeconds
         #else
         static let defaultValue = AuthenticationGracePeriod.alwaysAsk
         #endif

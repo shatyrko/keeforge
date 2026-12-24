@@ -853,8 +853,21 @@ private struct MacEntryEditorAlerts: ViewModifier {
 
     private var pendingLockRequest: DatabaseViewModel.PendingLockRequest? { session.coordinator.pendingLockRequest }
 
+    /// How long an automatic lock waits for an answer before it saves by itself.
+    private static let unansweredLockDelay: Duration = .seconds(60)
+
     func body(content: Content) -> some View {
         content
+            .task(id: pendingLockRequest?.id) {
+                // The user walked away: a half-edited entry must not keep the
+                // database open. The version before the edit stays in its history.
+                guard let request = pendingLockRequest, request.manuallyTriggered == false else { return }
+                try? await Task.sleep(for: Self.unansweredLockDelay)
+                // Another trigger may have replaced the request meanwhile; the newest one is resumed.
+                guard Task.isCancelled == false, let current = pendingLockRequest, current.id == request.id,
+                      session.canSaveAndLock else { return }
+                session.save(resuming: current)
+            }
             .alert("Save your changes before locking?", isPresented: Binding(
                 get: { pendingLockRequest != nil && session.isPresentingChild == false },
                 set: { _ in }

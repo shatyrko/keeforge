@@ -5,6 +5,8 @@ final class MacGroupEditorLockPrompt {
     private(set) var alert: NSAlert?
     private var request: DatabaseViewModel.PendingLockRequest?
     private var answeredRequest: DatabaseViewModel.PendingLockRequest?
+    /// How long an automatic lock waits for an answer before it saves by itself.
+    var unansweredLockDelay: Duration = .seconds(60)
     var present: @MainActor (NSAlert, NSWindow, @escaping @MainActor (NSApplication.ModalResponse) -> Void) -> Void = {
         $0.beginSheetModal(for: $1, completionHandler: $2)
     }
@@ -40,6 +42,12 @@ final class MacGroupEditorLockPrompt {
             default:
                 Task { await coordinator.continueEditingAfterLockRequest() }
             }
+        }
+        guard pending.manuallyTriggered == false else { return }
+        Task { [weak self, weak alert, unansweredLockDelay] in
+            try? await Task.sleep(for: unansweredLockDelay)
+            guard let self, let alert, self.alert === alert, alert.buttons.first?.isEnabled == true else { return }
+            alert.window.sheetParent?.endSheet(alert.window, returnCode: .alertFirstButtonReturn)
         }
     }
 

@@ -5,6 +5,7 @@
 ### New Features
 
 - Steam verification codes show as Steam's five letters and digits, everywhere a code is shown, copied or filled, and survive editing the entry. Set one up by pasting an `otpauth://` link with `encoder=steam` or a `steam://` key.
+- On Mac, show an entry's verification code setup as a QR code, to add the code to a phone: the QR button beside the code in the entry details. It holds the code's secret, so it asks for Touch ID or your password like revealing a password, and closes when you click, press a key or the database locks.
 
 ### Fixes
 

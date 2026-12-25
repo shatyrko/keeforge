@@ -123,7 +123,8 @@ public struct OTPAuthURI: Sendable, Equatable {
 
     /// The enrollment link for a code, in the form KeePassXC writes: the label
     /// is `issuer:account`, and `algorithm` and `encoder` appear only when they
-    /// are not the defaults. An empty issuer or account is left out.
+    /// are not the defaults. An empty issuer or account is left out. The label
+    /// drops a colon in the issuer, which would end it there.
     public static func string(
         secret: String,
         issuer: String,
@@ -133,7 +134,7 @@ public struct OTPAuthURI: Sendable, Equatable {
         algorithm: TOTPAlgorithm = .sha1,
         encoder: TOTPEncoder = .decimal
     ) -> String {
-        let label = [issuer, accountName].filter { !$0.isEmpty }.map(percentEncoded).joined(separator: ":")
+        let label = [issuer.replacingOccurrences(of: ":", with: ""), accountName].filter { !$0.isEmpty }.map(percentEncoded).joined(separator: ":")
         let digits = encoder == .steam ? TOTPEncoder.steamCodeLength : digits
         var uri = "otpauth://totp/\(label)?secret=\(percentEncoded(secret))&period=\(period)&digits=\(digits)"
         if !issuer.isEmpty {

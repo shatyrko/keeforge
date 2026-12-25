@@ -138,6 +138,7 @@ final class OTPAuthURITests: XCTestCase {
         let uri = try OTPAuthURI(string: link)
         XCTAssertEqual(uri.secret, "JBSWY3DPEHPK3PXP")
         XCTAssertEqual(uri.issuer, text)
+        XCTAssertEqual(uri.accountName, text)
         XCTAssertEqual([uri.period, uri.digits], [60, 8])
         XCTAssertEqual(uri.algorithm, .sha512)
         XCTAssertEqual(

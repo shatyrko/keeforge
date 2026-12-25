@@ -482,6 +482,7 @@ struct TOTPSection: View {
         .onChange(of: config.period) { updateTOTP() }
         .onChange(of: config.digits) { updateTOTP() }
         .onChange(of: config.algorithm) { updateTOTP() }
+        .onChange(of: config.encoder) { updateTOTP() }
         .onChange(of: sessionKey) { updateTOTP() }
         .onDisappear { totpVM.stop() }
     }

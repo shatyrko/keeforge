@@ -494,6 +494,12 @@ has to cover it. It applies Block Screen Capture to itself when it is created,
 before it is first shown, since the key-window sweep would only reach it once
 it is key; the same best-effort limits apply.
 
+The same panel shows a verification code's setup QR code (the detail row's Show
+as QR Code button). Unlike the code itself, the image gives away the secret for
+good, so it takes the reveal gate and rechecks (reason "Show setup QR code") and
+closes on the same triggers. The `otpauth` link and its image exist only in
+memory and never reach the clipboard or a file.
+
 With Settings ▸ General ▸ Show Password Strength on (off by default), each
 entry-list row shows its password's rating as four segments, with the level in
 its tooltip and VoiceOver label, and no reveal gate. A row decrypts its password

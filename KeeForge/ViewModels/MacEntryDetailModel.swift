@@ -311,6 +311,18 @@ final class MacEntryDetailModel {
         return disclose(.password, reason: String(localized: "View password"), then: present)
     }
 
+    /// The setup QR code gives away the code's secret, not one short-lived code, so it takes the reveal gate.
+    @discardableResult
+    func showVerificationCodeQR(present: @escaping @MainActor (VerificationCodeQRModel) -> Void) -> Task<Void, Never>? {
+        guard isVisible, let isSteam = entry.flatMap({ $0.totpConfig.map { $0.encoder == .steam } }) else { return nil }
+        return disclose(.verificationCode, reason: String(localized: "Show setup QR code")) { [weak self] link in
+            guard let self else { return }
+            let title = title.isEmpty ? String(localized: "(untitled)") : title
+            guard let model = VerificationCodeQRModel(title: title, link: link, isSteam: isSteam) else { return }
+            present(model)
+        }
+    }
+
     func isShowingCopied(_ kind: MacEntryField.Kind) -> Bool {
         guard let field = Self.feedbackField(for: kind) else { return false }
         return copyFeedback.field(copiedFor: source.entryID) == field
@@ -394,6 +406,16 @@ final class MacEntryDetailModel {
     private static func secret(of kind: MacEntryField.Kind, in entry: KPEntry, session: DatabaseViewModel) -> String? {
         if kind == .password {
             return entry.hasPassword ? session.resolvedPassword(for: entry) : nil
+        }
+        if kind == .verificationCode {
+            return session.sessionKey.flatMap {
+                VerificationCodeQRModel.setupLink(
+                    for: entry,
+                    title: session.resolvingFieldReferencesIncludingProtectedValues(entry.title),
+                    username: session.resolvingFieldReferencesIncludingProtectedValues(entry.username),
+                    sessionKey: $0
+                )
+            }
         }
         return rawValue(of: kind, in: entry).map(session.resolvingFieldReferencesIncludingProtectedValues)
     }

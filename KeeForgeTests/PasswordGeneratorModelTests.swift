@@ -82,8 +82,8 @@ final class PasswordGeneratorModelTests: XCTestCase {
         let options = PasswordGenerator.Options(mode: .passphrase, wordCount: 4, separator: "a")
         let model = PasswordGeneratorModel(loadOptions: { options }, saveOptions: { _ in })
 
-        XCTAssertEqual(model.maximumEntropyBits, PasswordGenerator.minimumEntropyBits(options: options))
-        XCTAssertEqual(model.strength?.entropyBits ?? 0, model.maximumEntropyBits, accuracy: 0.001,
+        XCTAssertEqual(model.generatedEntropyBits, PasswordGenerator.minimumEntropyBits(options: options))
+        XCTAssertEqual(model.strength?.entropyBits ?? 0, model.generatedEntropyBits, accuracy: 0.001,
                        "Letters as a separator would otherwise credit each letter as random")
     }
 

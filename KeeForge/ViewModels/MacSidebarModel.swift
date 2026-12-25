@@ -33,7 +33,9 @@ enum MacSidebarSelection: Hashable {
 extension DatabaseViewModel {
     /// The entries a sidebar selection lists, in display order.
     func entries(for selection: MacSidebarSelection) -> [KPEntry] {
-        sortedEntries(unsortedEntries(for: selection))
+        // The report lists the worst first.
+        if selection == .collection(.passwordReport) { return unsortedEntries(for: selection) }
+        return sortedEntries(unsortedEntries(for: selection))
     }
 
     /// The entries a sidebar selection lists, in tree order, for checks that need no sort.
@@ -43,6 +45,7 @@ extension DatabaseViewModel {
         case .collection(.verificationCodes): verificationCodeEntries
         case .collection(.passkeys): passkeyEntries
         case .collection(.favorites): favoriteEntries
+        case .collection(.passwordReport): passwordReport.listedEntries(in: self)
         // The Mac sidebar selects tags and the Recycle Bin as their own rows.
         case .collection(.tags), .collection(.recycleBin): []
         case .group(let groupID): group(withID: groupID)?.entries ?? []
@@ -126,7 +129,7 @@ struct MacSidebarSnapshot: Equatable {
         }
     }
 
-    static let libraryCollections: [DatabaseCollection] = [.allEntries, .verificationCodes, .passkeys, .favorites]
+    static let libraryCollections: [DatabaseCollection] = [.allEntries, .verificationCodes, .passkeys, .favorites, .passwordReport]
 
     let sections: [Section]
 
@@ -180,7 +183,7 @@ struct MacSidebarSnapshot: Equatable {
                     id: .collection(collection),
                     title: collection.title,
                     icon: .symbol(collection.systemImage),
-                    count: counts[collection],
+                    count: collection == .passwordReport ? nil : counts[collection],
                     children: [],
                     accessibilityIdentifier: "sidebar.collection.\(collection.rawValue)"
                 )

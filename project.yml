@@ -361,6 +361,9 @@ targets:
       - path: KeeForge/Services/AutoFill/PasswordGenerator.swift
       - path: KeeForge/Resources/eff_large_wordlist.txt
         buildPhase: resources
+      - path: KeeForge/Resources/common_words.txt
+        buildPhase: resources
+      - path: KeeForge/Services/AutoFill/PasswordPatterns.swift
       - path: KeeForge/Services/AutoFill/PasswordStrengthEstimator.swift
       - path: KeeForge/Views/Components/PasswordDisplay.swift
       - path: KeeForge/Views/Components/PasswordInputRow.swift
@@ -438,6 +441,9 @@ targets:
       - path: KeeForge/Services/AutoFill/PasswordGenerator.swift
       - path: KeeForge/Resources/eff_large_wordlist.txt
         buildPhase: resources
+      - path: KeeForge/Resources/common_words.txt
+        buildPhase: resources
+      - path: KeeForge/Services/AutoFill/PasswordPatterns.swift
       - path: KeeForge/Services/AutoFill/PasswordStrengthEstimator.swift
       - path: KeeForge/Views/Components/PasswordDisplay.swift
       - path: KeeForge/Views/Components/PasswordInputRow.swift

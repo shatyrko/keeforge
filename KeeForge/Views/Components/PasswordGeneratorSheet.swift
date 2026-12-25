@@ -177,7 +177,7 @@ struct PasswordGeneratorSheet: View {
     private var strengthIndicator: some View {
         PasswordStrengthIndicator(
             password: model.suggestion,
-            maximumEntropyBits: model.maximumEntropyBits,
+            generatedEntropyBits: model.generatedEntropyBits,
             caption: .rating
         )
     }

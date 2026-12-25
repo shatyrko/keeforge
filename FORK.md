@@ -35,6 +35,9 @@ For the official app, use the App Store or the upstream releases.
 - Favorites, deleting old versions, own images as icons, and a manual order.
 - SSH keys with a passphrase, a question before the SSH agent signs, Auto-Type,
   and Large Type that fills the screen, also from the password generator.
+- A password report for weak, reused and expiring passwords (Mac), and a strength
+  rating that knows common words and patterns, as KeePassXC's does.
+- A check for leaked passwords with Have I Been Pwned, only on request (Mac).
 - Four fixes from upstream's main branch after 1.24.0.
 
 ## Building the Mac app

@@ -17,6 +17,7 @@ struct EntryRowActions {
     static let moveDownIdentifier = "entry-row.move-down-context"
     static let moveIdentifier = "entry-row.move-context"
     static let favoriteIdentifier = "entry-row.favorite-context"
+    static let reportExclusionIdentifier = "entry-row.report-exclusion-context"
     static let changeIconIdentifier = "entry-row.change-icon-context"
     static let selectIdentifier = "entry-row.select-context"
     static let deleteIdentifier = "entry-row.delete-context"
@@ -201,6 +202,27 @@ struct EntryRowActions {
     static func toggleFavorites(_ entryIDs: Set<UUID>, session: DatabaseViewModel) {
         do {
             guard try session.setFavorite(areFavorites(entryIDs, session: session) == false, entryIDs: entryIDs) else { return }
+            Task { await session.saveHandlingError() }
+        } catch {
+            session.presentSaveError(error)
+        }
+    }
+
+    // MARK: - Password report
+
+    /// Whether every one of `entryIDs` is left out of the report, so toggling them takes them back in.
+    static func areExcludedFromReports(_ entryIDs: Set<UUID>, session: DatabaseViewModel) -> Bool {
+        entryIDs.isEmpty == false && entryIDs.allSatisfy { session.entry(withID: $0)?.isExcludedFromReports == true }
+    }
+
+    static func reportExclusionTitle(isExcluded: Bool) -> String {
+        isExcluded ? String(localized: "Include in Password Report") : String(localized: "Exclude from Password Report")
+    }
+
+    static func toggleReportExclusion(_ entryIDs: Set<UUID>, session: DatabaseViewModel) {
+        do {
+            let isExcluded = areExcludedFromReports(entryIDs, session: session)
+            guard try session.setExcludedFromReports(isExcluded == false, entryIDs: entryIDs) else { return }
             Task { await session.saveHandlingError() }
         } catch {
             session.presentSaveError(error)

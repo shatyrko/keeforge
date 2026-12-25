@@ -15,6 +15,7 @@ final class MacWorkspaceAlerts {
         case syncFailure(reconnectProvider: String?)
         case pushFailure(PendingUploadAlert)
         case discardPendingUpload
+        case leakCheck
     }
 
     enum ConflictChoice: Equatable {
@@ -89,6 +90,7 @@ final class MacWorkspaceAlerts {
         var unlocked: Bool
         var cycle: Int
         var deletionID: String?
+        var asksToCheckLeaks: Bool
         var saveError: DatabaseSaveError?
         var lockRequest: DatabaseViewModel.PendingLockRequest?
         var conflict: SaveConflict?
@@ -112,6 +114,7 @@ final class MacWorkspaceAlerts {
             unlocked: session.state == .unlocked,
             cycle: session.lockCycleID,
             deletionID: presentation.pendingDeletion?.id,
+            asksToCheckLeaks: presentation.asksToCheckLeaks,
             saveError: presentation.presentedSaveError,
             lockRequest: session.pendingLockRequest?.reason == .draft ? session.pendingLockRequest : nil,
             conflict: session.saveConflict,
@@ -139,12 +142,14 @@ final class MacWorkspaceAlerts {
             lastPromptRequestID = state.promptRequestID
             dismissPresented()
             if presentation.pendingDeletion != nil { presentation.pendingDeletion = nil }
+            if presentation.asksToCheckLeaks { presentation.asksToCheckLeaks = false }
             if presentation.presentedSaveError != nil { presentation.presentedSaveError = nil }
             return
         }
         if let presented {
             switch presented.kind {
             case .deletion(let id) where id != state.deletionID: dismissPresented()
+            case .leakCheck where state.asksToCheckLeaks == false: dismissPresented()
             case .saveError(let error) where error != state.saveError: dismissPresented()
             case .saveConflict where presentedConflict != state.conflict: dismissPresented()
             case .lockDraft(let request, let readOnly) where request != state.lockRequest || readOnly != state.readOnly: dismissPresented()
@@ -176,6 +181,8 @@ final class MacWorkspaceAlerts {
             .saveError(error)
         } else if let id = state.deletionID {
             .deletion(id)
+        } else if state.asksToCheckLeaks {
+            .leakCheck
         } else if state.hasMergeFailure {
             .mergeFailure
         } else if state.hasPendingUploadMergeFailure {
@@ -295,6 +302,17 @@ final class MacWorkspaceAlerts {
             }
         case .discardPendingUpload:
             return MacDatabasesAlerts.makeDiscardAlert(for: session.databaseReference)
+        case .leakCheck:
+            alert.messageText = String(localized: "Check your passwords for leaks?")
+            alert.informativeText = String(localized: """
+                KeeForge asks Have I Been Pwned, a free service that collects passwords from known data leaks.
+
+                For each different password it sends the first 5 of the 40 characters of the password's SHA-1 hash to \(PwnedPasswordsService.host), and nothing else. The answer lists every leaked password whose hash starts like that, and KeeForge compares them on this Mac. Your passwords, user names and websites are never sent.
+
+                Like any website, the service sees your IP address and how many requests you make. The results are forgotten when the database locks.
+                """)
+            addButton(String(localized: "Check for Leaks"), identifier: "leak-check.confirm", to: alert)
+            addButton(String(localized: "Cancel"), identifier: "leak-check.cancel", to: alert).keyEquivalent = "\u{1b}"
         }
         return alert
     }
@@ -350,6 +368,9 @@ final class MacWorkspaceAlerts {
             guard presentation.pendingDeletion?.id == id else { return }
             presentation.pendingDeletion = nil
             if response == .alertFirstButtonReturn { deletion?.performDeletion(viewModel: session) }
+        case .leakCheck:
+            presentation.asksToCheckLeaks = false
+            if response == .alertFirstButtonReturn { session.passwordReport.checkLeaks(session) }
         case .saveError(let error):
             if presentation.presentedSaveError == error { presentation.presentedSaveError = nil }
         case .lockDraft(let request, let readOnly):

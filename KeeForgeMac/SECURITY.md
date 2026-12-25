@@ -515,6 +515,32 @@ protected value
 Anyone who can see the screen sees the levels, which tell an onlooker which
 entries have weak passwords.
 
+The Password Report ([PasswordReport](../KeeForge/ViewModels/PasswordReport.swift))
+reads every live password once when it is opened, and again only those that
+change, off the main actor and with no reveal gate. The plaintext goes right after
+its rating; what stays until the lock is the estimated bits and an HMAC-SHA256
+digest under a random key that the lock replaces, which only says which passwords
+are equal. The rows name weak passwords with their bits and the entries that share
+one, never a password. Anyone who can see the screen of an open database learns
+which entries those are.
+
+Check for Leaks… in the report is the only part that uses the network, and only
+after its alert is confirmed
+([PwnedPasswordsService](../KeeForge/Services/AppSupport/PwnedPasswordsService.swift)).
+Off the main actor it hashes each different password with SHA-1 and asks
+`api.pwnedpasswords.com` for the hashes that share the first 5 of its 40
+characters; the comparison happens on the Mac. There is one request per different
+prefix, at most four at a time in random order, over an ephemeral session without
+cache or cookies, with a generic `User-Agent` and padded answers. Entries excluded
+from the report are never asked about. The service, or whoever can read its
+traffic, learns the Mac's IP address, roughly how many different passwords there
+are, and 20 bits of each one's hash: not enough to know a password, but enough to
+rule a guess out. An answer that is not entirely well-formed, any status but 200
+and any network error stop the check with the reason, and what has no answer
+counts as not checked, never as safe. The counts stay in memory by the keyed
+digest above, so a changed password is unchecked again, and a lock cancels the
+check and drops them.
+
 The History sheet ([MacEntryHistorySession](../KeeForge/ViewModels/MacEntryHistorySession.swift))
 compares the selected stored version with the current entry. Protected values
 (and values reached through a protected field reference) are decrypted in memory
@@ -1080,7 +1106,7 @@ The source entitlements in [KeeForgeMac.entitlements](KeeForgeMac.entitlements) 
 | `com.apple.security.app-sandbox` | Sandboxes both release channels. |
 | `com.apple.security.files.user-selected.read-write` | Access to files selected by the user. |
 | `com.apple.security.files.bookmarks.app-scope` | Persistent access through security-scoped bookmarks. |
-| `com.apple.security.network.client` | Outbound provider sync, opt-in favicon fetching, feedback submission, and channel-specific store/update operations. |
+| `com.apple.security.network.client` | Outbound provider sync, opt-in favicon fetching, the leaked-password check, feedback submission, and channel-specific store/update operations. |
 | `com.apple.security.application-groups` | Shared encrypted vault caches and extension metadata in `group.com.keevault.shared`; the browser bridge socket in the separate team-prefixed `com.keevault.app` group, which the AutoFill extension does not have. |
 | `keychain-access-groups` | Team-prefixed `com.keevault.sharedkeychain`, shared with AutoFill. |
 | `com.apple.security.device.usb` | YubiKey challenge-response: HID feature reports to a plugged-in key's OTP interface ([MacYubiKeyHID](../KeeForge/Services/Security/MacYubiKeyHID.swift)). |

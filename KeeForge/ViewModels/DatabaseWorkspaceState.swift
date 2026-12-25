@@ -20,6 +20,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
     case passkeys
     /// Mac Library only: entries tagged `FavoriteTag`.
     case favorites
+    /// Mac Library only: `PasswordReport`'s findings, in its own order.
+    case passwordReport
     case tags
     case recycleBin
 
@@ -37,7 +39,7 @@ enum DatabaseCollection: String, Hashable, Sendable {
             String(localized: "All")
         case .verificationCodes:
             String(localized: "Codes")
-        case .passkeys, .favorites, .tags, .recycleBin:
+        case .passkeys, .favorites, .passwordReport, .tags, .recycleBin:
             title
         }
     }
@@ -52,6 +54,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
             String(localized: "Passkeys")
         case .favorites:
             String(localized: "Favorites")
+        case .passwordReport:
+            String(localized: "Password Report")
         case .tags:
             String(localized: "Tags")
         case .recycleBin:
@@ -69,6 +73,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
             "person.badge.key"
         case .favorites:
             "star"
+        case .passwordReport:
+            "exclamationmark.shield"
         case .tags:
             "tag"
         case .recycleBin:
@@ -93,6 +99,8 @@ struct DatabaseCollectionCounts: Equatable, Sendable {
         case .verificationCodes: verificationCodes
         case .passkeys: passkeys
         case .favorites: favorites
+        // The report counts by problem, and only once it has read the passwords.
+        case .passwordReport: 0
         case .tags: tags
         case .recycleBin: recycleBin
         }

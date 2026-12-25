@@ -68,11 +68,11 @@ struct PasswordStrengthIndicator: View {
     }
 
     let password: String
-    var maximumEntropyBits: Double = .infinity
+    var generatedEntropyBits: Double?
     var caption: Caption = .strength
 
     private var estimate: PasswordStrengthEstimate? {
-        PasswordStrengthEstimator.estimate(password, maximumEntropyBits: maximumEntropyBits)
+        PasswordStrengthEstimator.estimate(password, generatedEntropyBits: generatedEntropyBits)
     }
 
     var body: some View {

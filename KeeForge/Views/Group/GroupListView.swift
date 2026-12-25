@@ -115,7 +115,7 @@ struct GroupListView: View {
         case .verificationCodes: viewModel.verificationCodeEntries
         case .passkeys: viewModel.passkeyEntries
         case .favorites: viewModel.favoriteEntries
-        case .tags, .recycleBin: []
+        case .passwordReport, .tags, .recycleBin: []
         case nil: visibleEntries
         }
         return entries.map(\.id).filter { EntryRowActions(entryID: $0, session: viewModel).canSelect }
@@ -587,6 +587,8 @@ struct GroupListView: View {
             return String(localized: "\(viewModel.collectionCounts.passkeys) entries")
         case .favorites:
             return String(localized: "\(viewModel.collectionCounts.favorites) entries")
+        case .passwordReport:
+            return nil
         case .tags:
             return String(localized: "\(viewModel.collectionCounts.tags) tags in this database")
         case .recycleBin:
@@ -680,6 +682,8 @@ struct GroupListView: View {
                 emptyTitle: "No Favorites",
                 emptyDescription: "Entries you add to Favorites appear here."
             )
+        case .passwordReport:
+            EmptyView()
         case .tags:
             TagListRows(viewModel: viewModel)
         case .recycleBin:

@@ -73,6 +73,7 @@ final class MacMainMenuTests: XCTestCase {
             (DatabaseCollection.verificationCodes.title, "2", command, "showVerificationCodes:"),
             (DatabaseCollection.passkeys.title, "3", command, "showPasskeys:"),
             (DatabaseCollection.favorites.title, "4", command, "showFavorites:"),
+            (DatabaseCollection.passwordReport.title, "5", command, "showPasswordReport:"),
         ] + sortItems + [
             ("Ascending", "", [], "chooseSortDirection:"),
             ("Descending", "", [], "chooseSortDirection:"),
@@ -94,7 +95,7 @@ final class MacMainMenuTests: XCTestCase {
             ("Databases", "0", shift, "showDatabasesWindow:"),
             ("Bring All to Front", "", [], "arrangeInFront:"),
         ], [("KeeForge Help", "", [], "showHelp:"), ("Report a Bug", "", [], "reportBug:")]]
-        let databaseActions: Set<String> = ["importPasswords:", "mergeFromFile:", "exportDatabase:", "exportPasskeys:", "newEntry:", "newGroup:", "saveDatabase:", "closeDatabase:", "copyUsername:", "copyPassword:", "copyURL:", "copyVerificationCode:", "autoTypeEntry:", "editEntry:", "duplicateSelectedEntry:", "moveSelectedEntries:", "moveSelectionUp:", "moveSelectionDown:", "deleteSelection:", "findEntry:", "showAllEntries:", "showVerificationCodes:", "showPasskeys:", "showFavorites:", "toggleFavorite:", "chooseSortOrder:", "chooseSortDirection:", "expandAllGroups:", "collapseAllGroups:", "showInLargeType:", "lockDatabase:", "syncNow:", "discardPendingUpload:", "showDatabaseSettings:", "changeMasterKey:"]
+        let databaseActions: Set<String> = ["importPasswords:", "mergeFromFile:", "exportDatabase:", "exportPasskeys:", "newEntry:", "newGroup:", "saveDatabase:", "closeDatabase:", "copyUsername:", "copyPassword:", "copyURL:", "copyVerificationCode:", "autoTypeEntry:", "editEntry:", "duplicateSelectedEntry:", "moveSelectedEntries:", "moveSelectionUp:", "moveSelectionDown:", "deleteSelection:", "findEntry:", "showAllEntries:", "showVerificationCodes:", "showPasskeys:", "showFavorites:", "showPasswordReport:", "toggleFavorite:", "chooseSortOrder:", "chooseSortDirection:", "expandAllGroups:", "collapseAllGroups:", "showInLargeType:", "lockDatabase:", "syncNow:", "discardPendingUpload:", "showDatabaseSettings:", "changeMasterKey:"]
         let appActions: Set<String> = ["showAboutPanel:", "showSettings:", "newDatabase:", "openDatabase:", "showHelp:", "reportBug:", "checkForUpdates:", "showDatabasesWindow:", "connectToServer:", "showCloudRecovery:", "lockAllDatabases:", "showPasswordGenerator:"]
         for (top, contracts) in zip(menu.items, expected) {
             let submenu = try XCTUnwrap(top.submenu)
@@ -125,7 +126,8 @@ final class MacMainMenuTests: XCTestCase {
         ].map { $0.map(localized) })
         XCTAssertEqual(separatedTitles(menu.items[3]), [
             [localized("Hide Sidebar")], [DatabaseCollection.allEntries.title, DatabaseCollection.verificationCodes.title,
-             DatabaseCollection.passkeys.title, DatabaseCollection.favorites.title],
+             DatabaseCollection.passkeys.title, DatabaseCollection.favorites.title,
+             DatabaseCollection.passwordReport.title],
             [localized("Sort By")] + DatabaseViewModel.SortOrder.allCases.map(\.title),
             ["Ascending", "Descending"].map(localized), ["Expand All Groups", "Collapse All Groups"].map(localized),
             [localized("Show in Large Type")], [localized("Enter Full Screen")],

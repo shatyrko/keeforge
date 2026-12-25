@@ -695,6 +695,9 @@ final class DatabaseViewModel {
     @ObservationIgnored private var sortedEntryOrders = SortedOrderCache()
     @ObservationIgnored private var sortedGroupOrders = SortedOrderCache()
     @ObservationIgnored private var listPasswordStrengths = PasswordStrengthCache()
+    #if os(macOS)
+    @ObservationIgnored let passwordReport = PasswordReport()
+    #endif
     /// Passwords decrypted and rated for list rows, for `ListDisplayCachesTests`.
     @ObservationIgnored private(set) var listPasswordStrengthRatingCount = 0
     /// Decoded custom icons for the list rows; the view layer decodes.
@@ -2390,6 +2393,22 @@ final class DatabaseViewModel {
         return true
     }
 
+    /// Leaves several entries out of the password report, or takes them back
+    /// in, as one staged change. Returns whether anything was staged.
+    @discardableResult
+    func setExcludedFromReports(_ isExcluded: Bool, entryIDs: Set<UUID>) throws -> Bool {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        let changed = allEntries.filter { entryIDs.contains($0.id) && $0.isExcludedFromReports != isExcluded }.map(\.id)
+        guard changed.isEmpty == false else { return false }
+
+        var staged = try makeWorkingDraft()
+        for entryID in changed {
+            staged = try staged.apply(.setEntryExcludedFromReports(entryID: entryID, isExcluded: isExcluded))
+        }
+        stageDraft(staged)
+        return true
+    }
+
     /// Moves entries among the others of their group. Returns whether anything was staged.
     @discardableResult
     func reorderEntries(_ entryIDs: Set<UUID>, in groupID: UUID, to placement: SiblingPlacement) throws -> Bool {
@@ -3043,6 +3062,9 @@ final class DatabaseViewModel {
         sortedEntryOrders.removeAll()
         sortedGroupOrders.removeAll()
         listPasswordStrengths.removeAll()
+        #if os(macOS)
+        passwordReport.reset()
+        #endif
         customIconImages.removeAll()
         credentialStoreShowsDraft = false
         openTimeSHA512 = nil

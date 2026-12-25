@@ -169,6 +169,56 @@ final class MacEntryHistorySessionTests: XCTestCase {
         XCTAssertNil(history.restore(), "A closed sheet restores nothing")
     }
 
+    func testDeletingAVersionKeepsTheSheetOnTheNextOneThroughTheSave() async throws {
+        let entry = try entryWithHistory()
+        let session = try await makeSession(entries: [entry])
+        defer { session.lockRequest(force: true) }
+        session.workspace.selectedEntryID = entry.id
+        let presentation = MacWorkspacePresentation()
+        presentation.showEntryHistory(entryID: entry.id, in: session, currentSession: { session })
+        let history = try XCTUnwrap(presentation.currentEntryHistory(in: session))
+        history.appeared()
+        XCTAssertEqual(history.selectedIndex, 1)
+
+        let save = try XCTUnwrap(history.deleteSelectedVersion())
+        XCTAssertEqual(history.versions.map(\.entry.title), ["GitHub (work)"])
+        XCTAssertEqual(history.selectedVersion?.title, "GitHub (work)")
+        XCTAssertNotNil(history.versionModel)
+        await save.value
+        XCTAssertNil(session.saveError)
+        XCTAssertFalse(session.isDirty)
+        XCTAssertTrue(presentation.currentEntryHistory(in: session) === history, "Its own save does not close it")
+        XCTAssertEqual(session.entry(withID: entry.id)?.lastModificationTime, entry.lastModificationTime)
+        XCTAssertEqual(session.entry(withID: entry.id)?.history.count, 1, "The deletion records no version of its own")
+
+        await history.deleteAllVersions()?.value
+        XCTAssertTrue(history.isCurrent)
+        XCTAssertTrue(history.versions.isEmpty)
+        XCTAssertNil(history.versionModel)
+        XCTAssertFalse(history.canDelete)
+        XCTAssertNil(history.deleteAllVersions())
+        try session.applyEntryEdit(.updateEntry(entryID: entry.id, draft: EntryDraftPayload(title: "Renamed")))
+        XCTAssertNil(presentation.currentEntryHistory(in: session), "Another change still closes it")
+    }
+
+    func testAReadOnlyDatabaseDeletesNoVersions() async throws {
+        let entry = try entryWithHistory()
+        let session = try await makeSession(entries: [entry])
+        defer { session.lockRequest(force: true) }
+        session.workspace.selectedEntryID = entry.id
+        DatabaseListStore.testUpsert(session.databaseReference)
+        defer { DatabaseListStore.clearAll() }
+        session.setReadOnly(true)
+        XCTAssertTrue(session.isReadOnly)
+        let history = MacEntryHistorySession(entryID: entry.id, session: session, currentSession: { session })
+        XCTAssertFalse(history.canDelete)
+        XCTAssertFalse(history.canDeleteSelected)
+        XCTAssertNil(history.deleteSelectedVersion())
+        XCTAssertThrowsError(try session.deleteEntryVersions(entryID: entry.id, historyIndices: [0]))
+        XCTAssertThrowsError(try session.deleteAllEntryVersions())
+        XCTAssertEqual(session.storedVersionCounts.versions, 2)
+    }
+
     // MARK: - Support
 
     /// The current entry and two stored versions, the newer stored second, as KeePass appends.

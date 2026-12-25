@@ -187,6 +187,11 @@ enum EntryEdit: Codable, Sendable, Equatable {
     /// does not fix — KeePass appends oldest-first, this app prepends. Callers
     /// must not pass a position from a sorted display list.
     case restoreEntryVersion(entryID: UUID, historyIndex: Int)
+    /// Removes stored versions, addressed like `restoreEntryVersion`. No new
+    /// version is recorded and the entry's modification time stays.
+    case deleteEntryVersions(entryID: UUID, historyIndices: Set<Int>)
+    /// Removes every stored version of every entry, the recycle bin's included.
+    case deleteAllEntryVersions
     /// Reparent into another group. A move stamps `<LocationChanged>` and
     /// leaves `<LastModificationTime>` alone, the same shape as recycling.
     case moveEntry(entryID: UUID, destinationGroupID: UUID)

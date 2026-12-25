@@ -292,6 +292,38 @@ final class MacDatabaseSettingsModelTests: XCTestCase {
         XCTAssertEqual(sheet.shell.window?.isVisible, false)
     }
 
+    func testDeletingAllOldVersionsCountsTheBinAndWaitsForAnOpenEditor() async throws {
+        let old = KPEntry(title: "Old")
+        let mail = KPEntry(title: "Mail", history: [old, old])
+        let gone = KPEntry(title: "Gone", history: [old])
+        let bin = KPGroup(name: "Recycle Bin", entries: [gone])
+        let root = KPGroup(name: "Root", entries: [mail, KPEntry(title: "New")], groups: [bin], recycleBinUUID: bin.id)
+        let session = try await TestDatabaseSupport.makeUnlockedSession(root: root, bundle: Bundle(for: Self.self))
+        defer { session.lockRequest(force: true) }
+        let model = MacDatabaseSettingsModel(reference: session.databaseReference, session: session)
+        XCTAssertEqual(model.storedVersionCounts.versions, 3)
+        XCTAssertEqual(model.storedVersionCounts.entries, 2)
+        XCTAssertTrue(model.canDeleteAllVersions)
+
+        let alert = MacDatabaseSettingsSheet.deleteAllVersionsAlert(counts: model.storedVersionCounts)
+        XCTAssertEqual(alert.messageText, String(localized: "Delete \(3) earlier versions?"))
+        XCTAssertTrue(alert.informativeText.contains(String(localized: "Entries that lose their earlier versions: \(2).")))
+        XCTAssertEqual(alert.buttons.map(\.keyEquivalent), ["", "\r"], "Return cancels")
+        XCTAssertTrue(alert.buttons[0].hasDestructiveAction)
+
+        model.isWindowBusy = { true }
+        XCTAssertFalse(model.canDeleteAllVersions)
+        await model.deleteAllVersions()
+        XCTAssertEqual(session.storedVersionCounts.versions, 3)
+
+        model.isWindowBusy = { false }
+        await model.deleteAllVersions()
+        XCTAssertEqual(session.storedVersionCounts.versions, 0)
+        XCTAssertFalse(session.isDirty)
+        XCTAssertFalse(model.canDeleteAllVersions)
+        XCTAssertEqual(model.storedVersionsSummary, String(localized: "No Earlier Versions"))
+    }
+
     private func reference() throws -> DatabaseReference {
         let url = try KDBXTestFixture.test.url(in: Bundle(for: Self.self))
         return try TestDatabaseSupport.makeReference(for: url, autoFillEnabled: false)

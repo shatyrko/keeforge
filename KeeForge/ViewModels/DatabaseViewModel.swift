@@ -2675,6 +2675,33 @@ final class DatabaseViewModel {
         try applyEntryEdit(.restoreEntryVersion(entryID: entryID, historyIndex: historyIndex))
     }
 
+    /// Removes stored versions of one entry, addressed like `restoreEntryVersion`.
+    /// Refused while a save runs: a merge save replays later edits onto the
+    /// merged tree, where the same position can hold another version.
+    func deleteEntryVersions(entryID: UUID, historyIndices: Set<Int>) throws {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        guard isSaving == false else { throw SaveError.saveContextUnavailable }
+        guard historyIndices.isEmpty == false else { return }
+        try applyEntryEdit(.deleteEntryVersions(entryID: entryID, historyIndices: historyIndices))
+    }
+
+    /// How many earlier versions the whole database stores, the recycle bin's
+    /// included, and in how many entries.
+    var storedVersionCounts: (versions: Int, entries: Int) {
+        _ = contentRevision
+        return (currentRootGroup?.allEntries ?? []).reduce(into: (0, 0)) { counts, entry in
+            counts.0 += entry.history.count
+            counts.1 += entry.history.isEmpty ? 0 : 1
+        }
+    }
+
+    func deleteAllEntryVersions() throws {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        guard isSaving == false else { throw SaveError.saveContextUnavailable }
+        guard storedVersionCounts.versions > 0 else { return }
+        try applyEntryEdit(.deleteAllEntryVersions)
+    }
+
     func setGroupExcludedFromAutoFill(_ excluded: Bool, groupID: UUID) throws {
         // Re-including writes an explicit `True` rather than `inherit`, so that
         // a group inside an excluded parent can actually be turned back on.

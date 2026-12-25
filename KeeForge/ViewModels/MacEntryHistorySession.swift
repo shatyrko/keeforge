@@ -15,6 +15,18 @@ final class MacEntryHistorySession: Identifiable {
         let selectedEntryID: UUID?
     }
 
+    /// Enough of the entry to notice any other change to it or its versions.
+    private struct Shape: Equatable {
+        let modified: Date?
+        let versions: [Date?]
+
+        init?(_ entry: KPEntry?) {
+            guard let entry else { return nil }
+            modified = entry.lastModificationTime
+            versions = entry.history.map(\.lastModificationTime)
+        }
+    }
+
     let entryID: UUID
     let session: DatabaseViewModel
     let copyFeedback: MacCopyFeedback
@@ -25,7 +37,9 @@ final class MacEntryHistorySession: Identifiable {
     private(set) var isClosed = false
     private var isVisible = false
 
-    @ObservationIgnored private let stamp: Stamp
+    private var stamp: Stamp
+    /// The entry's shape after this sheet's own deletion, until its save ends: saving changes the content revision too.
+    private var ownDeletion: Shape?
     @ObservationIgnored private let currentSession: @MainActor () -> DatabaseViewModel?
     @ObservationIgnored private let copyToClipboard: @MainActor (String) -> Void
 
@@ -50,7 +64,14 @@ final class MacEntryHistorySession: Identifiable {
     /// False once closed, locked, or the content or selection it opened under changed.
     var isCurrent: Bool {
         isClosed == false && session.state == .unlocked && session.sessionKey != nil
-            && Self.stamp(of: session) == stamp && session.entry(withID: entryID) != nil
+            && matchesStamp && session.entry(withID: entryID) != nil
+    }
+
+    private var matchesStamp: Bool {
+        let now = Self.stamp(of: session)
+        if now == stamp { return true }
+        guard let ownDeletion, now.lockCycleID == stamp.lockCycleID, now.selectedEntryID == stamp.selectedEntryID else { return false }
+        return Shape(session.entry(withID: entryID)) == ownDeletion
     }
 
     var current: KPEntry? {
@@ -196,6 +217,56 @@ final class MacEntryHistorySession: Identifiable {
         }
         close()
         return Task { await session.saveHandlingError() }
+    }
+
+    // MARK: - Delete
+
+    /// Not while a save runs: its end changes the versions' revision under the sheet.
+    var canDelete: Bool {
+        isCurrent && session.isReadOnly == false && session.isSaving == false && versions.isEmpty == false
+    }
+
+    var canDeleteSelected: Bool {
+        canDelete && selectedVersion != nil
+    }
+
+    @discardableResult
+    func deleteSelectedVersion() -> Task<Void, Never>? {
+        guard canDeleteSelected, let selectedIndex else { return nil }
+        return delete([selectedIndex])
+    }
+
+    @discardableResult
+    func deleteAllVersions() -> Task<Void, Never>? {
+        guard canDelete else { return nil }
+        return delete(Set(versions.map(\.index)))
+    }
+
+    /// Unlike a restore the sheet stays, on the next older version, and saves. A save that fails closes it, so the
+    /// window's own alert can be answered.
+    private func delete(_ indices: Set<Int>) -> Task<Void, Never>? {
+        let position = versions.firstIndex { indices.contains($0.index) } ?? 0
+        let session = session
+        do {
+            try session.deleteEntryVersions(entryID: entryID, historyIndices: indices)
+        } catch {
+            session.presentSaveError(error)
+            return nil
+        }
+        stamp = Self.stamp(of: session)
+        ownDeletion = Shape(session.entry(withID: entryID))
+        selectedModel?.invalidate()
+        selectedModel = nil
+        selectedComparison = nil
+        selectedIndex = nil
+        let remaining = versions
+        if remaining.isEmpty == false { select(remaining[min(position, remaining.count - 1)].index) }
+        return Task {
+            await session.saveHandlingError()
+            guard isCurrent, session.saveError == nil, session.saveConflict == nil else { return close() }
+            stamp = Self.stamp(of: session)
+            ownDeletion = nil
+        }
     }
 
     private static func stamp(of session: DatabaseViewModel) -> Stamp {

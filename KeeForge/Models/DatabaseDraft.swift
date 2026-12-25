@@ -219,6 +219,12 @@ struct DatabaseDraft: Sendable {
             updatedState = try applyUpdateGroup(groupID: groupID, draft: draft)
         case .restoreEntryVersion(let entryID, let historyIndex):
             updatedState = try applyRestoreEntryVersion(entryID: entryID, historyIndex: historyIndex)
+        case .deleteEntryVersions(let entryID, let historyIndices):
+            updatedState = try applyDeleteEntryVersions(
+                entryID: entryID, historyIndices: historyIndices, binaryPoolFields: &binaryPoolFields
+            )
+        case .deleteAllEntryVersions:
+            updatedState = applyDeleteAllEntryVersions(binaryPoolFields: &binaryPoolFields)
         case .restoreEntry(let entryID, let destinationGroupID):
             let path = findEntryLocation(entryID: entryID, in: currentRootGroupStorage)?.groupPath
             try validateRestore(sourcePath: path, destinationGroupID: destinationGroupID)
@@ -770,6 +776,44 @@ struct DatabaseDraft: Sendable {
             }
         }
         return refs
+    }
+
+    private func applyDeleteEntryVersions(
+        entryID: UUID,
+        historyIndices: Set<Int>,
+        binaryPoolFields: inout [Data]?
+    ) throws -> (rootGroup: KPGroup, meta: KPMeta) {
+        guard let location = findEntryLocation(entryID: entryID, in: currentRootGroupStorage) else {
+            throw DraftError.entryNotFound(entryID)
+        }
+        let history = location.entry.history
+        if let missing = historyIndices.first(where: { history.indices.contains($0) == false }) {
+            throw DraftError.historyVersionNotFound(entryID: entryID, index: missing)
+        }
+        let updatedRootGroup = try replacingEntry(at: location, with: location.entry.removingHistoryVersions(at: historyIndices))
+        return (Self.droppingFiles(of: historyIndices.map { history[$0] }, from: updatedRootGroup, pool: &binaryPoolFields),
+                currentMetaStorage)
+    }
+
+    private func applyDeleteAllEntryVersions(binaryPoolFields: inout [Data]?) -> (rootGroup: KPGroup, meta: KPMeta) {
+        func strip(_ group: KPGroup) {
+            for index in group.entries.indices where group.entries[index].history.isEmpty == false {
+                group.entries[index] = group.entries[index]
+                    .removingHistoryVersions(at: Set(group.entries[index].history.indices))
+            }
+            group.groups.forEach(strip)
+        }
+        let updatedRootGroup = currentRootGroupStorage.deepCopy()
+        strip(updatedRootGroup)
+        return (Self.droppingFiles(of: currentRootGroupStorage.allEntries.flatMap(\.history), from: updatedRootGroup,
+                                   pool: &binaryPoolFields), currentMetaStorage)
+    }
+
+    private static func droppingFiles(of versions: [KPEntry], from root: KPGroup, pool: inout [Data]?) -> KPGroup {
+        guard let fields = pool else { return root }
+        let cleaned = AttachmentPoolCleanup.removingUnreferenced(AttachmentPoolCleanup.refs(in: versions), root: root, pool: fields)
+        pool = cleaned.pool
+        return cleaned.root
     }
 
     /// Whether a restore would keep the state it replaces, i.e. whether it can be undone.

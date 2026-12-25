@@ -174,6 +174,7 @@ final class MacWorkspaceSheets {
             let settings = MacDatabaseSettingsSheet(model: model)
             settings.presentChild = { [weak self] in self?.present($0, $1, $2) }
             let session = session, presentation = presentation
+            model.isWindowBusy = { presentation.freezesWorkspace(session) }
             model.windowStatus = { MacDatabaseStatus.make(session: session, presentation: presentation) }
             // The card's action belongs to the window, so the sheet steps aside first.
             model.performStatusAction = { [weak settings] action in

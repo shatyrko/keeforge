@@ -42,6 +42,8 @@ final class MacDatabaseSettingsModel {
     /// Set by a database window: its status card's status, and that card's actions.
     @ObservationIgnored var windowStatus: (@MainActor () -> MacDatabaseStatus)?
     @ObservationIgnored var performStatusAction: (@MainActor (MacDatabaseStatus.Action) -> Void)?
+    /// Set by a database window: an open entry editor or running save, which an edit from here would disturb.
+    @ObservationIgnored var isWindowBusy: (@MainActor () -> Bool)?
     let list: DatabaseListViewModel
     var selection = Tab.general
     var nickname: String
@@ -82,6 +84,27 @@ final class MacDatabaseSettingsModel {
     }
     var isReadOnly: Bool { fixedReadOnly || current.isReadOnly || session?.isReadOnly == true }
     var canChangeSecurity: Bool { session?.state == .unlocked && !isReadOnly && session?.isSaving == false && !isLoading && fileInfo?.summary != nil }
+    var storedVersionCounts: (versions: Int, entries: Int) { session?.storedVersionCounts ?? (0, 0) }
+    /// The editor holds attachment references that a cleaned-up attachment pool renumbers.
+    var canDeleteAllVersions: Bool {
+        guard let session, session.state == .unlocked, !isReadOnly, !session.isSaving, !session.hasUnsavedEditor else { return false }
+        return isWindowBusy?() != true && storedVersionCounts.versions > 0
+    }
+    var storedVersionsSummary: String {
+        let counts = storedVersionCounts
+        return counts.versions == 0 ? String(localized: "No Earlier Versions")
+            : SettingsSummaryText.joined([String(localized: "\(counts.versions) earlier versions"), String(localized: "\(counts.entries) entries")])
+    }
+    func deleteAllVersions() async {
+        guard canDeleteAllVersions, let session else { return }
+        do {
+            try session.deleteAllEntryVersions()
+        } catch {
+            session.presentSaveError(error)
+            return
+        }
+        await session.saveHandlingError()
+    }
     var facts: String {
         SettingsSummaryText.joined([fileInfo?.summary?.formatDisplayName,
             fileInfo?.fileSizeBytes?.formatted(.byteCount(style: .file)),

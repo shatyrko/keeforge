@@ -21,7 +21,8 @@ final class MacDatabaseSettingsSheet {
         let host = NSHostingController(rootView: MacDatabaseSettingsContent(model: model, window: { owner.window },
             changeMasterKey: { owner.sheet?.showMasterKey() }, changeEncryption: { owner.sheet?.showEncryptionSettings() },
             discardRecovery: { snapshot, abandon in owner.sheet?.confirmDiscard(snapshot, abandonKeyRecord: abandon) },
-            showCloudRecovery: { owner.sheet?.showCloudRecovery() })
+            showCloudRecovery: { owner.sheet?.showCloudRecovery() },
+            deleteVersions: { owner.sheet?.confirmDeleteAllVersions() })
             .environment(\.macSheetCancellationScope, scope).modifier(MacHostingAppearance()))
         host.sizingOptions = []
         shell = MacFormSheetController(title: String(localized: "\(model.current.displayName) — Database Settings"),
@@ -93,6 +94,37 @@ final class MacDatabaseSettingsSheet {
         }
     }
 
+    func confirmDeleteAllVersions() {
+        guard model.canDeleteAllVersions, let session = model.session, let parent = childParent() else { return }
+        let alert = Self.deleteAllVersionsAlert(counts: model.storedVersionCounts)
+        let cycle = session.lockCycleID, revision = session.contentRevision
+        Task { [weak self] in
+            let response = await alert.beginSheetModal(for: parent)
+            // Only the versions the alert counted.
+            guard let self, shell.isPresented, response == .alertFirstButtonReturn,
+                  session.lockCycleID == cycle, session.contentRevision == revision else { return }
+            await model.deleteAllVersions()
+        }
+    }
+
+    static func deleteAllVersionsAlert(counts: (versions: Int, entries: Int)) -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = String(localized: "Delete \(counts.versions) earlier versions?")
+        alert.informativeText = [
+            String(localized: "Entries that lose their earlier versions: \(counts.entries)."),
+            String(localized: "Every entry keeps its current contents. All earlier versions, and files only they had, are removed from the database, the Recycle Bin included. You can only get them back from a backup."),
+        ].joined(separator: "\n\n")
+        let delete = alert.addButton(withTitle: String(localized: "Delete All Old Versions"))
+        delete.hasDestructiveAction = true
+        delete.keyEquivalent = ""
+        delete.setAccessibilityIdentifier("database-details.delete-versions.confirm")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
+        cancel.keyEquivalent = "\r"
+        MacAlertEscapeKey.install(in: alert, clicking: cancel)
+        return alert
+    }
+
     func showCloudRecovery() {
         guard let parent = childParent() else { return }
         let lifetime = CloudCreationLifetime()
@@ -128,6 +160,7 @@ private struct MacDatabaseSettingsContent: View {
     let changeEncryption: @MainActor () -> Void
     let discardRecovery: (PendingLocalSaveStore.RecoverySnapshot, Bool) -> Void
     let showCloudRecovery: () -> Void
+    let deleteVersions: () -> Void
     @State private var icons = false
     @State private var exportRequest: DatabaseExportRequest?
     @State private var exportTask: Task<Void, Never>?
@@ -163,7 +196,7 @@ private struct MacDatabaseSettingsContent: View {
                     }.formStyle(.columns)
                 }
                 switch model.selection {
-                case .general: MacDatabaseGeneralTab(model: model, showIcons: { icons = true })
+                case .general: MacDatabaseGeneralTab(model: model, showIcons: { icons = true }, deleteVersions: deleteVersions)
                 case .security: MacDatabaseSecurityTab(model: model, changeMasterKey: changeMasterKey, changeEncryption: changeEncryption)
                 case .sync: MacDatabaseSyncTab(model: model)
                 case .autoFill: MacDatabaseAutoFillTab(model: model, window: window)
@@ -210,6 +243,7 @@ private struct MacDatabaseSettingsContent: View {
 private struct MacDatabaseGeneralTab: View {
     @Bindable var model: MacDatabaseSettingsModel
     let showIcons: () -> Void
+    let deleteVersions: () -> Void
     @FocusState private var editingName: Bool
     var body: some View {
         MacSettingsForm {
@@ -242,6 +276,15 @@ private struct MacDatabaseGeneralTab: View {
                 }
             }
             MacSettingsSeparator()
+            if model.session?.state == .unlocked {
+                MacSettingsRow("History:") {
+                    Text(model.storedVersionsSummary).accessibilityIdentifier("database-details.versions")
+                    Button("Delete All Old Versions…", action: deleteVersions)
+                        .disabled(!model.canDeleteAllVersions)
+                        .accessibilityIdentifier("database-details.delete-versions")
+                }
+                MacSettingsSeparator()
+            }
             MacSettingsRow("Database file:") {
                 if model.isLoading { ProgressView("Reading database file…").controlSize(.small) }
                 else if model.facts.isEmpty { Text("File details are unavailable.") }

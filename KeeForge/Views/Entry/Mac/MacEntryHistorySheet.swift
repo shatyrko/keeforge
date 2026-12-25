@@ -10,6 +10,8 @@ struct MacEntryHistorySheet: View {
     let onClose: () -> Void
 
     @State private var isConfirmingRestore = false
+    @State private var isConfirmingDelete = false
+    @State private var isConfirmingDeleteAll = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -204,6 +206,28 @@ struct MacEntryHistorySheet: View {
             }
             Spacer(minLength: 0)
             if history.session.isReadOnly == false {
+                Button("Delete All Versions…") { isConfirmingDeleteAll = true }
+                    .disabled(history.canDelete == false)
+                    .accessibilityIdentifier("entry-history.delete-all")
+                    .confirmationDialog(String(localized: "Delete \(history.versions.count) earlier versions?"),
+                                        isPresented: $isConfirmingDeleteAll, titleVisibility: .visible) {
+                        Button("Delete All Versions", role: .destructive) { history.deleteAllVersions() }
+                            .accessibilityIdentifier("entry-history.delete-all.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("The entry keeps its current contents. Its earlier versions, and files only they had, are removed from the database. You can only get them back from a backup.")
+                    }
+                Button("Delete Version…") { isConfirmingDelete = true }
+                    .disabled(history.canDeleteSelected == false)
+                    .accessibilityIdentifier("entry-history.delete")
+                    .confirmationDialog("Delete this version?", isPresented: $isConfirmingDelete,
+                                        titleVisibility: .visible) {
+                        Button("Delete Version", role: .destructive) { history.deleteSelectedVersion() }
+                            .accessibilityIdentifier("entry-history.delete.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This version, and files only it had, are removed from the database. You can only get it back from a backup.")
+                    }
                 Button("Restore…") { isConfirmingRestore = true }
                     .disabled(history.canRestore == false)
                     .accessibilityIdentifier("entry-history.restore")

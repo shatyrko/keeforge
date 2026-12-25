@@ -5,6 +5,7 @@
 ### New Features
 
 - On Mac, mark entries as favorites: Edit ▸ Add to Favorites (Shift-Command-F), the entry's context menu, or the star in the entry's details. It works on several selected entries at once. Favorites is a new row in the sidebar's Library, and a favorite shows a star in the list. It is stored as the tag "Favorite", as KeePassWM and Strongbox do; the sidebar lists it under Favorites instead of Tags.
+- On Mac, delete old versions of an entry: the History sheet deletes the selected version or all of them, and Database Settings → General → Delete All Old Versions… does it for the whole database. Files that only deleted versions had leave the database too. Only a backup brings them back, or a sync with a copy that still has them.
 
 ### Fixes
 

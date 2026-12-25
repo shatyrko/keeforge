@@ -427,6 +427,11 @@ final class MacWorkspaceAlerts {
             guard let self, !invalidated, session.lockCycleID == cycle, session.state == .unlocked else { return }
             do {
                 try await operation()
+            } catch HardwareKeyError.cancelled {
+                // Cancelled at the YubiKey: the conflict is still open, so ask again.
+                guard !invalidated, session.lockCycleID == cycle, session.saveConflict != nil else { return }
+                wantsConflictPrompt = true
+                presentNext(readState())
             } catch {
                 guard !invalidated, session.lockCycleID == cycle, session.state == .unlocked else { return }
                 session.presentSaveError(error)

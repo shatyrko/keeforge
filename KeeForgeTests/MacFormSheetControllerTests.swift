@@ -32,6 +32,27 @@ final class MacFormSheetControllerTests: XCTestCase {
         XCTAssertEqual(answers, [false])
     }
 
+    /// Waiting for a touch on a YubiKey: Cancel ends the wait and leaves the sheet up.
+    func testCancelWhileWaitingEndsTheWaitNotTheSheet() {
+        let shell = makeShell()
+        var answers: [Bool] = []
+        var ended = 0
+        shell.begin(on: NSWindow()) { answers.append($0) }
+        shell.setBusy(true, label: "Waiting")
+        XCTAssertTrue(shell.isIgnoringEvents)
+        shell.onCancelWait = { ended += 1 }
+        XCTAssertFalse(shell.isIgnoringEvents)
+        XCTAssertTrue(shell.cancelButton.isEnabled)
+        XCTAssertFalse(shell.defaultButton.isEnabled)
+        shell.window?.cancelOperation(nil)
+        XCTAssertEqual(ended, 1)
+        XCTAssertTrue(answers.isEmpty)
+        shell.onCancelWait = nil
+        XCTAssertFalse(shell.cancelButton.isEnabled)
+        shell.end()
+        XCTAssertEqual(answers, [false])
+    }
+
     func testInitialFocusRunsOnceAndInvalidSelectionDoesNotConfirm() {
         let shell = makeShell()
         let parent = NSWindow()

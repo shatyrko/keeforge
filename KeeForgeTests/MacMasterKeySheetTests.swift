@@ -131,6 +131,12 @@ final class MacMasterKeySheetTests: XCTestCase {
         XCTAssertEqual(change.buttons.map(\.title), [String(localized: "Change Master Key"), String(localized: "Cancel")])
         XCTAssertEqual(change.buttons.map { $0.accessibilityIdentifier() }, ["master-key.confirm-change", "master-key.cancel-change"])
         XCTAssertTrue(change.buttons[0].hasDestructiveAction)
+        XCTAssertFalse(change.informativeText.contains(HardwareKeyConfiguration.lossWarning))
+        let adding = MacMasterKeySheet.confirmation(removingPassword: false, hasHardwareKey: true, addsHardwareKey: true)
+        XCTAssertTrue(adding.informativeText.contains(HardwareKeyConfiguration.lossWarning))
+        let keyAlone = MacMasterKeySheet.confirmation(removingPassword: true, hasKeyFile: false, hasHardwareKey: true)
+        XCTAssertTrue(keyAlone.informativeText.contains(String(
+            localized: "The database will require only the YubiKey to unlock. Anyone who has the YubiKey can open it.")))
         let removal = MacMasterKeySheet.confirmation(removingPassword: true)
         XCTAssertEqual(removal.messageText, String(localized: "Save Without a Master Password?"))
         XCTAssertEqual(removal.buttons.first?.title, String(localized: "Save Without Password"))

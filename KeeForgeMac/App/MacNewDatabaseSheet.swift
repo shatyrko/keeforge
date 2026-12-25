@@ -76,6 +76,10 @@ struct MacNewDatabaseSheet: View {
                         caption(Text(model.isAwaitingHardwareKey
                             ? HardwareKeyService.prompt(for: .usb)
                             : String(localized: "The YubiKey's slot must be set up for HMAC-SHA1 challenge-response. Without the YubiKey, the database can't be opened.")))
+                        if model.hardwareKeyChoice != nil {
+                            caption(Text(HardwareKeyConfiguration.lossWarning).foregroundStyle(Theme.State.warning))
+                                .accessibilityIdentifier("database-create.hardware-key.loss-warning")
+                        }
                     }
                 }
                 MacSettingsSeparator()

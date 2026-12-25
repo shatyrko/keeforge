@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CryptoKit
 import LocalAuthentication
+import Synchronization
 import XCTest
 import KDBXKit
 @testable import KeeForge
@@ -2535,6 +2536,53 @@ final class DatabaseViewModelCloudSyncTests: XCTestCase {
         XCTAssertEqual(vm.openTimeSHA512, FileDigest.sha512(openedData))
         XCTAssertEqual(vm.state, .unlocked)
         XCTAssertFalse(vm.isCloudRefreshPending)
+    }
+
+    /// A cloud merge reads the other copy with a new YubiKey answer, and writes
+    /// with the key that fits the KDF salt of the cached copy it replaces.
+    func testCloudMergeAsksTheYubiKeyAndWritesWithTheCachedCopysKey() async throws {
+        let bundle = Bundle(for: Self.self)
+        let openedData = try KDBXTestFixture.challengeResponse.data(in: bundle)
+        let newerData = try KDBXTestFixture.challengeResponseAESKDF.data(in: bundle)
+        for cachedData in [openedData, newerData] {
+            var reference = try makeStoredManualReference()
+            reference.hardwareKey = HardwareKeyConfiguration(transport: .nfc, slot: .two)
+            DatabaseListStore.testUpsert(reference)
+            let requests = Mutex(0)
+            let writeChallenges = Mutex<[Data?]>([])
+            let vm = DatabaseViewModel(
+                databaseReference: reference,
+                cloudSyncOperation: { reference, _ in
+                    Self.resolution(reference, data: openedData, status: .refreshSkipped)
+                },
+                cloudSaveOperation: { _, _, key, _, reconciled, _, _, _ in
+                    writeChallenges.withLock { $0.append(ChallengeResponseKey.pinnedChallenge(for: key)) }
+                    return reconciled == nil
+                        ? .conflict(remoteSHA512: FileDigest.sha512(newerData), remoteData: newerData)
+                        : .conflict(remoteSHA512: Data(count: 64), remoteData: newerData)
+                },
+                hardwareKeyResponseOperation: { challenge, _ in
+                    requests.withLock { $0 += 1 }
+                    return YubiKeyEmulator.response(to: challenge)
+                },
+                hardwareKeyTransportsProvider: { [.nfc] }
+            )
+            await vm.unlock(password: KDBXTestFixture.challengeResponse.password)
+            _ = try vm.createEntry(parentGroupID: try XCTUnwrap(vm.visibleRootGroup?.id), draft: EntryDraftPayload(title: "Mine"))
+            try? await vm.save()
+            XCTAssertNotNil(vm.saveConflict)
+            let cacheURL = DatabaseListStore.cacheLocation(for: reference)
+            try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try cachedData.write(to: cacheURL)
+
+            try await vm.mergeAndSave()
+
+            XCTAssertNil(vm.mergeFailure)
+            XCTAssertEqual(requests.withLock { $0 }, 2)
+            XCTAssertEqual(writeChallenges.withLock { $0.last }, try ChallengeResponseKey.challenge(forDatabase: cachedData))
+            XCTAssertTrue(vm.isDirty, "The second conflict keeps the edit")
+            vm.lock()
+        }
     }
 
     /// The provider round trip needs no key, so it must not wait for the

@@ -64,6 +64,9 @@ struct MasterKeyChangeView: View {
                 } footer: {
                     if viewModel.hardwareKeyChoice != nil {
                         Text("Hold your YubiKey to your device when asked while the change is saved.")
+                        if viewModel.addsHardwareKey {
+                            Text(HardwareKeyConfiguration.lossWarning)
+                        }
                     }
                 }
             }
@@ -164,7 +167,8 @@ struct MasterKeyChangeView: View {
             if isRemovingPassword {
                 Text("This permanently re-encrypts the database file. It will open only with the new master key — if the new master password or key file is lost, the data in it cannot be recovered.")
                     + Text(verbatim: " ")
-                    + Text("The database will require only the key file to unlock. Anyone with the key file can open it.")
+                    + Text(HardwareKeyConfiguration.unlockRequirementWithoutPassword(
+                        hasKeyFile: viewModel.hasEffectiveKeyFile, hasHardwareKey: viewModel.hardwareKeyChoice != nil))
             } else {
                 Text("This permanently re-encrypts the database file. It will open only with the new master key — if the new master password or key file is lost, the data in it cannot be recovered.")
             }

@@ -433,6 +433,11 @@ struct DatabaseOpenFailure: Equatable, Sendable {
         )
     }
 
+    /// What to tell the user when a YubiKey request fails outside an unlock.
+    static func message(for error: HardwareKeyError) -> String {
+        error.errorDescription ?? fromHardwareKeyError(error).summary
+    }
+
     private static func fromHardwareKeyError(_ error: HardwareKeyError) -> DatabaseOpenFailure {
         let title: String
         let summary: String
@@ -458,9 +463,13 @@ struct DatabaseOpenFailure: Equatable, Sendable {
             title = String(localized: "No YubiKey Found")
             summary = String(localized: "Plug in your YubiKey and try again. A security key without the OTP application can't answer challenge-response.")
             code = "not_connected"
+        case .multipleKeys:
+            title = String(localized: "More Than One YubiKey")
+            summary = String(localized: "More than one YubiKey is plugged in. Leave only the one this database uses, then try again.")
+            code = "multiple_keys"
         case .permissionDenied:
             title = String(localized: "YubiKey Access Not Allowed")
-            summary = String(localized: "Allow KeeForge under Input Monitoring in System Settings > Privacy & Security, then try again.")
+            summary = String(localized: "Allow KeeForge under Input Monitoring in System Settings > Privacy & Security, then quit and reopen KeeForge. If KeeForge is already on, as it can be after an update, remove it from the list with the minus button and allow it again.")
             code = "permission_denied"
         case .timedOut:
             title = String(localized: "YubiKey Timed Out")

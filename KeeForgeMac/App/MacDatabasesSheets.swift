@@ -189,8 +189,13 @@ final class MacDatabasesSheets: NSObject {
             }
         }
         present(sheet)
-        busyObservation.start(reading: { model.isCreating }, onChange: { [weak sheet] busy in
-            sheet?.setBusy(busy, label: String(localized: "Creating Database"))
+        busyObservation.start(reading: { (model.isCreating, model.isAwaitingHardwareKey) }, onChange: { [weak sheet] busy, waiting in
+            sheet?.setBusy(busy, label: waiting ? HardwareKeyService.prompt(for: .usb) : String(localized: "Creating Database"))
+            if waiting {
+                sheet?.onCancelWait = { model.cancelHardwareKeyRequest() }
+            } else {
+                sheet?.onCancelWait = nil
+            }
         })
     }
     private func finishCreation(_ created: CreatedDatabase) {

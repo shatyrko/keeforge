@@ -24,9 +24,12 @@ final class MacYubiKeyHIDDevice: YubiKeyOTPReportDevice {
         matchingDevices().isEmpty == false
     }
 
-    /// Opens the first plugged-in YubiKey's OTP interface.
-    static func openFirst() throws -> MacYubiKeyHIDDevice {
-        guard let device = matchingDevices().first else { throw HardwareKeyError.notConnected }
+    /// Opens the plugged-in YubiKey's OTP interface. With two keys plugged in
+    /// it asks neither: the wrong one would answer, and look like a wrong password.
+    static func openOnly() throws -> MacYubiKeyHIDDevice {
+        let devices = matchingDevices()
+        guard let device = devices.first else { throw HardwareKeyError.notConnected }
+        guard devices.count == 1 else { throw HardwareKeyError.multipleKeys }
         let result = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
         switch result {
         case kIOReturnSuccess:
@@ -85,11 +88,7 @@ final class MacYubiKeyHIDDevice: YubiKeyOTPReportDevice {
         ]
         IOHIDManagerSetDeviceMatching(manager, matching as CFDictionary)
         guard let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else { return [] }
-        return devices.sorted { locationID(of: $0) < locationID(of: $1) }
-    }
-
-    private static func locationID(of device: IOHIDDevice) -> Int {
-        IOHIDDeviceGetProperty(device, kIOHIDLocationIDKey as CFString) as? Int ?? 0
+        return Array(devices)
     }
 }
 
@@ -98,7 +97,7 @@ final class MacYubiKeyHIDDevice: YubiKeyOTPReportDevice {
 final class MacYubiKeyConnection: Sendable {
     static let shared = MacYubiKeyConnection(
         isConnected: { MacYubiKeyHIDDevice.isConnected },
-        openDevice: { try MacYubiKeyHIDDevice.openFirst() }
+        openDevice: { try MacYubiKeyHIDDevice.openOnly() }
     )
 
     private let queue = DispatchQueue(label: "com.keevault.yubikey.hid", qos: .userInitiated)
@@ -119,13 +118,15 @@ final class MacYubiKeyConnection: Sendable {
 
     /// The plugged-in key's slot statuses; nil when no key answers, or while
     /// a challenge is in progress. Asks for Input Monitoring like a challenge.
+    /// It does not claim the connection: a challenge asked for during this
+    /// short read waits its turn on the queue.
     func slotStatuses() async -> [HardwareKeyConfiguration.Slot: YubiKeyOTPHID.SlotStatus]? {
-        guard isConnected(), claim() else { return nil }
-        defer { isBusy.withLock { $0 = false } }
+        guard isBusy.withLock({ $0 }) == false else { return nil }
+        let isConnected = isConnected
         let openDevice = openDevice
         return await withCheckedContinuation { continuation in
             queue.async {
-                continuation.resume(returning: try? YubiKeyOTPHID.slotStatuses(device: openDevice()))
+                continuation.resume(returning: isConnected() ? try? YubiKeyOTPHID.slotStatuses(device: openDevice()) : nil)
             }
         }
     }
@@ -135,6 +136,7 @@ final class MacYubiKeyConnection: Sendable {
         defer { isBusy.withLock { $0 = false } }
 
         let cancellation = CancellationFlag()
+        let isConnected = isConnected
         let openDevice = openDevice
         let timing = timing
         var response = try await withTaskCancellationHandler {
@@ -142,13 +144,19 @@ final class MacYubiKeyConnection: Sendable {
                 queue.async {
                     continuation.resume(with: Result {
                         guard cancellation.isCancelled == false else { throw HardwareKeyError.cancelled }
-                        return try YubiKeyOTPHID.challengeResponse(
-                            challenge,
-                            slot: slot,
-                            device: openDevice(),
-                            timing: timing,
-                            isCancelled: { cancellation.isCancelled }
-                        )
+                        let device = try openDevice()
+                        do {
+                            return try YubiKeyOTPHID.challengeResponse(
+                                challenge,
+                                slot: slot,
+                                device: device,
+                                timing: timing,
+                                isCancelled: { cancellation.isCancelled }
+                            )
+                        } catch HardwareKeyError.communicationFailed where isConnected() == false {
+                            // IOKit reports a pulled key under several codes.
+                            throw HardwareKeyError.disconnected
+                        }
                     })
                 }
             }

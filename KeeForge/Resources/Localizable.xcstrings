@@ -9398,54 +9398,54 @@
         }
       }
     },
-    "Allow KeeForge under Input Monitoring in System Settings > Privacy & Security, then try again." : {
+    "Allow KeeForge under Input Monitoring in System Settings > Privacy & Security, then quit and reopen KeeForge. If KeeForge is already on, as it can be after an update, remove it from the list with the minus button and allow it again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaube KeeForge unter „Eingabeüberwachung“ in Systemeinstellungen > Datenschutz & Sicherheit und versuche es dann erneut."
+            "value" : "Erlaube KeeForge unter „Eingabeüberwachung“ in Systemeinstellungen > Datenschutz & Sicherheit, beende KeeForge und öffne es erneut. Ist KeeForge dort schon aktiviert, etwa nach einem Update, entferne es mit der Minustaste aus der Liste und erlaube es erneut."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite KeeForge en «Monitorización de entrada» en Ajustes del Sistema > Privacidad y seguridad y vuelve a intentarlo."
+            "value" : "Permite KeeForge en «Monitorización de entrada» en Ajustes del Sistema > Privacidad y seguridad; después, cierra KeeForge y vuelve a abrirlo. Si KeeForge ya está activado, como puede ocurrir tras una actualización, quítalo de la lista con el botón menos y permítelo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez KeeForge sous « Surveillance de l’entrée » dans Réglages Système > Confidentialité et sécurité, puis réessayez."
+            "value" : "Autorisez KeeForge sous « Surveillance de l’entrée » dans Réglages Système > Confidentialité et sécurité, puis quittez et rouvrez KeeForge. Si KeeForge est déjà activé, par exemple après une mise à jour, retirez-le de la liste avec le bouton moins et autorisez-le à nouveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti KeeForge in Monitoraggio input in Impostazioni di Sistema > Privacy e sicurezza, quindi riprova."
+            "value" : "Consenti KeeForge in Monitoraggio input in Impostazioni di Sistema > Privacy e sicurezza, quindi esci da KeeForge e riaprilo. Se KeeForge è già attivo, come può accadere dopo un aggiornamento, rimuovilo dall'elenco con il pulsante meno e consentilo di nuovo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「システム設定」>「プライバシーとセキュリティ」の「入力監視」で KeeForge を許可してから、もう一度試してください。"
+            "value" : "「システム設定」>「プライバシーとセキュリティ」の「入力監視」で KeeForge を許可してから、KeeForge を終了して開き直してください。アップデート後などですでにオンになっている場合は、マイナスボタンでリストから削除し、もう一度許可してください。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите KeeForge в разделе «Мониторинг ввода» в меню «Системные настройки» > «Конфиденциальность и безопасность», затем повторите попытку."
+            "value" : "Разрешите KeeForge в разделе «Мониторинг ввода» в меню «Системные настройки» > «Конфиденциальность и безопасность», затем закройте KeeForge и откройте снова. Если KeeForge там уже включён, как бывает после обновления, удалите его из списка кнопкой «минус» и разрешите ещё раз."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“系统设置”>“隐私与安全性”的“输入监控”中允许 KeeForge，然后重试。"
+            "value" : "请在“系统设置”>“隐私与安全性”的“输入监控”中允许 KeeForge，然后退出并重新打开 KeeForge。如果 KeeForge 已经开启（更新后可能如此），请用减号按钮将其从列表中移除，再重新允许。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在「系統設定」>「隱私權與安全性」的「輸入監控」中允許 KeeForge，然後再試一次。"
+            "value" : "請在「系統設定」>「隱私權與安全性」的「輸入監控」中允許 KeeForge，然後結束並重新開啟 KeeForge。如果 KeeForge 已經開啟（更新後可能如此），請用減號按鈕將其從列表中移除，再重新允許。"
           }
         }
       }
@@ -10128,6 +10128,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個 OneDrive 登入正在進行中。"
+          }
+        }
+      }
+    },
+    "Another program changed this database. Opening the new version needs your YubiKey." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Programm hat diese Datenbank geändert. Zum Öffnen der neuen Version wird dein YubiKey benötigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro programa cambió esta base de datos. Para abrir la nueva versión se necesita tu YubiKey."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre programme a modifié cette base de données. Votre YubiKey est nécessaire pour ouvrir la nouvelle version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro programma ha modificato questo database. Per aprire la nuova versione serve la YubiKey."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のプログラムがこのデータベースを変更しました。新しいバージョンを開くには YubiKey が必要です。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другая программа изменила эту базу данных. Чтобы открыть новую версию, нужен ваш YubiKey."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个程序更改了此数据库。打开新版本需要你的 YubiKey。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一個程式變更了此資料庫。開啟新版本需要你的 YubiKey。"
           }
         }
       }
@@ -39994,6 +40046,58 @@
         }
       }
     },
+    "If you lose the YubiKey, you lose the database. First set up a second YubiKey with the same secret, or keep a copy of the secret somewhere safe." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du den YubiKey verlierst, verlierst du die Datenbank. Richte zuerst einen zweiten YubiKey mit demselben Geheimnis ein oder bewahre eine Kopie des Geheimnisses sicher auf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si pierdes la YubiKey, pierdes la base de datos. Configura antes una segunda YubiKey con el mismo secreto o guarda una copia del secreto en un lugar seguro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous perdez la YubiKey, vous perdez la base de données. Configurez d’abord une deuxième YubiKey avec le même secret, ou conservez une copie du secret en lieu sûr."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perdi la YubiKey, perdi il database. Prima configura una seconda YubiKey con lo stesso segreto oppure conserva una copia del segreto in un luogo sicuro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YubiKey をなくすと、データベースも失われます。先に同じシークレットを設定した 2 本目の YubiKey を用意するか、シークレットのコピーを安全な場所に保管してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы потеряете YubiKey, вы потеряете базу данных. Сначала настройте второй YubiKey с тем же секретом или сохраните копию секрета в надёжном месте."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果丢失 YubiKey，就会失去数据库。请先用相同的密钥值设置第二个 YubiKey，或将该密钥值的副本保存在安全的地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果遺失 YubiKey，就會失去資料庫。請先用相同的金鑰值設定第二個 YubiKey，或將該金鑰值的副本保存在安全的地方。"
+          }
+        }
+      }
+    },
     "Immediately" : {
       "localizations" : {
         "de" : {
@@ -50677,6 +50781,110 @@
         }
       }
     },
+    "More Than One YubiKey" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr als ein YubiKey"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más de una YubiKey"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs YubiKey"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più di una YubiKey"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複数の YubiKey"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Несколько YubiKey"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多个 YubiKey"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多個 YubiKey"
+          }
+        }
+      }
+    },
+    "More than one YubiKey is plugged in. Leave only the one this database uses, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist mehr als ein YubiKey angeschlossen. Lass nur den stecken, den diese Datenbank verwendet, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay más de una YubiKey conectada. Deja solo la que usa esta base de datos y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs YubiKey sont branchées. Ne laissez que celle utilisée par cette base de données, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È collegata più di una YubiKey. Lascia solo quella usata da questo database, quindi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複数の YubiKey が接続されています。このデータベースで使用するものだけを残して、もう一度試してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключено несколько YubiKey. Оставьте только тот, который использует эта база данных, и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入了多个 YubiKey。请只保留此数据库使用的那一个，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入了多個 YubiKey。請只保留此資料庫使用的那一個，然後再試一次。"
+          }
+        }
+      }
+    },
     "More when you touch and hold" : {
       "localizations" : {
         "de" : {
@@ -56741,6 +56949,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟網站"
+          }
+        }
+      }
+    },
+    "Open with YubiKey" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit YubiKey öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con la YubiKey"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir avec la YubiKey"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri con la YubiKey"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YubiKey で開く"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть с YubiKey"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 YubiKey 打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 YubiKey 開啟"
           }
         }
       }
@@ -78192,6 +78452,58 @@
         }
       }
     },
+    "The database will require only the key file and the YubiKey to unlock. Anyone who has both can open it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Entsperren der Datenbank sind dann nur noch die Schlüsseldatei und der YubiKey erforderlich. Jeder, der beides besitzt, kann sie öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de datos solo requerirá el archivo de clave y la YubiKey para desbloquearse. Cualquiera que tenga ambos podrá abrirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de données ne nécessitera plus que le fichier de clé et la YubiKey pour être déverrouillée. Toute personne disposant des deux pourra l’ouvrir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per sbloccare il database saranno necessari solo il file chiave e la YubiKey. Chiunque abbia entrambi potrà aprirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースのロック解除にはキーファイルと YubiKey だけが必要になります。両方を持っている人は誰でも開くことができます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для разблокировки базы данных будут нужны только файл ключа и YubiKey. Любой, у кого есть и то и другое, сможет её открыть."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据库将仅需密钥文件和 YubiKey 即可解锁。任何同时拥有两者的人都能打开它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫將僅需金鑰檔案和 YubiKey 即可解鎖。任何同時擁有兩者的人都能開啟它。"
+          }
+        }
+      }
+    },
     "The database will require only the key file to unlock. Anyone with the key file can open it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -78241,6 +78553,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫將僅需金鑰檔案即可解鎖。任何擁有該金鑰檔案的人都能開啟它。"
+          }
+        }
+      }
+    },
+    "The database will require only the YubiKey to unlock. Anyone who has the YubiKey can open it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Entsperren der Datenbank ist dann nur noch der YubiKey erforderlich. Jeder, der den YubiKey besitzt, kann sie öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de datos solo requerirá la YubiKey para desbloquearse. Cualquiera que tenga la YubiKey podrá abrirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de données ne nécessitera plus que la YubiKey pour être déverrouillée. Toute personne disposant de la YubiKey pourra l’ouvrir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per sbloccare il database sarà necessaria solo la YubiKey. Chiunque abbia la YubiKey potrà aprirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースのロック解除には YubiKey だけが必要になります。YubiKey を持っている人は誰でも開くことができます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для разблокировки базы данных будет нужен только YubiKey. Любой, у кого есть этот YubiKey, сможет её открыть."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据库将仅需 YubiKey 即可解锁。任何拥有该 YubiKey 的人都能打开它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫將僅需 YubiKey 即可解鎖。任何擁有該 YubiKey 的人都能開啟它。"
           }
         }
       }
@@ -79416,6 +79780,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個副本沒有新的變更。你的變更已儲存。"
+          }
+        }
+      }
+    },
+    "The other copy needs a new answer from your YubiKey, and the key didn't give one. Your changes are still here. Plug in the YubiKey, merge again, and touch the key if it flashes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die andere Kopie braucht eine neue Antwort deines YubiKey, aber der Schlüssel hat keine gegeben. Deine Änderungen sind noch da. Schließe den YubiKey an, führe erneut zusammen und berühre den Schlüssel, wenn er blinkt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La otra copia necesita una nueva respuesta de tu YubiKey y la llave no la dio. Tus cambios siguen aquí. Conecta la YubiKey, vuelve a combinar y toca la llave si parpadea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autre copie a besoin d’une nouvelle réponse de votre YubiKey, et la clé n’en a pas donné. Vos modifications sont toujours là. Branchez la YubiKey, relancez la fusion et touchez la clé si elle clignote."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'altra copia richiede una nuova risposta della YubiKey, ma la chiave non l'ha data. Le tue modifiche sono ancora qui. Collega la YubiKey, unisci di nuovo e tocca la chiave se lampeggia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一方のコピーには YubiKey の新しい応答が必要ですが、キーが応答しませんでした。変更はそのまま残っています。YubiKey を接続してもう一度マージし、点滅したらキーにタッチしてください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для другой копии нужен новый ответ YubiKey, но ключ его не дал. Ваши изменения на месте. Подключите YubiKey, повторите объединение и коснитесь ключа, если он мигает."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一份副本需要 YubiKey 重新响应，但密钥没有响应。你的更改仍在这里。请插入 YubiKey，再次合并，并在密钥闪烁时触摸它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一份副本需要 YubiKey 重新回應，但金鑰沒有回應。你的變更仍在這裡。請插入 YubiKey，再次合併，並在金鑰閃爍時觸碰它。"
           }
         }
       }

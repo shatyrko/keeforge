@@ -45,6 +45,8 @@ enum HardwareKeyError: Error, Equatable, Sendable {
     case slotNotConfigured
     /// No YubiKey with an OTP interface is plugged in.
     case notConnected
+    /// More than one YubiKey is plugged in, and which one is meant is unknown.
+    case multipleKeys
     /// macOS refused access to the key's keyboard interface (Input Monitoring).
     case permissionDenied
     case timedOut
@@ -73,6 +75,9 @@ struct HardwareKeyUnlock: Sendable {
 /// need a response nobody holds.
 enum ChallengeResponseKey {
     private static let challengeLength = 64
+    /// SHA-256 of each key and the challenge it answered, which its file
+    /// carries in clear. Kept past the lock on purpose: a save still running
+    /// then would otherwise rotate the salt and write a file nobody can open.
     private static let pinnedChallenges = Mutex<[Data: Data]>([:])
 
     /// The challenge KeePassXC issues for `data`: the KDF salt (the AES-KDF
@@ -169,8 +174,8 @@ enum ChallengeResponseKey {
 }
 
 extension HardwareKeyError: LocalizedError {
-    /// Only a save can see `challengeChanged`; unlock failures read from
-    /// `DatabaseOpenFailure`.
+    /// Only a save can see `challengeChanged`; every other failure reads from
+    /// `DatabaseOpenFailure.message(for:)`.
     var errorDescription: String? {
         guard self == .challengeChanged else { return nil }
         return String(localized: "This save would need a new answer from your YubiKey, so nothing was written. Lock the database, unlock it with your YubiKey, and save again.")

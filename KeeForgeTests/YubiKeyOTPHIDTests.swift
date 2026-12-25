@@ -1,3 +1,4 @@
+import Synchronization
 import XCTest
 @testable import KeeForge
 
@@ -109,6 +110,34 @@ final class YubiKeyOTPHIDTests: XCTestCase {
         }
     }
 
+    func testAResponseThatNeverMovesOnTimesOut() {
+        let key = EmulatedOTPKey(slots: [.two: YubiKeyEmulator.fixtureSecret], repeatsSecondReport: true)
+
+        XCTAssertThrowsError(try YubiKeyOTPHID.challengeResponse(challenge, slot: .two, device: key, timing: timing)) {
+            XCTAssertEqual($0 as? HardwareKeyError, .timedOut)
+        }
+        XCTAssertTrue(key.wasReset)
+    }
+
+    func testCancellingWhileSendingResetsTheHalfSentFrame() {
+        let key = EmulatedOTPKey(slots: [:], staysBusy: true)
+
+        XCTAssertThrowsError(try YubiKeyOTPHID.challengeResponse(
+            challenge, slot: .two, device: key, timing: timing, isCancelled: { true }
+        )) {
+            XCTAssertEqual($0 as? HardwareKeyError, .cancelled)
+        }
+        XCTAssertTrue(key.wasReset)
+    }
+
+    func testPullingTheKeyDuringTheTouchFails() {
+        let key = EmulatedOTPKey(slots: [.two: YubiKeyEmulator.fixtureSecret], touchPolls: .max, unplugsAfterTouchPolls: 3)
+
+        XCTAssertThrowsError(try YubiKeyOTPHID.challengeResponse(challenge, slot: .two, device: key, timing: timing)) {
+            XCTAssertEqual($0 as? HardwareKeyError, .communicationFailed)
+        }
+    }
+
     func testDeviceErrorsPassThrough() {
         let key = EmulatedOTPKey(slots: [.two: YubiKeyEmulator.fixtureSecret], failure: .disconnected)
 
@@ -192,6 +221,41 @@ extension YubiKeyOTPHIDTests {
         XCTAssertEqual(freedStatuses, [.one: .notSetUp, .two: .setUp(needsTouch: true)])
     }
 
+    /// IOKit reports a pulled key under several codes; that it is gone decides.
+    func testConnectionReportsAPulledKeyAsDisconnected() async {
+        let isPlugged = Mutex(true)
+        nonisolated(unsafe) let key = EmulatedOTPKey(
+            slots: [.two: YubiKeyEmulator.fixtureSecret], touchPolls: .max, unplugsAfterTouchPolls: 3,
+            onUnplug: { isPlugged.withLock { $0 = false } }
+        )
+        let connection = MacYubiKeyConnection(isConnected: { isPlugged.withLock { $0 } }, openDevice: { key }, timing: connectionTiming)
+
+        do {
+            _ = try await connection.response(to: challenge, slot: .two)
+            XCTFail("A pulled key cannot answer")
+        } catch {
+            XCTAssertEqual(error as? HardwareKeyError, .disconnected)
+        }
+    }
+
+    func testAChallengeWaitsForARunningStatusRead() async throws {
+        nonisolated(unsafe) let key = EmulatedOTPKey(slots: [.two: YubiKeyEmulator.fixtureSecret])
+        let opens = Mutex(0)
+        let connection = MacYubiKeyConnection(isConnected: { true }, openDevice: {
+            let isFirst = opens.withLock { $0 += 1; return $0 == 1 }
+            if isFirst { Thread.sleep(forTimeInterval: 0.2) }
+            return key
+        }, timing: connectionTiming)
+        async let statuses = connection.slotStatuses()
+        try await Task.sleep(for: .milliseconds(50))
+
+        let response = try await connection.response(to: challenge, slot: .two)
+
+        XCTAssertEqual(response, YubiKeyEmulator.response(to: challenge))
+        let read = await statuses
+        XCTAssertNotNil(read)
+    }
+
     func testConnectionReportsNoStatusWithoutAKey() async {
         let connection = MacYubiKeyConnection(
             isConnected: { false },
@@ -229,6 +293,9 @@ private final class EmulatedOTPKey: YubiKeyOTPReportDevice {
     private let corruptsResponse: Bool
     private let staysBusy: Bool
     private let failure: HardwareKeyError?
+    private let repeatsSecondReport: Bool
+    private var touchPollsUntilUnplugged: Int?
+    private let onUnplug: () -> Void
     private var frame = [UInt8](repeating: 0, count: 70)
     private var state = State.idle
     private var pendingResponse: [[UInt8]] = []
@@ -241,8 +308,14 @@ private final class EmulatedOTPKey: YubiKeyOTPReportDevice {
         touchIsMissed: Bool = false,
         corruptsResponse: Bool = false,
         staysBusy: Bool = false,
-        failure: HardwareKeyError? = nil
+        failure: HardwareKeyError? = nil,
+        repeatsSecondReport: Bool = false,
+        unplugsAfterTouchPolls: Int? = nil,
+        onUnplug: @escaping () -> Void = {}
     ) {
+        self.repeatsSecondReport = repeatsSecondReport
+        touchPollsUntilUnplugged = unplugsAfterTouchPolls
+        self.onUnplug = onUnplug
         self.slots = slots
         self.touchPolls = touchPolls
         self.touchIsMissed = touchIsMissed
@@ -258,6 +331,13 @@ private final class EmulatedOTPKey: YubiKeyOTPReportDevice {
         case .idle:
             return idleStatus
         case .touch(let remaining):
+            if let left = touchPollsUntilUnplugged {
+                guard left > 0 else {
+                    onUnplug()
+                    throw HardwareKeyError.communicationFailed
+                }
+                touchPollsUntilUnplugged = left - 1
+            }
             if remaining <= 0 {
                 if touchIsMissed {
                     state = .idle
@@ -270,6 +350,7 @@ private final class EmulatedOTPKey: YubiKeyOTPReportDevice {
             return [0, 0, 0, 0, 0, 0, 0, 0x20 | 15]
         case .responding(var reports):
             guard reports.isEmpty == false else { return [0, 0, 0, 0, 0, 0, 0, 0x40] }
+            if repeatsSecondReport, reports.count == 3 { return reports[0] }
             let report = reports.removeFirst()
             state = .responding(reports)
             return report

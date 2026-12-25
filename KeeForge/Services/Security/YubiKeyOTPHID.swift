@@ -136,12 +136,20 @@ enum YubiKeyOTPHID {
         guard challenge.count == challengeLength else { throw HardwareKeyError.communicationFailed }
         let clock = ContinuousClock()
 
-        for report in reports(forFrame: frame(command: SlotCommand(slot), payload: Array(challenge))) {
-            try waitForWriteFlagToClear(device: device, timing: timing, clock: clock, isCancelled: isCancelled)
-            try device.writeFeatureReport(report)
+        do {
+            for report in reports(forFrame: frame(command: SlotCommand(slot), payload: Array(challenge))) {
+                try waitForWriteFlagToClear(device: device, timing: timing, clock: clock, isCancelled: isCancelled)
+                try device.writeFeatureReport(report)
+            }
+        } catch {
+            // A half-sent frame would otherwise wait in the key for the next request.
+            abandon(device)
+            throw error
         }
 
         var response: [UInt8] = []
+        // One allocation, so growing leaves no unwiped copy behind.
+        response.reserveCapacity(Int(sequenceMask + 1) * dataBytesPerReport)
         defer { SecureWipe.wipe(&response) }
         var sequence: UInt8 = 0
         var needsTouch = false
@@ -150,6 +158,10 @@ enum YubiKeyOTPHID {
             if isCancelled() {
                 abandon(device)
                 throw HardwareKeyError.cancelled
+            }
+            guard clock.now < deadline else {
+                abandon(device)
+                throw HardwareKeyError.timedOut
             }
             let report = try readReport(device)
             let status = report[dataBytesPerReport]
@@ -160,6 +172,9 @@ enum YubiKeyOTPHID {
                 } else if status & sequenceMask == 0 {
                     abandon(device)
                     return try verifiedResponse(response)
+                } else {
+                    // The same report again: the key has not moved on yet.
+                    timing.sleep(timing.pollInterval)
                 }
                 continue
             }
@@ -178,10 +193,6 @@ enum YubiKeyOTPHID {
                 timing.sleep(timing.touchPollInterval)
             } else {
                 timing.sleep(timing.pollInterval)
-            }
-            if clock.now >= deadline {
-                abandon(device)
-                throw HardwareKeyError.timedOut
             }
         }
     }

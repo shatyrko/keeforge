@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- On Mac, open, save and create databases protected by a YubiKey (HMAC-SHA1 challenge-response over USB), the way KeePassXC does. Choose the key and its slot under Hardware Key on the unlock page, in New Database, or in Database Settings → Master Key to add, switch or remove it. Set up a second YubiKey with the same secret, or keep a copy of the secret, before you rely on one: without it the database can't be opened. When KeePassXC saves a database that is open in KeeForge, KeeForge asks for the YubiKey again before it shows or merges the new version. KDBX 3.1 databases open read-only.
+
 ### Fixes
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.

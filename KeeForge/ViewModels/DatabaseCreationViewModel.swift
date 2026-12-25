@@ -1,4 +1,6 @@
+import CryptoKit
 import Foundation
+import KDBXKit
 
 enum DatabaseCreationDestinationChoice: String, CaseIterable, Identifiable {
     case files
@@ -66,6 +68,7 @@ final class DatabaseCreationViewModel {
     private let hardwareKeyResponse: HardwareKeyResponseOperation
     private var isCancelled = false
     private var creationLifetime: CloudCreationLifetime?
+    private var hardwareKeyTask: Task<Data, Error>?
 
     init(
         environment: DatabaseCreationService.Environment = .live,
@@ -321,6 +324,7 @@ final class DatabaseCreationViewModel {
 
     func cancelPendingCreation() {
         creationLifetime?.cancel()
+        hardwareKeyTask?.cancel()
         isCancelled = true
         clearSecrets()
         clearPreparedDatabase()
@@ -355,13 +359,25 @@ final class DatabaseCreationViewModel {
         let salt = try SecureRandom.data(count: DatabaseCreationDefaults.kdfSaltByteCount)
         isAwaitingHardwareKey = true
         defer { isAwaitingHardwareKey = false }
-        let response = try await hardwareKeyResponse(try ChallengeResponseKey.challenge(forSalt: salt), configuration)
-        return CreationHardwareKey(configuration: configuration, salt: salt, response: response)
+        let challenge = try ChallengeResponseKey.challenge(forSalt: salt)
+        let operation = hardwareKeyResponse
+        let task = Task { @MainActor in try await operation(challenge, configuration) }
+        hardwareKeyTask = task
+        defer { hardwareKeyTask = nil }
+        var response = try await task.value
+        defer { SecureWipe.wipe(&response) }
+        guard task.isCancelled == false else { throw HardwareKeyError.cancelled }
+        return CreationHardwareKey(configuration: configuration, salt: salt, response: SymmetricKey(data: response))
+    }
+
+    /// Ends the wait for the YubiKey and leaves the form as it was.
+    func cancelHardwareKeyRequest() {
+        hardwareKeyTask?.cancel()
     }
 
     private static func message(for error: Error) -> String {
-        guard error is HardwareKeyError else { return error.localizedDescription }
-        return DatabaseOpenFailure.classify(error, isCloudBacked: false).summary
+        guard let error = error as? HardwareKeyError else { return error.localizedDescription }
+        return DatabaseOpenFailure.message(for: error)
     }
 
     private static func cloudCreationMessage(for error: Error) -> String {

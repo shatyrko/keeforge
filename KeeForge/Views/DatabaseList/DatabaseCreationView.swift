@@ -233,6 +233,9 @@ struct DatabaseCreationView: View {
                     Text(viewModel.isAwaitingHardwareKey
                         ? HardwareKeyService.prompt(for: viewModel.hardwareKeyChoice?.transport ?? .nfc)
                         : String(localized: "The YubiKey's slot must be set up for HMAC-SHA1 challenge-response. Without the YubiKey, the database can't be opened."))
+                    if viewModel.hardwareKeyChoice != nil {
+                        Text(HardwareKeyConfiguration.lossWarning)
+                    }
                 }
             }
 

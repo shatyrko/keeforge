@@ -275,6 +275,32 @@ final class HardwareKeyUnlockTests: XCTestCase {
                                               kdfPolicy: .mainApp))
     }
 
+    /// Closing the sheet, or Cancel during the wait, must free the YubiKey at once.
+    func testCancellingACreationStopsTheYubiKeyRequest() async throws {
+        for closesTheSheet in [false, true] {
+            var ended = false
+            var asked = false
+            let model = DatabaseCreationViewModel(hardwareKeyTransports: [.usb]) { _, _ in
+                asked = true
+                do { try await Task.sleep(for: .seconds(20)) } catch {
+                    ended = true
+                    throw HardwareKeyError.cancelled
+                }
+                return Data(count: 20)
+            }
+            model.databaseName = "New"
+            model.hardwareKeyChoice = model.hardwareKeyOptions.first
+            let creation = Task { await model.prepareForExport() }
+            try await waitUntil { asked }
+            if closesTheSheet { model.cancelPendingCreation() } else { model.cancelHardwareKeyRequest() }
+            let prepared = await creation.value
+            XCTAssertFalse(prepared)
+            XCTAssertTrue(ended)
+            XCTAssertNil(model.preparedDatabase)
+            XCTAssertEqual(model.creationError, closesTheSheet ? nil : DatabaseOpenFailure.message(for: .cancelled))
+        }
+    }
+
     func testNewDatabaseMayUseAYubiKeyAlone() async {
         let creation = DatabaseCreationViewModel(hardwareKeyTransports: [.nfc]) { challenge, _ in
             YubiKeyEmulator.response(to: challenge)

@@ -128,6 +128,11 @@ final class MasterKeyChangeViewModel {
         }
     }
 
+    /// Whether saving makes the database need a YubiKey it did not need before.
+    var addsHardwareKey: Bool {
+        hardwareKeyChoice != nil && hardwareKeyChoice != hardwareKey
+    }
+
     /// Whether the form asks for any change; `validate()` still decides whether it is valid.
     var canSave: Bool {
         !newPassword.isEmpty || !confirmPassword.isEmpty || keyFileChange != .keepCurrent || removesPassword
@@ -351,6 +356,8 @@ final class MasterKeyChangeViewModel {
             String(localized: "This database has changes waiting to upload. Let them finish uploading, then try again.")
         case DatabaseViewModel.RekeyError.conflict:
             String(localized: "The database file changed since it was opened. Reload the database and try again.")
+        case let error as HardwareKeyError:
+            DatabaseOpenFailure.message(for: error)
         default:
             error.localizedDescription
         }

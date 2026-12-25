@@ -11,7 +11,8 @@ import UIKit
 struct CreationHardwareKey: Sendable {
     let configuration: HardwareKeyConfiguration
     let salt: Data
-    let response: Data
+    /// A `SymmetricKey`, which wipes its bytes when the request goes away.
+    let response: SymmetricKey
 }
 
 struct DatabaseCreationRequest: Sendable {
@@ -383,9 +384,11 @@ enum DatabaseCreationService {
         let storedKey: SymmetricKey
         if let hardwareKey = request.hardwareKey {
             let preKey = try KDBXCrypto.preKey(password: request.password, keyFileData: request.keyFileData)
+            var response = hardwareKey.response.withUnsafeBytes { Data($0) }
+            defer { SecureWipe.wipe(&response) }
             compositeKey = ChallengeResponseKey.compositeKey(
                 preKey: preKey,
-                response: hardwareKey.response,
+                response: response,
                 challenge: try ChallengeResponseKey.challenge(forSalt: hardwareKey.salt)
             )
             storedKey = preKey

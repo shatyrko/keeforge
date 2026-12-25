@@ -97,18 +97,23 @@ struct MacDatabaseStatus: Equatable {
             case uploadConflict
             case cloud
             case syncResult
+            case hardwareKey
         }
 
         enum Action: Equatable {
             case reconnect(provider: String)
             case mergePendingUploads
             case dismissSyncResult
+            case openChangedFile
+            case cancelHardwareKeyRequest
 
             var title: String {
                 switch self {
                 case .reconnect(let provider): String(localized: "Reconnect \(provider)")
                 case .mergePendingUploads: String(localized: "Merge Changes")
                 case .dismissSyncResult: String(localized: "Dismiss")
+                case .openChangedFile: String(localized: "Open with YubiKey")
+                case .cancelHardwareKeyRequest: String(localized: "Cancel")
                 }
             }
         }
@@ -127,6 +132,7 @@ struct MacDatabaseStatus: Equatable {
             case .uploadConflict: "pending-upload-banner"
             case .cloud: "cloud-sync-notice"
             case .syncResult: "cloud-sync-result-notice"
+            case .hardwareKey: "hardware-key-notice"
             }
         }
 
@@ -136,6 +142,7 @@ struct MacDatabaseStatus: Equatable {
             case .uploadConflict: "pending-upload-banner.merge"
             case .cloud: "cloud-sync-notice.action"
             case .syncResult: "cloud-sync-result-notice.dismiss"
+            case .hardwareKey: "hardware-key-notice.action"
             }
         }
     }
@@ -179,6 +186,10 @@ struct MacDatabaseStatus: Equatable {
         var canSyncNow = false
         var canLock = false
         var canShowSettings = false
+        /// What to do for the YubiKey the open session waits for.
+        var hardwareKeyPrompt: String?
+        var changedFileAwaitsHardwareKey = false
+        var changedFileFailure: String?
 
         /// The session's flag or the list's live count, whichever learned of the conflict first.
         var hasUploadConflict: Bool {
@@ -212,6 +223,9 @@ struct MacDatabaseStatus: Equatable {
                 storage = .local(filename: session.databaseFilename)
             }
             isReadOnly = session.isReadOnly
+            hardwareKeyPrompt = session.isAwaitingHardwareKeyWhileOpen ? HardwareKeyService.prompt(for: .usb) : nil
+            changedFileAwaitsHardwareKey = session.changedFileAwaitsHardwareKey
+            changedFileFailure = session.changedFileFailure
             isSaving = session.isSaving
             isDirty = session.isDirty
             hasSaveConflict = session.saveConflict != nil
@@ -335,8 +349,15 @@ struct MacDatabaseStatus: Equatable {
     }
 
     private static func notices(for state: State) -> [Notice] {
-        guard case .cloud(let provider) = state.storage else { return [] }
         var notices: [Notice] = []
+        if let prompt = state.hardwareKeyPrompt {
+            notices.append(Notice(kind: .hardwareKey, text: prompt, action: .cancelHardwareKeyRequest))
+        } else if state.changedFileAwaitsHardwareKey, state.isDirty == false, state.isSaving == false, state.hasSaveConflict == false {
+            notices.append(Notice(kind: .hardwareKey, text: state.changedFileFailure ?? String(
+                localized: "Another program changed this database. Opening the new version needs your YubiKey."
+            ), action: .openChangedFile, isWarning: true))
+        }
+        guard case .cloud(let provider) = state.storage else { return notices }
         if state.needsReconnect {
             notices.append(Notice(kind: .reconnect, text: String(localized: "Reconnect \(provider) to save changes."),
                                   action: .reconnect(provider: provider), isWarning: true,

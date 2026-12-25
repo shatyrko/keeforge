@@ -38,6 +38,11 @@ struct MacDatabaseStatusActions {
             }
         case .dismissSyncResult:
             session.dismissCloudSyncOutcome()
+        case .openChangedFile:
+            let session = session
+            Task { await session.openChangedFileWithHardwareKey() }
+        case .cancelHardwareKeyRequest:
+            session.cancelHardwareKeyRequest()
         }
     }
 

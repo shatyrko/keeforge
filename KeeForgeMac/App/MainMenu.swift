@@ -60,6 +60,7 @@ enum MainMenu {
         add(String(localized: "Edit Entry"), #selector(DatabaseWindowController.editEntry), key: "e", to: edit)
         add(String(localized: "Duplicate"), #selector(DatabaseWindowController.duplicateSelectedEntry), key: "d", to: edit)
         add(String(localized: "Move to Group…"), #selector(DatabaseWindowController.moveSelectedEntries), to: edit)
+        add(String(localized: "Add to Favorites"), #selector(DatabaseWindowController.toggleFavorite), key: "f", modifiers: [.command, .shift], to: edit)
         add(String(localized: "Delete"), #selector(DatabaseWindowController.deleteSelection), key: "\u{8}", to: edit)
         edit.addItem(.separator())
         add(String(localized: "Find"), #selector(DatabaseWindowController.findEntry), key: "f", to: edit)
@@ -70,6 +71,7 @@ enum MainMenu {
         add(DatabaseCollection.allEntries.title, #selector(DatabaseWindowController.showAllEntries), key: "1", to: view)
         add(DatabaseCollection.verificationCodes.title, #selector(DatabaseWindowController.showVerificationCodes), key: "2", to: view)
         add(DatabaseCollection.passkeys.title, #selector(DatabaseWindowController.showPasskeys), key: "3", to: view)
+        add(DatabaseCollection.favorites.title, #selector(DatabaseWindowController.showFavorites), key: "4", to: view)
         view.addItem(.separator())
         view.addItem(.sectionHeader(title: String(localized: "Sort By")))
         for order in DatabaseViewModel.SortOrder.allCases {

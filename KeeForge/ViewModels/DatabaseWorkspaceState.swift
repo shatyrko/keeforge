@@ -18,6 +18,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
     case verificationCodes
     /// Mac Library only; no vault tile opens it.
     case passkeys
+    /// Mac Library only: entries tagged `FavoriteTag`.
+    case favorites
     case tags
     case recycleBin
 
@@ -35,7 +37,7 @@ enum DatabaseCollection: String, Hashable, Sendable {
             String(localized: "All")
         case .verificationCodes:
             String(localized: "Codes")
-        case .passkeys, .tags, .recycleBin:
+        case .passkeys, .favorites, .tags, .recycleBin:
             title
         }
     }
@@ -48,6 +50,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
             String(localized: "Verification Codes")
         case .passkeys:
             String(localized: "Passkeys")
+        case .favorites:
+            String(localized: "Favorites")
         case .tags:
             String(localized: "Tags")
         case .recycleBin:
@@ -63,6 +67,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
             "timer"
         case .passkeys:
             "person.badge.key"
+        case .favorites:
+            "star"
         case .tags:
             "tag"
         case .recycleBin:
@@ -77,6 +83,7 @@ struct DatabaseCollectionCounts: Equatable, Sendable {
     var allEntries = 0
     var verificationCodes = 0
     var passkeys = 0
+    var favorites = 0
     var tags = 0
     var recycleBin = 0
 
@@ -85,6 +92,7 @@ struct DatabaseCollectionCounts: Equatable, Sendable {
         case .allEntries: allEntries
         case .verificationCodes: verificationCodes
         case .passkeys: passkeys
+        case .favorites: favorites
         case .tags: tags
         case .recycleBin: recycleBin
         }

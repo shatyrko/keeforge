@@ -790,7 +790,7 @@ final class MacEntryListModelTests: XCTestCase {
             MacEntryListSnapshot.Row(
                 id: UUID(), title: "Row \(index)", rawUsername: "", isUsernameProtected: false, folderPath: nil,
                 icon: .standard(0),
-                faviconDomain: nil, isExpired: false, hasPasskey: false, hasVerificationCode: false,
+                faviconDomain: nil, isExpired: false, isFavorite: false, hasPasskey: false, hasVerificationCode: false,
                 hasSSHKey: false, isMovable: immovable.contains(index) == false
             )
         }

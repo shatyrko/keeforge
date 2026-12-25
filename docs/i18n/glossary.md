@@ -59,6 +59,7 @@ Apple renames some of these, and KeeForge follows Apple:
 | website | Website | site web | sitio web | sito web | сайт | Web サイト | 网站 | 網站 |
 | notes | Notizen | notes | notas | note | заметки | メモ | 备注 | 備註 |
 | tag | Tag | tag | etiqueta | tag | тег | タグ | 标签 | 標籤 |
+| favorite / Favorites | Favorit / Favoriten | favori / Favoris | favorito / Favoritos | preferito / Preferiti | избранное / Избранное | お気に入り | 收藏 / 个人收藏 | 喜好項目 |
 | credit card (entry template) | Kreditkarte | carte de crédit | tarjeta de crédito | carta di credito | кредитная карта | クレジットカード | 信用卡 | 信用卡 |
 | bank account (entry template) | Bankkonto | compte bancaire | cuenta bancaria | conto bancario | банковский счёт | 銀行口座 | 银行账户 | 銀行帳戶 |
 | identity document (entry template) | Ausweisdokument | pièce d'identité | documento de identidad | documento d'identità | удостоверение личности | 身分証明書 | 身份证件 | 身分證件 |

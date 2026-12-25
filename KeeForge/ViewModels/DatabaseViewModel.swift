@@ -1783,6 +1783,17 @@ final class DatabaseViewModel {
         allEntries.filter(\.hasPasskey)
     }
 
+    /// `allEntries` narrowed to the ones tagged as favorites themselves.
+    var favoriteEntries: [KPEntry] {
+        allEntries.filter(\.isFavorite)
+    }
+
+    /// Whether Favorites already lists everything `tag` would. False when a
+    /// group passes the tag down to entries that are no favorites themselves.
+    func favoritesCover(tag: String) -> Bool {
+        FavoriteTag.matches(tag) && entries(withTag: tag).allSatisfy(\.isFavorite)
+    }
+
     /// The counts the vault root's tiles and the Mac Library show.
     var collectionCounts: DatabaseCollectionCounts {
         let recycleBin = recycleBinGroup
@@ -1790,6 +1801,7 @@ final class DatabaseViewModel {
             allEntries: allEntries.count,
             verificationCodes: allEntries.reduce(0) { $0 + ($1.totpConfig == nil ? 0 : 1) },
             passkeys: allEntries.reduce(0) { $0 + ($1.hasPasskey ? 1 : 0) },
+            favorites: allEntries.reduce(0) { $0 + ($1.isFavorite ? 1 : 0) },
             tags: allTags.count,
             recycleBin: (recycleBin?.entries.count ?? 0) + (recycleBin?.groups.count ?? 0)
         )
@@ -2224,6 +2236,23 @@ final class DatabaseViewModel {
             staged = try staged.apply(.moveEntry(entryID: entryID, destinationGroupID: toGroupID))
         }
         stageDraft(staged)
+    }
+
+    /// Adds or removes the favorite tag on several entries as one staged
+    /// change. Entries that are gone, in the recycle bin, or already in that
+    /// state are skipped. Returns whether anything was staged.
+    @discardableResult
+    func setFavorite(_ isFavorite: Bool, entryIDs: Set<UUID>) throws -> Bool {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        let changed = allEntries.filter { entryIDs.contains($0.id) && $0.isFavorite != isFavorite }.map(\.id)
+        guard changed.isEmpty == false else { return false }
+
+        var staged = try makeWorkingDraft()
+        for entryID in changed {
+            staged = try staged.apply(.setEntryFavorite(entryID: entryID, isFavorite: isFavorite))
+        }
+        stageDraft(staged)
+        return true
     }
 
     /// Sends several entries to the recycle bin as one staged change, the way

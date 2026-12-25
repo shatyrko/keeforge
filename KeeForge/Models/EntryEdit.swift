@@ -178,6 +178,8 @@ enum EntryEdit: Codable, Sendable, Equatable {
     /// reused and the supplied UUID goes unused.
     case addEntryCustomIcon(entryID: UUID, iconUUID: UUID, imageData: Data)
     case renameCustomIcon(iconUUID: UUID, name: String)
+    /// Adds or removes the entry's `FavoriteTag`; changes nothing in an entry already in that state.
+    case setEntryFavorite(entryID: UUID, isFavorite: Bool)
     case deleteCustomIcon(iconUUID: UUID)
     case updateGroup(groupID: UUID, draft: GroupDraftPayload)
     /// Bring a stored `<History>` version back as the entry's current state.

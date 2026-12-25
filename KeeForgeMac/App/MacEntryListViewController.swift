@@ -592,19 +592,25 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         return contextMenuItems(forEntryID: rows[row].id)
     }
 
-    /// Move to Group…, then Delete after a separator, with ⌘⌫ shown for the menu bar's Delete.
+    /// Move to Group… and the favorite toggle, then Delete after a separator, with ⌘⌫ shown for the menu bar's Delete.
     private func bulkMenuItems() -> [NSMenuItem] {
         guard session.isReadOnly == false else { return [] }
         let move = NSMenuItem(title: String(localized: "Move to Group…"), action: #selector(moveSelection(_:)),
                               keyEquivalent: "")
         move.target = self
         move.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.moveIdentifier)
+        let picked = session.workspace.entrySelection ?? []
+        let favorite = NSMenuItem(title: EntryRowActions.favoriteTitle(isFavorite: EntryRowActions.areFavorites(picked, session: session)),
+                                  action: #selector(toggleSelectionFavorite(_:)), keyEquivalent: "f")
+        favorite.keyEquivalentModifierMask = [.command, .shift]
+        favorite.target = self
+        favorite.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.favoriteIdentifier)
         let delete = NSMenuItem(title: String(localized: "Delete"), action: #selector(deleteSelectedRows(_:)),
                                 keyEquivalent: "\u{8}")
         delete.keyEquivalentModifierMask = .command
         delete.target = self
         delete.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.deleteIdentifier)
-        return [move, .separator(), delete]
+        return [move, favorite, .separator(), delete]
     }
 
     /// Copies, then the edits, then Delete, each group after a separator. The
@@ -646,6 +652,10 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         if actions.canMove {
             add(1, String(localized: "Move to Group…"), EntryRowActions.moveIdentifier, #selector(moveEntry(_:)))
         }
+        if actions.canFavorite {
+            add(1, actions.favoriteTitle, EntryRowActions.favoriteIdentifier, #selector(toggleRowFavorite(_:)),
+                key: "f", modifiers: [.command, .shift])
+        }
         if actions.canDelete {
             add(2, actions.deleteTitle, actions.deleteAccessibilityIdentifier, #selector(deleteEntry(_:)), key: "\u{8}")
         }
@@ -659,7 +669,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         guard session.state == .unlocked, presentation.freezesWorkspace(session) == false else { return false }
-        if menuItem.action == #selector(moveSelection(_:)) {
+        if menuItem.action == #selector(moveSelection(_:)) || menuItem.action == #selector(toggleSelectionFavorite(_:)) {
             return session.isReadOnly == false && session.workspace.entrySelection?.isEmpty == false
         }
         if menuItem.action == #selector(deleteSelectedRows(_:)) {
@@ -677,6 +687,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         case #selector(restoreEntry(_:)): return actions.canRestore
         case #selector(restoreEntryToChosenGroup(_:)): return actions.canRestoreToGroup
         case #selector(moveEntry(_:)): return actions.canMove
+        case #selector(toggleRowFavorite(_:)): return actions.canFavorite
         case #selector(deleteEntry(_:)): return actions.canDelete
         default: return false
         }
@@ -748,6 +759,18 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         presentation.pendingMove = EntryRowActions(entryID: entryID, session: session).pendingMove
     }
 
+    @objc private func toggleRowFavorite(_ sender: NSMenuItem) {
+        guard let entryID = validatedEntryID(sender) else { return }
+        EntryRowActions(entryID: entryID, session: session).toggleFavorite()
+    }
+
+    @objc private func toggleSelectionFavorite(_ sender: NSMenuItem) {
+        guard validateMenuItem(sender) else { return }
+        MacEntryListSelection.dropHiddenPicks(session: session)
+        guard let selection = session.workspace.entrySelection else { return }
+        EntryRowActions.toggleFavorites(selection, session: session)
+    }
+
     @objc private func deleteEntry(_ sender: NSMenuItem) {
         guard let entryID = validatedEntryID(sender) else { return }
         presentation.pendingDeletion = EntryRowActions(entryID: entryID, session: session).pendingDeletion
@@ -797,6 +820,8 @@ class MacEntryCellView: NSTableCellView {
     let folderField = NSTextField(labelWithString: "")
     let expiredGlyph = MacEntryBadgeView(.expired, label: String(localized: "Expired"),
                                          identifier: "entry-row.expired")
+    let favoriteGlyph = MacEntryBadgeView(.symbol("star.fill"), label: String(localized: "Favorite"),
+                                          identifier: "entry-row.favorite")
     let passkeyGlyph = MacEntryBadgeView(.symbol("person.fill"), label: String(localized: "Has a passkey"),
                                          identifier: "entry-row.passkey")
     let verificationCodeGlyph = MacEntryBadgeView(.symbol("timer"), label: String(localized: "Has a verification code"),
@@ -821,8 +846,8 @@ class MacEntryCellView: NSTableCellView {
         folderRow = NSStackView(views: [folderField])
         let title = NSTextField(labelWithString: "")
         textStack = NSStackView(views: [title, usernameField, folderRow])
-        accessoryStack = NSStackView(views: [expiredGlyph, passkeyGlyph, verificationCodeGlyph, sshGlyph, strengthMeter,
-                                             copiedGlyph])
+        accessoryStack = NSStackView(views: [expiredGlyph, favoriteGlyph, passkeyGlyph, verificationCodeGlyph, sshGlyph,
+                                             strengthMeter, copiedGlyph])
         super.init(frame: .zero)
         identifier = Self.reuseIdentifier
 
@@ -904,6 +929,7 @@ class MacEntryCellView: NSTableCellView {
         folderField.stringValue = row.folderPath ?? ""
         folderRow.isHidden = (row.folderPath ?? "").isEmpty
         expiredGlyph.isHidden = row.isExpired == false
+        favoriteGlyph.isHidden = row.isFavorite == false
         passkeyGlyph.isHidden = row.hasPasskey == false
         verificationCodeGlyph.isHidden = row.hasVerificationCode == false
         sshGlyph.isHidden = row.hasSSHKey == false
@@ -934,7 +960,7 @@ class MacEntryCellView: NSTableCellView {
     func refreshAppearance() {
         let emphasized = backgroundStyle == .emphasized
         imageView?.image = image(emphasized: emphasized)
-        for badge in [expiredGlyph, passkeyGlyph, verificationCodeGlyph, sshGlyph] { badge.isEmphasized = emphasized }
+        for badge in [expiredGlyph, favoriteGlyph, passkeyGlyph, verificationCodeGlyph, sshGlyph] { badge.isEmphasized = emphasized }
         strengthMeter.isEmphasized = emphasized
         copiedGlyph.contentTintColor = emphasized ? .white : .systemGreen
     }
@@ -1200,7 +1226,7 @@ final class MacVerificationCodeCellView: MacEntryCellView {
         folderRow.isHidden = true
         verificationCodeGlyph.isHidden = true
         if keepsStatusBadges == false {
-            for glyph in [expiredGlyph, passkeyGlyph] { glyph.isHidden = true }
+            for glyph in [expiredGlyph, favoriteGlyph, passkeyGlyph] { glyph.isHidden = true }
         }
         update(display)
     }
@@ -1335,7 +1361,7 @@ final class MacEntryListEmptyView: NSView {
     /// How far the block sits above the column's centre, as the boards draw each state.
     static func lift(for state: MacEntryListSnapshot.EmptyState?) -> CGFloat {
         switch state {
-        case .noVerificationCodes, .noPasskeys, .noDatabaseEntries, .noGroupEntries: 45
+        case .noVerificationCodes, .noPasskeys, .noFavorites, .noDatabaseEntries, .noGroupEntries: 45
         case .noTagEntries, .recycleBinEmpty: 25
         case .searchPrompt, .noResults: 8
         case .noGroupSelected, nil: 0

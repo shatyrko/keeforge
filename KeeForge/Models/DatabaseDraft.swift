@@ -213,6 +213,8 @@ struct DatabaseDraft: Sendable {
             updatedState = try applyCustomIconChange(uuid: uuid, name: name)
         case .deleteCustomIcon(let uuid):
             updatedState = try applyCustomIconChange(uuid: uuid, name: nil)
+        case .setEntryFavorite(let entryID, let isFavorite):
+            updatedState = try applySetEntryFavorite(entryID: entryID, isFavorite: isFavorite)
         case .updateGroup(let groupID, let draft):
             updatedState = try applyUpdateGroup(groupID: groupID, draft: draft)
         case .restoreEntryVersion(let entryID, let historyIndex):
@@ -492,6 +494,21 @@ struct DatabaseDraft: Sendable {
         updated.unknownXML = element.unknownXML
 
         return updated
+    }
+
+    private func applySetEntryFavorite(entryID: UUID, isFavorite: Bool) throws -> (rootGroup: KPGroup, meta: KPMeta) {
+        guard let location = findEntryLocation(entryID: entryID, in: currentRootGroupStorage) else {
+            throw DraftError.entryNotFound(entryID)
+        }
+        let entry = location.entry
+        guard entry.isFavorite != isFavorite else { return (currentRootGroupStorage, currentMetaStorage) }
+
+        var updated = entry
+        updated.tags = FavoriteTag.tags(entry.tags, favorite: isFavorite)
+        updated.hasTagsElement = entry.hasTagsElement || updated.tags.isEmpty == false
+        updated.history = trimmedHistory(appending: entry.cloneForHistory(), existing: entry.history, meta: currentMetaStorage)
+        updated.lastModificationTime = Date.now
+        return (try replacingEntry(at: location, with: updated), currentMetaStorage)
     }
 
     private func applyCustomIconChange(uuid: UUID, name: String?) throws -> (rootGroup: KPGroup, meta: KPMeta) {

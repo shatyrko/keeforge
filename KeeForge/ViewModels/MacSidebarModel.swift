@@ -42,6 +42,7 @@ extension DatabaseViewModel {
         case .collection(.allEntries): allEntries
         case .collection(.verificationCodes): verificationCodeEntries
         case .collection(.passkeys): passkeyEntries
+        case .collection(.favorites): favoriteEntries
         // The Mac sidebar selects tags and the Recycle Bin as their own rows.
         case .collection(.tags), .collection(.recycleBin): []
         case .group(let groupID): group(withID: groupID)?.entries ?? []
@@ -125,7 +126,7 @@ struct MacSidebarSnapshot: Equatable {
         }
     }
 
-    static let libraryCollections: [DatabaseCollection] = [.allEntries, .verificationCodes, .passkeys]
+    static let libraryCollections: [DatabaseCollection] = [.allEntries, .verificationCodes, .passkeys, .favorites]
 
     let sections: [Section]
 
@@ -190,7 +191,7 @@ struct MacSidebarSnapshot: Equatable {
         let groupsRoot = groupsRootID == root.id ? root : groupsRootID.flatMap(session.group(withID:))
         sections.append(Section(kind: .groups, nodes: groupsRoot.map { [node(for: $0)] } ?? []))
 
-        let tags = session.tagsInDisplayOrder
+        let tags = session.tagsInDisplayOrder.filter { session.favoritesCover(tag: $0) == false }
         let tagNodes = tags.enumerated().map { index, tag in
             Node(
                 id: .tag(tag),

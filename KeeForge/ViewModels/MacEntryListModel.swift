@@ -43,6 +43,7 @@ struct MacEntryListSnapshot: Equatable {
         /// Set when website icons are on and the entry has no custom icon.
         let faviconDomain: String?
         let isExpired: Bool
+        let isFavorite: Bool
         let hasPasskey: Bool
         let hasVerificationCode: Bool
         /// Read from the attachment names alone: KeeAgent's settings attachment marks an SSH key entry.
@@ -56,6 +57,7 @@ struct MacEntryListSnapshot: Equatable {
         case noTagEntries
         case noVerificationCodes
         case noPasskeys
+        case noFavorites
         case noDatabaseEntries
         case noGroupEntries
         case recycleBinEmpty
@@ -68,6 +70,7 @@ struct MacEntryListSnapshot: Equatable {
             case .noTagEntries, .noDatabaseEntries, .noGroupEntries: String(localized: "No Entries")
             case .noVerificationCodes: String(localized: "No Verification Codes")
             case .noPasskeys: String(localized: "No Passkeys")
+            case .noFavorites: String(localized: "No Favorites")
             case .recycleBinEmpty: String(localized: "Recycle Bin Is Empty")
             case .noGroupSelected: String(localized: "Select a Group")
             }
@@ -80,6 +83,7 @@ struct MacEntryListSnapshot: Equatable {
             case .noTagEntries: String(localized: "No entries carry this tag anymore.")
             case .noVerificationCodes: String(localized: "Entries with a verification code appear here.")
             case .noPasskeys: String(localized: "Passkeys saved through AutoFill appear here.")
+            case .noFavorites: String(localized: "Entries you add to Favorites appear here.")
             case .noDatabaseEntries: String(localized: "This database has no entries.")
             case .noGroupEntries: String(localized: "This group has no entries.")
             case .recycleBinEmpty: String(localized: "Deleted entries and groups appear here.")
@@ -94,6 +98,7 @@ struct MacEntryListSnapshot: Equatable {
             case .noTagEntries: "tray"
             case .noVerificationCodes: DatabaseCollection.verificationCodes.systemImage
             case .noPasskeys: DatabaseCollection.passkeys.systemImage
+            case .noFavorites: DatabaseCollection.favorites.systemImage
             case .noDatabaseEntries, .noGroupEntries: "tray"
             case .recycleBinEmpty: "trash"
             case .noGroupSelected: "folder"
@@ -232,6 +237,7 @@ struct MacEntryListSnapshot: Equatable {
             let empty: EmptyState = switch collection {
             case .verificationCodes: .noVerificationCodes
             case .passkeys: .noPasskeys
+            case .favorites: .noFavorites
             case .allEntries, .tags, .recycleBin: .noDatabaseEntries
             }
             emptyState = entries.isEmpty ? empty : nil
@@ -255,6 +261,7 @@ struct MacEntryListSnapshot: Equatable {
                 icon: customIcon.map { .custom($0, standardIconID: entry.iconID) } ?? .standard(entry.iconID),
                 faviconDomain: customIcon == nil && showsWebsiteIcons ? entry.faviconDomain : nil,
                 isExpired: entry.isExpired(at: now),
+                isFavorite: entry.isFavorite,
                 hasPasskey: entry.hasPasskey,
                 hasVerificationCode: entry.totpConfig != nil,
                 hasSSHKey: entry.attachments.contains { $0.name == KeeAgentSettings.attachmentName },

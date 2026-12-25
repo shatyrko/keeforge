@@ -114,6 +114,7 @@ struct GroupListView: View {
         case .allEntries: viewModel.allEntries
         case .verificationCodes: viewModel.verificationCodeEntries
         case .passkeys: viewModel.passkeyEntries
+        case .favorites: viewModel.favoriteEntries
         case .tags, .recycleBin: []
         case nil: visibleEntries
         }
@@ -584,6 +585,8 @@ struct GroupListView: View {
             return String(localized: "\(viewModel.collectionCounts.verificationCodes) entries")
         case .passkeys:
             return String(localized: "\(viewModel.collectionCounts.passkeys) entries")
+        case .favorites:
+            return String(localized: "\(viewModel.collectionCounts.favorites) entries")
         case .tags:
             return String(localized: "\(viewModel.collectionCounts.tags) tags in this database")
         case .recycleBin:
@@ -669,6 +672,13 @@ struct GroupListView: View {
                 summary: String(localized: "Passkeys saved through AutoFill appear here."),
                 emptyTitle: "No Passkeys",
                 emptyDescription: "Passkeys saved through AutoFill appear here."
+            )
+        case .favorites:
+            flatEntriesSection(
+                viewModel.favoriteEntries,
+                summary: String(localized: "Entries you add to Favorites appear here."),
+                emptyTitle: "No Favorites",
+                emptyDescription: "Entries you add to Favorites appear here."
             )
         case .tags:
             TagListRows(viewModel: viewModel)

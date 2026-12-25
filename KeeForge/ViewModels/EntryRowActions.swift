@@ -13,6 +13,7 @@ struct EntryRowActions {
     static let restoreIdentifier = "entry-row.restore-context"
     static let restoreToGroupIdentifier = "entry-row.restore-to-group-context"
     static let moveIdentifier = "entry-row.move-context"
+    static let favoriteIdentifier = "entry-row.favorite-context"
     static let changeIconIdentifier = "entry-row.change-icon-context"
     static let selectIdentifier = "entry-row.select-context"
     static let deleteIdentifier = "entry-row.delete-context"
@@ -167,6 +168,40 @@ struct EntryRowActions {
     /// Changing the icon is an edit that Move's gate already covers.
     var canChangeIcon: Bool {
         canMove
+    }
+
+    // MARK: - Favorite
+
+    /// A tag edit, so Move's gate covers it.
+    var canFavorite: Bool {
+        canMove
+    }
+
+    var favoriteTitle: String {
+        Self.favoriteTitle(isFavorite: entry?.isFavorite == true)
+    }
+
+    static func favoriteTitle(isFavorite: Bool) -> String {
+        isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")
+    }
+
+    func toggleFavorite() {
+        Self.toggleFavorites([entryID], session: session)
+    }
+
+    /// Whether every one of `entryIDs` is a favorite, so toggling them removes the tag.
+    static func areFavorites(_ entryIDs: Set<UUID>, session: DatabaseViewModel) -> Bool {
+        entryIDs.isEmpty == false && entryIDs.allSatisfy { session.entry(withID: $0)?.isFavorite == true }
+    }
+
+    /// Several entries become favorites unless all of them already are; then saves.
+    static func toggleFavorites(_ entryIDs: Set<UUID>, session: DatabaseViewModel) {
+        do {
+            guard try session.setFavorite(areFavorites(entryIDs, session: session) == false, entryIDs: entryIDs) else { return }
+            Task { await session.saveHandlingError() }
+        } catch {
+            session.presentSaveError(error)
+        }
     }
 
     /// Moving is what a selection is for.

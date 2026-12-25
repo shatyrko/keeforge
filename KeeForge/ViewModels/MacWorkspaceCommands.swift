@@ -112,6 +112,29 @@ struct MacWorkspaceCommands {
         presentation.pendingMove = pendingMove
     }
 
+    // MARK: - Favorite
+
+    /// The picked entries while several are selected, else the selected entry.
+    private var favoriteTargets: Set<UUID> {
+        switch pendingMove {
+        case .entries(let entryIDs): entryIDs
+        case .entry(let entryID): [entryID]
+        default: []
+        }
+    }
+
+    var canToggleFavorite: Bool { favoriteTargets.isEmpty == false }
+
+    var favoriteTitle: String {
+        EntryRowActions.favoriteTitle(isFavorite: session.map { EntryRowActions.areFavorites(favoriteTargets, session: $0) } ?? false)
+    }
+
+    func toggleFavorite() {
+        if let session { MacEntryListSelection.dropHiddenPicks(session: session) }
+        guard canToggleFavorite, let session else { return }
+        EntryRowActions.toggleFavorites(favoriteTargets, session: session)
+    }
+
     // MARK: - Sort
 
     var canSort: Bool {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- On Mac, mark entries as favorites: Edit ▸ Add to Favorites (Shift-Command-F), the entry's context menu, or the star in the entry's details. It works on several selected entries at once. Favorites is a new row in the sidebar's Library, and a favorite shows a star in the list. It is stored as the tag "Favorite", as KeePassWM and Strongbox do; the sidebar lists it under Favorites instead of Tags.
+
 ### Fixes
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.

@@ -114,7 +114,12 @@ struct MacEntryDetailView: View {
                     }
                     if showsTags {
                         MacTagsRow(tags: tags, isFirst: notes == nil && attachments.isEmpty) { tag in
-                            viewModel.workspace.selectedTag = tag
+                            // The sidebar has no row for a tag Favorites covers.
+                            if viewModel.favoritesCover(tag: tag) {
+                                viewModel.workspace.selectedCollection = .favorites
+                            } else {
+                                viewModel.workspace.selectedTag = tag
+                            }
                         }
                     }
                 }
@@ -141,6 +146,7 @@ struct MacEntryDetailView: View {
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("entry-detail.title")
+                    favoriteButton(entry)
                     if viewModel.isReadOnly == false {
                         Button("Edit") {
                             presentation.beginEntryEdit(entryID: entryID, in: viewModel)
@@ -155,6 +161,24 @@ struct MacEntryDetailView: View {
                 }
                 MacEntryPathLine(components: model.pathComponents, modified: model.modified)
             }
+        }
+    }
+
+    /// Saved at once like the icon; a read-only database shows the star of a favorite only.
+    @ViewBuilder
+    private func favoriteButton(_ entry: KPEntry) -> some View {
+        let actions = EntryRowActions(entry: entry, session: viewModel)
+        if actions.canFavorite || entry.isFavorite {
+            Button(action: actions.toggleFavorite) {
+                Image(systemName: entry.isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(entry.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.large)
+            .disabled(actions.canFavorite == false || presentation.freezesWorkspace(viewModel))
+            .macHelp(actions.favoriteTitle)
+            .accessibilityLabel(actions.favoriteTitle)
+            .accessibilityIdentifier("entry-detail.favorite")
         }
     }
 

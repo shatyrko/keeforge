@@ -259,13 +259,15 @@ struct EntryTypeEditor {
 
     // MARK: - Tree
 
-    /// The group `<Meta>` names, else a top-level "Templates", else a new one, recorded in `<Meta>`.
+    /// The group `<Meta>` names, else a top-level "Templates" without ordinary entries, which would
+    /// all become definitions and leave the lists, else a new one, recorded in `<Meta>`.
     private mutating func templatesGroup(newGroupID: UUID) -> KPGroup {
         if let id = meta.entryTemplatesGroupUUID, let group = liveGroup(where: { $0.id == id }) { return group }
         let parent = root.groups.first { $0.id != root.recycleBinUUID } ?? root
         let group: KPGroup
         if let named = parent.groups.first(where: {
             $0.id != root.recycleBinUUID && $0.name.caseInsensitiveCompare(Self.groupName) == .orderedSame
+                && $0.allEntries.allSatisfy { $0.customFields[EntryType.markerKey] != nil }
         }) {
             group = named
         } else {

@@ -136,6 +136,22 @@ final class EntryTypeTests: XCTestCase {
         XCTAssertEqual(result.rootGroup.groups[0].entries.map { catalog.type(of: $0)?.name }, ["Credit Card", nil])
     }
 
+    func testAnOrdinaryGroupNamedTemplatesKeepsItsEntries() throws {
+        func result(_ content: KPEntry) throws -> (draft: DatabaseDraft, group: KPGroup) {
+            let tree = tree()
+            let group = KPGroup(name: "Templates", entries: [content])
+            tree.root.groups[0].groups.append(group)
+            let new = EntryDraftPayload(title: "New", entryType: EntryTypeSelection(.builtIn(id: card)))
+            return (try draft(tree).apply(.createEntry(parentGroupID: tree.root.groups[0].id, draft: new)), group)
+        }
+        let letter = KPEntry(title: "Letter template")
+        let ordinary = try result(letter)
+        XCTAssertNotEqual(ordinary.draft.meta.entryTemplatesGroupUUID, ordinary.group.id)
+        XCTAssertFalse(EntryTypeCatalog(root: ordinary.draft.rootGroup).definitionIDs.contains(letter.id))
+        let marked = try result(definition("Hotel"))
+        XCTAssertEqual(marked.draft.meta.entryTemplatesGroupUUID, marked.group.id)
+    }
+
     func testAnImportCreatesEachTypeOnceAndKeepsItsOwnGroups() throws {
         let tree = tree()
         func imported(_ title: String, _ type: String?, path: [String] = []) -> EntryImportBatch.Entry {

@@ -108,7 +108,7 @@ enum PasskeyImport {
             }
 
             let texts = [passkey.itemTitle, passkey.relyingPartyID, passkey.userName, passkey.userDisplayName]
-            if texts.contains(where: FieldReferenceResolver.containsReference) {
+            if texts.contains(where: FieldReferenceResolver.containsPlaceholder) {
                 skip(.fieldReference)
                 continue
             }

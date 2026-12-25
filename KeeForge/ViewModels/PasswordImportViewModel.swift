@@ -163,7 +163,7 @@ extension PasswordImportPreview.SkipReason {
         case .noLoginData:
             String(localized: "No login data")
         case .fieldReference:
-            String(localized: "Contains a field reference ({REF:…})")
+            String(localized: "Contains a placeholder such as {REF:…}")
         }
     }
 }

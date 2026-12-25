@@ -5100,54 +5100,54 @@
         }
       }
     },
-    "KeeForge can't save this login because it contains a field reference ({REF:…})." : {
+    "KeeForge can't save this login because it contains a placeholder such as {REF:…}." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge kann diese Anmeldedaten nicht speichern, weil sie einen Feldverweis ({REF:…}) enthalten."
+            "value" : "KeeForge kann diese Anmeldedaten nicht speichern, weil sie einen Platzhalter wie {REF:…} enthalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge no puede guardar este inicio de sesión porque contiene una referencia de campo ({REF:…})."
+            "value" : "KeeForge no puede guardar este inicio de sesión porque contiene un marcador de posición como {REF:…}."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge ne peut pas enregistrer cet identifiant, car il contient une référence de champ ({REF:…})."
+            "value" : "KeeForge ne peut pas enregistrer cet identifiant car il contient un espace réservé tel que {REF:…}."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge non può salvare questo accesso perché contiene un riferimento a un campo ({REF:…})."
+            "value" : "KeeForge non può salvare questo accesso perché contiene un segnaposto come {REF:…}."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このログイン情報にはフィールド参照（{REF:…}）が含まれているため、KeeForge で保存できません。"
+            "value" : "{REF:…} などのプレースホルダーが含まれているため、KeeForge はこのログイン情報を保存できません。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge не может сохранить эти данные для входа, так как они содержат ссылку на поле ({REF:…})."
+            "value" : "KeeForge не может сохранить эти данные для входа, так как они содержат подстановку, например {REF:…}."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 无法保存此登录信息，因为其中包含字段引用（{REF:…}）。"
+            "value" : "KeeForge 无法保存此登录信息，因为其中包含 {REF:…} 之类的占位符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 無法儲存此登入資訊，因為其中包含欄位參照（{REF:…}）。"
+            "value" : "KeeForge 無法儲存此登入資訊，因為其中包含 {REF:…} 之類的預留位置。"
           }
         }
       }

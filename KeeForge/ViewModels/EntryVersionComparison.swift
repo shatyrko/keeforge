@@ -48,8 +48,8 @@ struct EntryVersionComparison: Equatable {
         differences.first { $0.field == field }?.current
     }
 
-    /// `displayValue` resolves field references at the default clearance and answers nil when one
-    /// needs a protected value (`DatabaseViewModel.fieldReferenceResolution(of:).value`).
+    /// `displayValue` resolves placeholders at the default clearance and answers nil when one
+    /// needs a protected value (`DatabaseViewModel.fieldReferenceResolution(of:in:).value`).
     @MainActor
     init(version: KPEntry, current: KPEntry, sessionKey: SymmetricKey, displayValue: (String) -> String?) {
         var differences: [Difference] = []

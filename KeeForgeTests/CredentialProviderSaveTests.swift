@@ -50,7 +50,7 @@ final class CredentialProviderSaveTests: XCTestCase {
 
         // Whether raw braces parse depends on the OS's URL parser.
         XCTAssertTrue(["https://evil.example:8443", ""].contains(draft.url), draft.url)
-        XCTAssertFalse(FieldReferenceResolver.containsReference(draft.title), draft.title)
+        XCTAssertFalse(FieldReferenceResolver.containsPlaceholder(draft.title), draft.title)
     }
 
     func test_prepareDraft_fieldReferenceInAppDisplayName_leavesTitleEmpty() throws {
@@ -855,7 +855,7 @@ final class CredentialProviderSaveTests: XCTestCase {
             guard case .showError(let message) = outcome else {
                 return XCTFail("Expected the save to be refused, got \(outcome)")
             }
-            XCTAssertEqual(message, String(localized: "KeeForge can't save this login because it contains a field reference ({REF:…})."))
+            XCTAssertEqual(message, String(localized: "KeeForge can't save this login because it contains a placeholder such as {REF:…}."))
             XCTAssertFalse(presenter.didCompleteSavePassword)
             XCTAssertEqual(coordinator.openTimeSHA512, Data("open-sha".utf8), "Nothing may be written")
         }

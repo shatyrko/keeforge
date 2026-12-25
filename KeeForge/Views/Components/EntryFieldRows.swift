@@ -43,7 +43,7 @@ struct FieldRow: View {
 }
 
 /// A field shows and copies as a protected one when the entry marks it
-/// protected or its `{REF:…}` reaches a password or protected field:
+/// protected or its placeholders reach a password or protected field:
 /// concealed, and revealed or copied only behind the device-owner gate.
 struct ReferenceAwareFieldRow<Plain: View>: View {
     let label: String
@@ -51,6 +51,8 @@ struct ReferenceAwareFieldRow<Plain: View>: View {
     var isStoredProtected = false
     /// False inside a section whose header already names the field, such as Notes.
     var showsLabel = true
+    /// The entry or history version `raw` belongs to.
+    let entry: KPEntry
     let viewModel: DatabaseViewModel
     /// The protected row's locale-independent identifier key, as `FieldRow.accessibilityKey`.
     var accessibilityKey: String?
@@ -59,7 +61,7 @@ struct ReferenceAwareFieldRow<Plain: View>: View {
     @ViewBuilder let plain: (String) -> Plain
 
     var body: some View {
-        switch isStoredProtected ? .needsProtectedValue : viewModel.fieldReferenceResolution(of: raw) {
+        switch isStoredProtected ? .needsProtectedValue : viewModel.fieldReferenceResolution(of: raw, in: entry) {
         case .resolved(let value):
             plain(value)
         case .needsProtectedValue:
@@ -68,7 +70,7 @@ struct ReferenceAwareFieldRow<Plain: View>: View {
                 value: raw,
                 showsLabel: showsLabel,
                 secretAccess: viewModel.secretAccess,
-                resolveReferences: viewModel.resolvingFieldReferencesIncludingProtectedValues,
+                resolveReferences: { viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: entry) },
                 accessibilityKey: accessibilityKey,
                 accessibilityPrefix: accessibilityPrefix,
                 isCurrent: isCurrent
@@ -84,7 +86,7 @@ struct ProtectedFieldRow: View {
     var showsLabel = true
     let secretAccess: SecretAccessGate
     /// Applied when the value is revealed or copied, behind the gate, so a
-    /// `{REF:…}` shows and copies as what it points at.
+    /// placeholder shows and copies as its value.
     var resolveReferences: (String) -> String = { $0 }
     var accessibilityKey: String?
     var accessibilityPrefix: String = "entry"

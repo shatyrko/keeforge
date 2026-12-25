@@ -376,11 +376,11 @@ panels are not registered database hosts.
 Revealing or copying a password or protected field asks for device-owner
 authentication through the session's
 [SecretAccessGate](../KeeForge/Services/Security/SecretAccessGate.swift). The
-same holds for a field whose KeePass `{REF:…}` reference reaches a password or
-protected field, directly or through other references: the entry list and quick
+same holds for a field whose KeePass placeholder (`{REF:…}`, `{PASSWORD}`,
+`{S:Field}`…) reaches a password or protected field, directly or through others: the entry list and quick
 search show it as the concealed mask, the detail view shows it as a protected
 field, and Copy Username or Copy URL waits on the same prompt and rechecks as
-Copy Password. Ungated paths resolve only unprotected targets
+Copy Password. Ungated paths resolve only unprotected values
 ([FieldReferenceResolver](../KeeForge/Models/FieldReferenceResolver.swift)).
 A protected `KP2A_URL_*` field is a protected custom field, not a website: the
 live detail, a History version and its comparison show it concealed with gated

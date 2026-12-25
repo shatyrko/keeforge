@@ -637,8 +637,8 @@ final class EntryEditViewModel {
     /// An empty title or user name is filled from the link's issuer and
     /// account name; one the user already has is kept.
     func applyOTPAuthURI(_ uri: OTPAuthURI) {
-        let issuer = Self.withoutFieldReference(uri.issuer)
-        let accountName = Self.withoutFieldReference(uri.accountName)
+        let issuer = Self.withoutPlaceholder(uri.issuer)
+        let accountName = Self.withoutPlaceholder(uri.accountName)
         if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
            let suggestedTitle = issuer ?? accountName {
             title = suggestedTitle
@@ -656,9 +656,9 @@ final class EntryEditViewModel {
         enrolledOTPAuthURI = keeOTPSource == nil ? uri.rawURI : nil
     }
 
-    /// The link's sender chooses these, and a fill resolves `{REF:…}`.
-    private static func withoutFieldReference(_ value: String?) -> String? {
-        guard let value, FieldReferenceResolver.containsReference(value) == false else { return nil }
+    /// The link's sender chooses these, and a fill resolves placeholders.
+    private static func withoutPlaceholder(_ value: String?) -> String? {
+        guard let value, FieldReferenceResolver.containsPlaceholder(value) == false else { return nil }
         return value
     }
 

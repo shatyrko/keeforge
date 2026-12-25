@@ -573,7 +573,7 @@ final class CredentialProviderCoordinator {
         // The relying party chooses the user name, and a `{REF:…}` saved as
         // the entry's username would resolve to another entry on a later fill.
         guard registrationRequest.supportedAlgorithms.contains(.ES256),
-              !FieldReferenceResolver.containsReference(identity.userName) else {
+              !FieldReferenceResolver.containsPlaceholder(identity.userName) else {
             pendingPasskeyRegistrationFailureMessage = String(localized: "This passkey request isn't supported.")
             activatePresentationIfPossible()
             return
@@ -2436,9 +2436,9 @@ final class CredentialProviderCoordinator {
         guard isRequestActive(generation) else { return .completed }
         // The website supplies these values, and a fill resolves `{REF:…}`:
         // a saved reference would hand the site another entry's secrets.
-        guard !FieldReferenceResolver.containsReference(draftPayload.username),
-              !FieldReferenceResolver.containsReference(draftPayload.password) else {
-            return .showError(String(localized: "KeeForge can't save this login because it contains a field reference ({REF:…})."))
+        guard !FieldReferenceResolver.containsPlaceholder(draftPayload.username),
+              !FieldReferenceResolver.containsPlaceholder(draftPayload.password) else {
+            return .showError(String(localized: "KeeForge can't save this login because it contains a placeholder such as {REF:…}."))
         }
         guard let reference = activeDatabaseReference,
               let parsedRootGroup,
@@ -2918,14 +2918,14 @@ final class CredentialProviderCoordinator {
         // may point at a password-less entry or one in a non-searchable group.
         // The fill follows AutoFill's own authentication, so protected targets resolve too.
         let resolver = FieldReferenceResolver(entries: parsedRootGroup?.allEntries ?? [], sessionKey: decryptionKey)
-        let user = resolver.resolve(entry.username.isEmpty ? entry.title : entry.username,
+        let user = resolver.resolve(entry.username.isEmpty ? entry.title : entry.username, for: entry,
                                     clearance: .protectedValues).value ?? ""
         guard !user.isEmpty else {
             cancelRequest(code: .failed)
             return
         }
 
-        let decryptedPassword = resolver.resolve((try? entry.password.decrypt(using: decryptionKey)) ?? "",
+        let decryptedPassword = resolver.resolve((try? entry.password.decrypt(using: decryptionKey)) ?? "", for: entry,
                                                  clearance: .protectedValues).value ?? ""
 
         #if os(iOS)

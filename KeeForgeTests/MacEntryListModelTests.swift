@@ -523,7 +523,7 @@ final class MacEntryListModelTests: XCTestCase {
         XCTAssertEqual(MacEntryListSnapshot.make(session: session).rows.count, 5_000)
 
         XCTAssertFalse(try hasBuiltFieldReferenceCache(session), "make must leave usernames for the cell to resolve")
-        XCTAssertEqual(session.resolvingFieldReferences(entries[4_999].username), "user0")
+        XCTAssertEqual(session.resolvingFieldReferences(of: .username, in: entries[4_999]), "user0")
         XCTAssertTrue(try hasBuiltFieldReferenceCache(session), "probe must detect a built resolver")
     }
 

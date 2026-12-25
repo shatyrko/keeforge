@@ -538,8 +538,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     }
 
     private func configure(_ cell: MacEntryCellView, row: MacEntryListSnapshot.Row, rowIdentifier: String) {
-        let username = row.isUsernameProtected && row.rawUsername.isEmpty == false
-            ? PasswordVisualStyle.concealedText : session.resolvingFieldReferences(row.rawUsername)
+        let username = session.entry(withID: row.id).map { session.resolvingFieldReferences(of: .username, in: $0) } ?? ""
         if let codeCell = cell as? MacVerificationCodeCellView {
             codeCell.configure(row, username: username, rowIdentifier: rowIdentifier,
                                display: codeClock.display(for: row.id, session: session),

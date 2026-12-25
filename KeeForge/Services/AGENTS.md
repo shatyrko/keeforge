@@ -11,7 +11,7 @@
 - `SSHAgent/MacSSHAgentController`: the macOS-only, opt-in SSH agent that signs with keys stored in the unlocked database (`SSHAgent/AGENTS.md`).
 - `AutoType/MacAutoTypeController`: the macOS-only typing of a login into the app in front (`AutoType/AGENTS.md`).
 - `BrowserBridge/`: the macOS-only, opt-in bridge a browser extension asks for credentials through (`BrowserBridge/AGENTS.md`); wire contract in `../../docs/browser-bridge-protocol.md`.
-- `Transfer/`: reading other password managers' export files (`Transfer/AGENTS.md`).
+- `Transfer/`: reading other password managers' export files and writing unencrypted ones (`Transfer/AGENTS.md`).
 - `Security/KeychainService`: the per-database quick-unlock key. `Cloud/CloudTokenStore`: provider credentials. They are separate items with different protection (see `Security/AGENTS.md`, `Cloud/AGENTS.md`).
 
 ## Invariants

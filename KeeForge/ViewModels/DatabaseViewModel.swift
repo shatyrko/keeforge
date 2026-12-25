@@ -6772,6 +6772,11 @@ final class DatabaseViewModel {
         TagNormalizer.tags(from: entry.tags + inheritedGroupTags)
     }
 
+    /// The open database as it stands, unsaved changes included.
+    func databaseForTextExport() throws -> DatabaseDraft {
+        try makeWorkingDraft()
+    }
+
     private func makeWorkingDraft() throws -> DatabaseDraft {
         if let draft {
             return draft

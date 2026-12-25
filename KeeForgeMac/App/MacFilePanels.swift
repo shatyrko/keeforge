@@ -73,6 +73,15 @@ final class MacFilePanels: MacFilePanelPresenting {
         await save(suggestedName, types: DocumentPickerService.databasePickerContentTypes)
     }
 
+    func saveTextExport(suggestedName: String, format: DatabaseTextFormat) async -> URL? {
+        let type: UTType = switch format {
+        case .csv: .commaSeparatedText
+        case .html: .html
+        case .xml: .xml
+        }
+        return await save(suggestedName, types: [type])
+    }
+
     private func save(_ name: String, types: [UTType]) async -> URL? {
         guard activePanel == nil else { return nil }
         let token = generation

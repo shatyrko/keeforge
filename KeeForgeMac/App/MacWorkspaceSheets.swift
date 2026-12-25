@@ -18,6 +18,7 @@ final class MacWorkspaceSheets {
     private(set) var databaseSettings: MacDatabaseSettingsSheet?
     private var passwordImport: MacPasswordImportSheet?
     private(set) var fileMerge: MacFileMergeSheet?
+    private(set) var textExport: MacTextExportSheet?
     /// The Merge sheet's file panels; tests answer without showing anything.
     var makeFileMergePanels: @MainActor () -> MacFilePanels = { MacFilePanels() }
     private var editorCoordinator: DatabaseEditorCoordinator?
@@ -42,6 +43,7 @@ final class MacWorkspaceSheets {
         iconPicker?.end()
         passwordImport?.discard()
         fileMerge?.discard()
+        textExport?.discard()
         sheet?.end()
         editorCoordinator?.deactivate()
     }
@@ -65,6 +67,7 @@ final class MacWorkspaceSheets {
         _ = presentation.pendingMove
         _ = presentation.passwordImport
         _ = presentation.fileMerge
+        _ = presentation.textExport
         _ = presentation.isShowingDatabaseDetails
         _ = presentation.masterKeyChangeRequested
     }
@@ -72,6 +75,7 @@ final class MacWorkspaceSheets {
     private var requestedID: String? {
         if presentation.passwordImport { return "import" }
         if presentation.fileMerge { return "merge" }
+        if presentation.textExport { return "export" }
         if presentation.isShowingNewGroupSheet { return "new" }
         if let id = presentation.entryIconID { return "icon-\(id)" }
         if let editor = presentation.groupEditor { return "edit-\(editor.id)" }
@@ -133,6 +137,10 @@ final class MacWorkspaceSheets {
             let merge = MacFileMergeSheet(session: session, presentation: presentation, panels: makeFileMergePanels())
             fileMerge = merge
             shell = merge.shell
+        } else if id == "export" {
+            let export = MacTextExportSheet(session: session)
+            textExport = export
+            shell = export.shell
         } else if id == "new" {
             let parentID = presentation.newGroupParentID ?? session.workspace.selectedGroupID ?? session.workspaceRootGroupID
             shell = MacFormSheetController(title: String(localized: "New Group"), content: MacNewGroupView(
@@ -224,6 +232,8 @@ final class MacWorkspaceSheets {
             passwordImport = nil
             fileMerge?.discard()
             fileMerge = nil
+            textExport?.discard()
+            textExport = nil
             clearRequest(id)
             self.sheet = nil
             activeID = nil
@@ -235,8 +245,8 @@ final class MacWorkspaceSheets {
         fileMerge?.chooseFile()
     }
 
-    /// Import and Merge show their own steps instead of the session's save.
-    private static func managesOwnProgress(_ id: String?) -> Bool { id == "import" || id == "merge" }
+    /// Import, Merge and Export show their own steps instead of the session's save.
+    private static func managesOwnProgress(_ id: String?) -> Bool { id == "import" || id == "merge" || id == "export" }
 
     private func showRequestedMasterKey() {
         guard presentation.masterKeyChangeRequested, activeID == "details", let databaseSettings else { return }
@@ -251,6 +261,7 @@ final class MacWorkspaceSheets {
     private func clearRequest(_ id: String) {
         if id == "import" { presentation.passwordImport = false }
         else if id == "merge" { presentation.fileMerge = false }
+        else if id == "export" { presentation.textExport = false }
         else if id == "new" { presentation.dismissNewGroup() }
         else if id.hasPrefix("icon-") { presentation.entryIconID = nil }
         else if id.hasPrefix("edit-") { presentation.groupEditor = nil }
@@ -265,6 +276,8 @@ final class MacWorkspaceSheets {
         passwordImport = nil
         fileMerge?.discard()
         fileMerge = nil
+        textExport?.discard()
+        textExport = nil
         let old = sheet
         sheet = nil
         iconPicker?.end()

@@ -27,10 +27,12 @@ struct MasterKeyChangeView: View {
                 currentKeyFileFilename: reference.keyFileFilename,
                 currentKeyFileBookmarkData: reference.keyFileBookmarkData,
                 sessionKeyFileData: sessionViewModel.sessionKeyFileData,
+                hardwareKey: sessionViewModel.sessionUsesHardwareKey ? reference.hardwareKey : nil,
+                hardwareKeyTransports: sessionViewModel.availableHardwareKeyTransports,
                 loadCurrentKeyFile: { [weak sessionViewModel] in
                     await sessionViewModel?.loadAssociatedKeyFile()
                 },
-                changeOperation: { [weak sessionViewModel] password, keyFileData, bookmarkData, filename in
+                changeOperation: { [weak sessionViewModel] password, keyFileData, bookmarkData, filename, hardwareKeyChange in
                     guard let sessionViewModel else {
                         throw DatabaseViewModel.RekeyError.sessionUnavailable
                     }
@@ -38,7 +40,8 @@ struct MasterKeyChangeView: View {
                         newPassword: password,
                         newKeyFileData: keyFileData,
                         newKeyFileBookmarkData: bookmarkData,
-                        newKeyFileFilename: filename
+                        newKeyFileFilename: filename,
+                        newHardwareKey: hardwareKeyChange
                     )
                 }
             )
@@ -49,6 +52,24 @@ struct MasterKeyChangeView: View {
         Form {
             passwordSection
             keyFileSection
+            if viewModel.hardwareKeyOptions.isEmpty == false {
+                Section {
+                    Picker("Hardware Key", selection: $viewModel.hardwareKeyChoice) {
+                        Text("None").tag(HardwareKeyConfiguration?.none)
+                        ForEach(viewModel.hardwareKeyOptions, id: \.self) { option in
+                            Text(option.title).tag(Optional(option))
+                        }
+                    }
+                    .accessibilityIdentifier("master-key.hardware-key.picker")
+                } footer: {
+                    if viewModel.hardwareKeyChoice != nil {
+                        Text("Hold your YubiKey to your device when asked while the change is saved.")
+                        if viewModel.addsHardwareKey {
+                            Text(HardwareKeyConfiguration.lossWarning)
+                        }
+                    }
+                }
+            }
         }
         .macGroupedForm()
         .disabled(viewModel.isWorking || viewModel.hasCompleted)
@@ -65,7 +86,15 @@ struct MasterKeyChangeView: View {
         }
         .overlay {
             if viewModel.isWorking {
-                ProgressView("Changing Master Key")
+                VStack(spacing: 8) {
+                    ProgressView("Changing Master Key")
+                    if let hardwareKey = viewModel.hardwareKeyChoice {
+                        Text(HardwareKeyService.prompt(for: hardwareKey.transport))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                }
                     .padding()
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
@@ -138,7 +167,8 @@ struct MasterKeyChangeView: View {
             if isRemovingPassword {
                 Text("This permanently re-encrypts the database file. It will open only with the new master key — if the new master password or key file is lost, the data in it cannot be recovered.")
                     + Text(verbatim: " ")
-                    + Text("The database will require only the key file to unlock. Anyone with the key file can open it.")
+                    + Text(HardwareKeyConfiguration.unlockRequirementWithoutPassword(
+                        hasKeyFile: viewModel.hasEffectiveKeyFile, hasHardwareKey: viewModel.hardwareKeyChoice != nil))
             } else {
                 Text("This permanently re-encrypts the database file. It will open only with the new master key — if the new master password or key file is lost, the data in it cannot be recovered.")
             }

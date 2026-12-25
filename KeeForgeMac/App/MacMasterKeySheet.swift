@@ -12,6 +12,7 @@ final class MacMasterKeySheet {
     let panels: MacFilePanels
     private let observation = MacObservation()
     private let layoutObservation = MacObservation()
+    private let hardwareKeyWait = MacObservation()
     private var fittedLayout: LayoutState?
     private let databaseFilename: String
     private(set) var hasEnded = false
@@ -26,17 +27,29 @@ final class MacMasterKeySheet {
             currentKeyFileFilename: reference.keyFileFilename,
             currentKeyFileBookmarkData: reference.keyFileBookmarkData,
             sessionKeyFileData: session.sessionKeyFileData,
+            hardwareKey: session.sessionUsesHardwareKey ? reference.hardwareKey : nil,
+            hardwareKeyTransports: session.availableHardwareKeyTransports,
             loadCurrentKeyFile: { [weak session] in await session?.loadAssociatedKeyFile() },
-            changeOperation: { [weak session] password, keyFileData, bookmarkData, filename in
+            changeOperation: { [weak session] password, keyFileData, bookmarkData, filename, hardwareKeyChange in
                 guard let session else { throw DatabaseViewModel.RekeyError.sessionUnavailable }
                 try await session.changeMasterKey(newPassword: password, newKeyFileData: keyFileData,
-                                                  newKeyFileBookmarkData: bookmarkData, newKeyFileFilename: filename)
+                                                  newKeyFileBookmarkData: bookmarkData, newKeyFileFilename: filename,
+                                                  newHardwareKey: hardwareKeyChange)
             })
         self.init(name: reference.displayName, databaseFilename: reference.filename, model: model,
                   performChange: { [weak session] model in
                       guard let session else { return false }
                       return await model.performConfirmedChange(session: session)
                   })
+        hardwareKeyWait.start(reading: { [weak session] in session?.isAwaitingHardwareKeyWhileOpen == true }, onChange: { [weak self, weak session] waiting in
+            guard let self, !hasEnded else { return }
+            shell.setBusy(shell.isBusy, label: waiting ? HardwareKeyService.prompt(for: .usb) : String(localized: "Changing Master Key"))
+            if waiting {
+                shell.onCancelWait = { session?.cancelHardwareKeyRequest() }
+            } else {
+                shell.onCancelWait = nil
+            }
+        })
     }
 
     init(name: String, databaseFilename: String, model: MasterKeyChangeViewModel, panels: MacFilePanels = MacFilePanels(),
@@ -81,6 +94,7 @@ final class MacMasterKeySheet {
         let message: String?
         let showsStrength: Bool
         let showsWeakWarning: Bool
+        let hardwareKeyLines: Int
         let hasKeyFile: Bool
         let keyFileSummary: String
 
@@ -88,6 +102,7 @@ final class MacMasterKeySheet {
             message = model.completedWarning ?? model.validationError ?? model.changeError
             showsStrength = !model.newPassword.isEmpty
             showsWeakWarning = model.passwordStrengthWarning != nil
+            hardwareKeyLines = (model.hardwareKeyChoice != nil ? 1 : 0) + (model.addsHardwareKey ? 1 : 0)
             hasKeyFile = model.hasEffectiveKeyFile
             keyFileSummary = model.keyFileSummary
         }
@@ -109,7 +124,9 @@ final class MacMasterKeySheet {
     func save() async {
         if model.hasCompleted { shell.end(confirmed: true); return }
         guard !hasEnded, !model.isWorking, !model.isAuthenticating, model.validate(), let window = shell.window else { return }
-        let confirmed = await confirm(Self.confirmation(removingPassword: model.newPassword.isEmpty), window)
+        let confirmed = await confirm(Self.confirmation(
+            removingPassword: model.newPassword.isEmpty, hasKeyFile: model.hasEffectiveKeyFile,
+            hasHardwareKey: model.hardwareKeyChoice != nil, addsHardwareKey: model.addsHardwareKey), window)
         guard confirmed, !hasEnded else { return }
         if await performChange(model), !hasEnded { shell.end(confirmed: true) }
     }
@@ -121,13 +138,16 @@ final class MacMasterKeySheet {
             : String(localized: "Nothing changes until you confirm.")
     }
 
-    static func confirmation(removingPassword: Bool) -> NSAlert {
+    static func confirmation(removingPassword: Bool, hasKeyFile: Bool = true, hasHardwareKey: Bool = false,
+                             addsHardwareKey: Bool = false) -> NSAlert {
         let alert = NSAlert()
         alert.alertStyle = .warning
         let warning = String(localized: "This permanently re-encrypts the database file. It will open only with the new master key — if the new master password or key file is lost, the data in it cannot be recovered.")
+            + (addsHardwareKey ? " " + HardwareKeyConfiguration.lossWarning : "")
         if removingPassword {
             alert.messageText = String(localized: "Save Without a Master Password?")
-            alert.informativeText = warning + " " + String(localized: "The database will require only the key file to unlock. Anyone with the key file can open it.")
+            alert.informativeText = warning + " " + HardwareKeyConfiguration.unlockRequirementWithoutPassword(
+                hasKeyFile: hasKeyFile, hasHardwareKey: hasHardwareKey)
         } else {
             alert.messageText = String(localized: "Change Master Key?")
             alert.informativeText = warning
@@ -150,6 +170,7 @@ final class MacMasterKeySheet {
         hasEnded = true
         observation.cancel()
         layoutObservation.cancel()
+        hardwareKeyWait.cancel()
         panels.cancel()
         model.cancelPendingChange()
     }
@@ -221,7 +242,7 @@ private struct MacMasterKeyForm: View {
                                      visibilityAccessibilityIdentifier: "master-key.confirm-password-visibility-button",
                                      usesPasswordAutoFill: false).labelsHidden()
                         .disabled(model.removesPassword)
-                    if model.hasEffectiveKeyFile {
+                    if model.hasEffectiveKeyFile || model.hardwareKeyChoice != nil {
                         Toggle("Remove Master Password", isOn: $model.removesPassword)
                             .toggleStyle(.checkbox)
                             .accessibilityIdentifier("master-key.remove-password")
@@ -244,6 +265,29 @@ private struct MacMasterKeyForm: View {
                         ? String(localized: "After the change, the database needs this key file; clear it to unlock with the master password alone.")
                         : String(localized: "After the change, the master password alone unlocks the database."))
                     caption(String(localized: "Keep a copy of the key file somewhere safe: without it, the database can’t be opened."))
+                }
+            }
+            if model.hardwareKeyOptions.isEmpty == false {
+                Divider()
+                LabeledContent("Hardware key:") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Picker("Hardware key", selection: $model.hardwareKeyChoice) {
+                            Text("None").tag(HardwareKeyConfiguration?.none)
+                            ForEach(model.hardwareKeyOptions, id: \.self) { option in
+                                Text(option.title).tag(Optional(option))
+                            }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                        .accessibilityIdentifier("master-key.hardware-key.picker")
+                        if model.hardwareKeyChoice != nil {
+                            caption(String(localized: "Touch your YubiKey if it flashes while the change is saved."))
+                        }
+                        if model.addsHardwareKey {
+                            Text(HardwareKeyConfiguration.lossWarning).macSettingsCaptionStyle().foregroundStyle(Theme.State.warning)
+                                .accessibilityIdentifier("master-key.hardware-key.loss-warning")
+                        }
+                    }
                 }
             }
         }

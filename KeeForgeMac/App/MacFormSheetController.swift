@@ -22,6 +22,10 @@ final class MacFormSheetController: NSWindowController {
     private(set) var isPresented = false
     var onConfirm: (@MainActor () -> Void)?
     var canConfirm = true { didSet { updateButtons() } }
+    /// Set while the busy sheet waits for a touch on a YubiKey: Cancel then
+    /// stays usable and ends that wait, not the sheet.
+    var onCancelWait: (@MainActor () -> Void)? { didSet { updateButtons() } }
+    var isIgnoringEvents: Bool { isBusy && onCancelWait == nil }
     var isBusy = false {
         didSet {
             guard oldValue != isBusy else { return }
@@ -209,6 +213,7 @@ final class MacFormSheetController: NSWindowController {
         let completion = completion
         self.completion = nil
         onConfirm = nil
+        onCancelWait = nil
         completion?(confirmed)
         bodyController.view.removeFromSuperview()
         clearHostedContent?()
@@ -216,7 +221,10 @@ final class MacFormSheetController: NSWindowController {
         updateHostedBusy = nil
     }
 
-    func performCancel() { guard !isBusy else { return }; end() }
+    func performCancel() {
+        guard !isBusy else { onCancelWait?(); return }
+        end()
+    }
     func performDefault() {
         guard !isBusy, canConfirm else { return }
         if let onConfirm { onConfirm() } else { end(confirmed: true) }
@@ -224,7 +232,7 @@ final class MacFormSheetController: NSWindowController {
     @objc private func cancelAction() { performCancel() }
     @objc private func confirmAction() { performDefault() }
     private func updateButtons() {
-        cancelButton.isEnabled = !isBusy
+        cancelButton.isEnabled = !isIgnoringEvents
         defaultButton.isEnabled = !isBusy && canConfirm
     }
     private static func firstInput(in view: NSView) -> NSView? {
@@ -238,7 +246,7 @@ final class MacFormSheetController: NSWindowController {
 private final class FormSheetWindow: NSWindow {
     weak var shell: MacFormSheetController?
     override func sendEvent(_ event: NSEvent) {
-        if shell?.isBusy == true { return }
+        if shell?.isIgnoringEvents == true { return }
         super.sendEvent(event)
     }
     override func cancelOperation(_ sender: Any?) {

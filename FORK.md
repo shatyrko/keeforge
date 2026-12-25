@@ -23,6 +23,9 @@ For the official app, use the App Store or the upstream releases.
 - A file moved into Syncthing's `.stversions` counts as deleted.
 - A write-protected database file is refused before a save starts.
 - Large list changes reload the list instead of animating row by row.
+- YubiKey challenge-response on the Mac over USB, taken from an upstream draft
+  and reviewed: unlock, save, create, change the master key, and merge or reload
+  a file KeePassXC saved meanwhile.
 - Four fixes from upstream's main branch after 1.24.0.
 
 ## Building the Mac app
@@ -31,7 +34,10 @@ Start the "Release Mac app" workflow (`.github/workflows/build-mac.yml`) by hand
 on `main`. It builds the app, runs the unit tests and, when both succeed,
 publishes a release with the app. `project-self-built.yml` describes that build: it is
 signed without an Apple team, so Touch ID unlock, system AutoFill, the browser
-extension link and saved WebDAV or FTP passwords do not work in it.
+extension link and saved WebDAV or FTP passwords do not work in it. A YubiKey
+does, once KeeForge is allowed under System Settings > Privacy & Security >
+Input Monitoring. macOS ties that permission to one exact build, so expect to
+remove KeeForge from the list and allow it again after an update.
 
 ## Taking updates from upstream
 

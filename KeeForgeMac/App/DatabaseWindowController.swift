@@ -341,6 +341,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
     }
     @objc func importPasswords(_ sender: Any?) { workspaceCommands.importPasswords() }
     @objc func mergeFromFile(_ sender: Any?) { workspaceCommands.mergeFromFile() }
+    @objc func exportUnencrypted(_ sender: Any?) { workspaceCommands.exportUnencrypted() }
     @objc func exportDatabase(_ sender: Any?) {
         guard workspaceCommands.canExportDatabase, databaseExportTask == nil else { return }
         let exporter = MacDatabaseExporter(panels: filePanels) { [weak self] in
@@ -441,6 +442,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         case #selector(importPasswords): return workspaceCommands.canImportPasswords
         case #selector(mergeFromFile): return workspaceCommands.canMergeFromFile
         case #selector(exportDatabase): return workspaceCommands.canExportDatabase
+        case #selector(exportUnencrypted): return workspaceCommands.canExportUnencrypted
         case #selector(exportPasskeys): return passkeyExportTask == nil && workspaceCommands.canExportPasskeys
         case #selector(showDatabaseSettings): return workspaceCommands.canShowDatabaseSettings
         case #selector(changeMasterKey): return workspaceCommands.canChangeMasterKey

@@ -283,8 +283,8 @@ final class PasswordImportViewModelTests: XCTestCase {
         PasswordImportViewModel(
             destinationGroupID: groupID,
             duplicateCandidates: { existing },
-            importOperation: { drafts, groupID in
-                recorder.calls.append((drafts, groupID))
+            importOperation: { batch, groupID in
+                recorder.calls.append((batch.entries.map(\.draft), groupID))
                 if let error = recorder.error {
                     throw error
                 }

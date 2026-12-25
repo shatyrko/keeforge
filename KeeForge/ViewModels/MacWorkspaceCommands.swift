@@ -69,6 +69,14 @@ struct MacWorkspaceCommands {
         return session.passkeyEntries.isEmpty == false
     }
 
+    /// Reads only, so it also works on a read-only database.
+    var canExportUnencrypted: Bool { unfrozen != nil && !presentation.hasWorkspaceSheet }
+
+    func exportUnencrypted() {
+        guard canExportUnencrypted else { return }
+        presentation.textExport = true
+    }
+
     var canExportDatabase: Bool {
         guard let session else { return false }
         return (try? DatabaseFileAccess.withReadableURL(for: session.databaseReference) {

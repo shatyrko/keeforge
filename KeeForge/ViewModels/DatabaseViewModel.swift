@@ -2161,6 +2161,22 @@ final class DatabaseViewModel {
     /// into the draft as one change, so the tree and search index are rebuilt
     /// once rather than once per entry.
     func importEntries(_ drafts: [EntryDraftPayload], into groupID: UUID) async throws -> PasswordImportOutcome {
+        try await importEntries(into: groupID) { [importStagingOperation] in try await importStagingOperation($0, drafts, groupID) }
+    }
+
+    /// The same for entries that bring their own groups, dates and attachments.
+    func importEntries(_ batch: EntryImportBatch, into groupID: UUID) async throws -> PasswordImportOutcome {
+        try await importEntries(into: groupID) { base in
+            try await Task.detached(priority: .userInitiated) {
+                try base.apply(.importEntries(parentGroupID: groupID, batch: batch))
+            }.value
+        }
+    }
+
+    private func importEntries(
+        into groupID: UUID,
+        staging: @Sendable (DatabaseDraft) async throws -> DatabaseDraft
+    ) async throws -> PasswordImportOutcome {
         guard case .unlocked = state, sessionKey != nil else {
             throw PasswordImportFailure.sessionUnavailable
         }
@@ -2182,7 +2198,7 @@ final class DatabaseViewModel {
         let base = try makeWorkingDraft()
         let expectedLockCycleID = lockCycleID
         let expectedContentRevision = contentRevision
-        let staged = try await importStagingOperation(base, drafts, groupID)
+        let staged = try await staging(base)
 
         // Every change to the tree bumps `contentRevision`, so an unchanged
         // revision means `base` is still the working draft. A session that
@@ -6776,6 +6792,11 @@ final class DatabaseViewModel {
     /// same own-first ordering.
     nonisolated private static func effectiveTags(for entry: KPEntry, inheritedGroupTags: [String]) -> [String] {
         TagNormalizer.tags(from: entry.tags + inheritedGroupTags)
+    }
+
+    /// The open database as it stands, unsaved changes included.
+    func databaseForTextExport() throws -> DatabaseDraft {
+        try makeWorkingDraft()
     }
 
     private func makeWorkingDraft() throws -> DatabaseDraft {

@@ -7,17 +7,25 @@ import OneTimeCodes
 struct PasswordImportPreview: Sendable {
     struct Item: Sendable, Equatable {
         /// 1-based, counting the header as row 1 — what a spreadsheet shows.
+        /// Files without rows number their items instead.
         let row: Int
         let draft: EntryDraftPayload
         /// The verification-code link was not a TOTP link KeeForge can
         /// generate codes for, so it is kept as the protected
         /// `PasswordImport.unsupportedOTPFieldName` field instead.
         let keepsUnsupportedVerificationCode: Bool
+        var groupPath: [String] = []
+        var creationTime: Date?
+        var modificationTime: Date?
+        /// The other app had it in its trash.
+        var isTrashed = false
     }
 
     struct SkippedRow: Sendable, Equatable {
         let row: Int
         let reason: SkipReason
+        /// What to call the item where row numbers mean nothing to the user.
+        var title: String?
     }
 
     enum SkipReason: Sendable, Equatable {
@@ -31,6 +39,17 @@ struct PasswordImportPreview: Sendable {
 
     let items: [Item]
     let skippedRows: [SkippedRow]
+    var source = PasswordImportSource.applePasswords
+    /// What the import changes, leaves out, or cannot know, for the user to read first.
+    var notices: [PasswordImportNotice] = []
+    /// Vaults and folders of the source, empty ones included.
+    var groups: [EntryImportBatch.Group] = []
+    /// Set for a CSV file whose columns the user can assign.
+    var table: CSVImportTable?
+
+    var attachmentCount: Int {
+        items.reduce(0) { $0 + ($1.draft.attachments?.count ?? 0) }
+    }
 
     var verificationCodeCount: Int {
         items.count(where: { $0.draft.totpConfig != nil })
@@ -41,10 +60,24 @@ struct PasswordImportPreview: Sendable {
     }
 
     /// Rows that look like a login the database already holds, or one an
-    /// earlier row of the same file already adds.
+    /// earlier row of the same file already adds. An export with vaults can
+    /// hold two different items under one name, so there only an equal item
+    /// repeats an earlier one.
     func likelyDuplicateRows(existing: [PasswordImport.LoginIdentity]) -> Set<Int> {
         var seen = Set(existing.map(PasswordImport.DuplicateKey.init))
         var duplicates: Set<Int> = []
+        guard source.isSpreadsheet else {
+            var earlier: [PasswordImport.DuplicateKey: [EntryDraftPayload]] = [:]
+            for item in items {
+                let key = PasswordImport.DuplicateKey(PasswordImport.LoginIdentity(item.draft))
+                if seen.contains(key) || earlier[key, default: []].contains(item.draft) {
+                    duplicates.insert(item.row)
+                } else {
+                    earlier[key, default: []].append(item.draft)
+                }
+            }
+            return duplicates
+        }
         for item in items {
             let key = PasswordImport.DuplicateKey(PasswordImport.LoginIdentity(item.draft))
             if seen.insert(key).inserted == false {
@@ -55,12 +88,59 @@ struct PasswordImportPreview: Sendable {
     }
 }
 
+enum PasswordImportSource: Sendable, Equatable {
+    case applePasswords
+    case protonPass
+    case protonPassCSV
+    case bitwarden
+    case onePassword
+    case csv
+
+    var isSpreadsheet: Bool {
+        switch self {
+        case .applePasswords, .protonPassCSV, .csv: true
+        case .protonPass, .bitwarden, .onePassword: false
+        }
+    }
+}
+
+/// One thing the user should know about an import, with the items or files it is about.
+struct PasswordImportNotice: Sendable, Equatable {
+    enum Kind: Sendable, CaseIterable {
+        /// Proton Pass's CSV has no passkeys, files, extra fields, or contents of some item types.
+        case incompleteProtonCSV
+        case itemsWithoutContent
+        case sharedVaultsMissing
+        case aliases
+        case passkeysUnusable
+        case passkeysWithExtraData
+        case additionalPasskeys
+        case filesMissing
+        case filesAssignedByName
+        case filesUnused
+        case websiteRules
+        case unknownItemTypes
+        case reprompt
+        case charactersRemoved
+        case columnsIgnored
+    }
+
+    let kind: Kind
+    var names: [String] = []
+}
+
 enum PasswordImportError: Error, Equatable, LocalizedError {
     case fileTooLarge
     case notUTF8Text
     case unrecognizedFormat
     case unterminatedQuotedField(row: Int)
     case noRows
+    /// A Proton Pass export encrypted with PGP.
+    case encryptedProtonPass
+    case encryptedBitwarden
+    /// A ZIP archive or JSON file that is damaged or over the reader's limits.
+    case damagedFile
+    case unknownFile
 
     var errorDescription: String? {
         switch self {
@@ -74,6 +154,14 @@ enum PasswordImportError: Error, Equatable, LocalizedError {
             String(localized: "The file is damaged: a quoted value that starts in row \(row) never ends. Export your passwords again and retry.")
         case .noRows:
             String(localized: "This export file contains no passwords.")
+        case .encryptedProtonPass:
+            String(localized: "This Proton Pass export is encrypted with PGP, which KeeForge can't read. In Proton Pass, open Settings ▸ Export and choose the ZIP format.")
+        case .encryptedBitwarden:
+            String(localized: "This Bitwarden export is encrypted. In Bitwarden, export the vault again and choose the .json file format, or .zip to include attachments.")
+        case .damagedFile:
+            String(localized: "This export file is damaged or incomplete. Export your passwords again and retry.")
+        case .unknownFile:
+            String(localized: "KeeForge does not recognize this file. It can import exports from Proton Pass, Bitwarden, 1Password (.1pux) and Apple Passwords, and CSV files from other apps.")
         }
     }
 }
@@ -85,6 +173,9 @@ enum PasswordImport {
 
     /// Well above any real export; bounds what a mistaken pick loads into memory.
     static let maximumFileSize = 16 * 1024 * 1024
+    static let maximumJSONSize = 64 * 1024 * 1024
+    /// An archive also carries attached files, which one database can hold 256 MiB of.
+    static let maximumArchiveSize = 256 * 1024 * 1024
 
     struct LoginIdentity: Sendable, Equatable {
         var title: String

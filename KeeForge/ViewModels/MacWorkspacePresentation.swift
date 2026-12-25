@@ -40,6 +40,8 @@ final class MacWorkspacePresentation {
     var passwordImport = false
     /// File ▸ Merge From File…
     var fileMerge = false
+    /// File ▸ Export Unencrypted…
+    var textExport = false
     var isShowingDatabaseDetails = false
     /// Database ▸ Change Master Key…: Database Settings opens on Security with the master-key sheet on top.
     var masterKeyChangeRequested = false
@@ -169,15 +171,15 @@ final class MacWorkspacePresentation {
         session.isSaving || currentEntryEditor(in: session) != nil
     }
 
-    /// A New Group, icon, group editor, move, Import, Merge or Database Settings sheet is requested or up.
+    /// A New Group, icon, group editor, move, Import, Merge, Export or Database Settings sheet is requested or up.
     var hasWorkspaceSheet: Bool { passwordImport || fileMerge || hasSheetOtherThanFilePickers }
 
     var hasSheetOtherThanImport: Bool { fileMerge || hasSheetOtherThanFilePickers }
     var hasSheetOtherThanFileMerge: Bool { passwordImport || hasSheetOtherThanFilePickers }
 
-    /// A New Group, icon, group editor, move or Database Settings sheet is requested or up.
+    /// A New Group, icon, group editor, move, Export or Database Settings sheet is requested or up.
     private var hasSheetOtherThanFilePickers: Bool {
-        isShowingNewGroupSheet || entryIconID != nil || groupEditor != nil || pendingMove != nil || isShowingDatabaseDetails
+        textExport || isShowingNewGroupSheet || entryIconID != nil || groupEditor != nil || pendingMove != nil || isShowingDatabaseDetails
     }
 
     /// File ▸ Save while the editor is open: the editor's Save, which writes the database too.
@@ -380,6 +382,7 @@ final class MacWorkspacePresentation {
         asksToCheckLeaks = false
         passwordImport = false
         fileMerge = false
+        textExport = false
         isShowingDatabaseDetails = false
         masterKeyChangeRequested = false
         presentedSaveError = nil

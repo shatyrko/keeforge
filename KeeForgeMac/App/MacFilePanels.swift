@@ -21,7 +21,9 @@ final class MacFilePanels: MacFilePanelPresenting {
             switch self {
             case .keyFile: DocumentPickerService.keyFilePickerContentTypes
             case .databaseFile: DocumentPickerService.databasePickerContentTypes
-            case .importFile: [.commaSeparatedText]
+            // Proton's encrypted export too, so choosing it gets an explanation.
+            case .importFile: [.commaSeparatedText, .tabSeparatedText, .plainText, .json, .zip]
+                + ["1pux", "pgp"].compactMap { UTType(filenameExtension: $0) }
             case .iconImage: CustomIconImage.contentTypes
             }
         }
@@ -69,6 +71,15 @@ final class MacFilePanels: MacFilePanelPresenting {
     func saveKeyFile(suggestedName: String) async -> URL? { await save(suggestedName, types: [.data]) }
     func saveDatabaseCopy(suggestedName: String) async -> URL? {
         await save(suggestedName, types: DocumentPickerService.databasePickerContentTypes)
+    }
+
+    func saveTextExport(suggestedName: String, format: DatabaseTextFormat) async -> URL? {
+        let type: UTType = switch format {
+        case .csv: .commaSeparatedText
+        case .html: .html
+        case .xml: .xml
+        }
+        return await save(suggestedName, types: [type])
     }
 
     private func save(_ name: String, types: [UTType]) async -> URL? {

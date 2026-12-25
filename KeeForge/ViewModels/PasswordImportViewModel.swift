@@ -7,7 +7,7 @@ import KDBXKit
 @MainActor @Observable
 final class PasswordImportViewModel {
     typealias ImportOperation = @MainActor (
-        _ drafts: [EntryDraftPayload],
+        _ batch: EntryImportBatch,
         _ groupID: UUID
     ) async throws -> DatabaseViewModel.PasswordImportOutcome
     typealias FileLoader = @Sendable (URL) async throws -> PasswordImportPreview
@@ -26,6 +26,9 @@ final class PasswordImportViewModel {
     private(set) var isLoading = false
     private(set) var isImporting = false
     var skipsLikelyDuplicates = true
+    /// Items the other app had in its trash go into a group of their own.
+    var includesTrashedItems = false
+    var includesAttachments = true
     var destinationGroupID: UUID
 
     private let duplicateCandidates: @MainActor () -> [PasswordImport.LoginIdentity]
@@ -47,8 +50,31 @@ final class PasswordImportViewModel {
 
     var itemsToImport: [PasswordImportPreview.Item] {
         guard let preview else { return [] }
-        guard skipsLikelyDuplicates else { return preview.items }
-        return preview.items.filter { likelyDuplicateRows.contains($0.row) == false }
+        return preview.items.filter { item in
+            (includesTrashedItems || item.isTrashed == false)
+                && (skipsLikelyDuplicates == false || likelyDuplicateRows.contains(item.row) == false)
+        }
+    }
+
+    var trashedItemCount: Int {
+        preview?.items.count(where: \.isTrashed) ?? 0
+    }
+
+    var likelyDuplicateTitles: [String] {
+        preview?.items.filter { likelyDuplicateRows.contains($0.row) }.map(\.draft.title) ?? []
+    }
+
+    private func batch(of items: [PasswordImportPreview.Item], groups: [EntryImportBatch.Group]) -> EntryImportBatch {
+        EntryImportBatch(entries: items.map { item in
+            var draft = item.draft
+            if includesAttachments == false { draft.attachments = nil }
+            return EntryImportBatch.Entry(
+                draft: draft,
+                groupPath: (item.isTrashed ? [String(localized: "Trash")] : []) + item.groupPath,
+                creationTime: item.creationTime,
+                modificationTime: item.modificationTime
+            )
+        }, groups: groups)
     }
 
     var canImport: Bool {
@@ -75,10 +101,31 @@ final class PasswordImportViewModel {
             fileName = url.lastPathComponent
             likelyDuplicateRows = loaded.likelyDuplicateRows(existing: duplicateCandidates())
             skipsLikelyDuplicates = true
+            includesTrashedItems = false
+            includesAttachments = true
         } catch {
             guard currentLoadID == loadID else { return }
             errorMessage = Self.message(for: error)
         }
+    }
+
+    /// Reads the rows of a CSV file again after the user changed what its columns are.
+    func updateTable(_ change: (inout CSVImportTable) -> Void) async {
+        guard isImporting == false, var table = preview?.table else { return }
+        change(&table)
+        guard table != preview?.table else { return }
+        preview?.table = table
+        loadID += 1
+        let currentLoadID = loadID
+        isLoading = true
+        let updated = await Task.detached(priority: .userInitiated) { [table] in
+            try? CSVTableImporter.preview(of: table)
+        }.value
+        guard currentLoadID == loadID else { return }
+        isLoading = false
+        guard let updated else { return }
+        preview = updated
+        likelyDuplicateRows = updated.likelyDuplicateRows(existing: duplicateCandidates())
     }
 
     func performImport() async {
@@ -91,7 +138,7 @@ final class PasswordImportViewModel {
         defer { isImporting = false }
 
         do {
-            let outcome = try await importOperation(items.map(\.draft), destinationGroupID)
+            let outcome = try await importOperation(batch(of: items, groups: preview.groups), destinationGroupID)
             summary = Summary(importedCount: items.count, skippedCount: skippedCount, outcome: outcome)
             discardPreview()
         } catch {
@@ -164,6 +211,78 @@ extension PasswordImportPreview.SkipReason {
             String(localized: "No login data")
         case .fieldReference:
             String(localized: "Contains a placeholder such as {REF:…}")
+        }
+    }
+}
+
+extension PasswordImportSource {
+    /// A product name, or the kind of file.
+    var title: String {
+        switch self {
+        case .applePasswords: String(localized: "Apple Passwords")
+        case .protonPass: "Proton Pass"
+        case .protonPassCSV: "Proton Pass (CSV)"
+        case .bitwarden: "Bitwarden"
+        case .onePassword: "1Password"
+        case .csv: String(localized: "CSV File")
+        }
+    }
+}
+
+extension PasswordImportNotice.Kind {
+    var message: String {
+        switch self {
+        case .incompleteProtonCSV:
+            String(localized: "Proton Pass leaves passkeys, attached files and extra fields out of its CSV file. To move those too, export in the ZIP format and choose that file instead.")
+        case .itemsWithoutContent:
+            String(localized: "The CSV file holds only the name and note of these items:")
+        case .sharedVaultsMissing:
+            String(localized: "Proton Pass exports only the vaults you own. Items in vaults others share with you are not in this file.")
+        case .aliases:
+            String(localized: "Email aliases become entries with the alias address. The aliases themselves stay in your Proton account and stop working if you close it:")
+        case .passkeysUnusable:
+            String(localized: "KeeForge can't sign in with the passkeys of these items. Their data is kept in protected fields. Keep them in the other app, or create new ones:")
+        case .passkeysWithExtraData:
+            String(localized: "The passkeys of these items come with a signature counter or an encryption secret that KeeForge does not use. Signing in should work, but a site that relies on them may refuse the passkey. The data is kept in a protected field:")
+        case .additionalPasskeys:
+            String(localized: "An entry holds one passkey, so each further passkey of these items becomes an entry of its own:")
+        case .filesMissing:
+            String(localized: "These attached files are not in the export. A JSON or CSV file never contains them; choose the ZIP format, with files included:")
+        case .filesAssignedByName:
+            String(localized: "Several items have the same name, and the export doesn't say which one these files belong to. They go to the first:")
+        case .filesUnused:
+            String(localized: "These files in the export belong to no item or can't be read, and are not imported:")
+        case .websiteRules:
+            String(localized: "These items limit where a website address is filled. KeeForge has no such rules: addresses fill on their whole site, and patterns and excluded addresses are kept as fields:")
+        case .unknownItemTypes:
+            String(localized: "KeeForge doesn't know the type of these items. Their values are kept in protected fields:")
+        case .reprompt:
+            String(localized: "The other app asks for the master password before showing these items. That setting is not imported:")
+        case .charactersRemoved:
+            String(localized: "Invisible control characters that a KeePass file can't hold were removed from these items:")
+        case .columnsIgnored:
+            String(localized: "These columns are not imported:")
+        }
+    }
+}
+
+extension CSVColumnRole {
+    var title: String {
+        switch self {
+        case .ignored: String(localized: "Do Not Import")
+        case .title: String(localized: "Title")
+        case .username: String(localized: "Username")
+        case .password: String(localized: "Password")
+        case .website: String(localized: "Website")
+        case .notes: String(localized: "Notes")
+        case .verificationCode: String(localized: "Verification Code")
+        case .group: String(localized: "Group")
+        case .tags: String(localized: "Tags")
+        case .favorite: String(localized: "Favorite")
+        case .created: String(localized: "Created")
+        case .modified: String(localized: "Modified")
+        case .customField: String(localized: "Custom Field")
+        case .protectedCustomField: String(localized: "Protected Custom Field")
         }
     }
 }

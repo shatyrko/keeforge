@@ -38,6 +38,8 @@ For the official app, use the App Store or the upstream releases.
 - A password report for weak, reused and expiring passwords (Mac), and a strength
   rating that knows common words and patterns, as KeePassXC's does.
 - A check for leaked passwords with Have I Been Pwned, only on request (Mac).
+- Import Passwords… reads Proton Pass, Bitwarden, 1Password and any CSV file (Mac).
+- Export Unencrypted… writes a readable CSV, HTML or KeePass XML file (Mac).
 - Four fixes from upstream's main branch after 1.24.0.
 
 ## Building the Mac app

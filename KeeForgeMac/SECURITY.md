@@ -201,12 +201,15 @@ settings. Once an icon is staged, its save continues even if the sheet closes.
 
 ## Import and export
 
-`MacPasswordImportSheet` reads the Apple Passwords CSV once, in place, from the
-`NSOpenPanel` URL through `PasswordImportViewModel`'s size-limited off-main loader.
-It never copies the CSV. The plaintext preview is discarded after import, when
+`MacPasswordImportSheet` reads the chosen export (Proton Pass, Bitwarden, 1Password,
+Apple Passwords or any CSV file) once, in place, from the `NSOpenPanel` URL through
+[PasswordImportFile](../KeeForge/Services/Transfer/PasswordImportFile.swift)'s
+size-limited off-main loader. It never copies the file. An archive is read in memory
+and never extracted; declared sizes, sizes while inflating, entry counts and checksums
+are checked, and entry names are never used as paths. The plaintext preview is discarded after import, when
 the sheet closes, and on lock or invalidation; a late read cannot restore it.
 Import is refused while locked, read-only, saving, or the workspace is frozen by
-an inline editor. The source CSV stays where the user picked it; the form and
+an inline editor. The source file stays where the user picked it; the form and
 result remind the user to delete it after checking the imported entries.
 
 `MacDatabaseExporter` reads only encrypted KDBX bytes from the current local file,
@@ -232,8 +235,17 @@ Export Passkeys… is enabled only for an unlocked window with passkeys and no
 sheet or inline editor. It confirms in a window alert, then asks for Touch ID or
 the Mac password on every export, whatever the grace period, and decrypts the
 private keys only after the user picks the receiving app in the system sheet; a
-lock or database change before then hands nothing over. Apart from these
-passkeys, which leave for the app the user picks, there is no plaintext export.
+lock or database change before then hands nothing over. 
+File ▸ Export Unencrypted… writes every password in the clear: a CSV file, an HTML
+page, or a KeePass XML file that also holds attachments, passkeys, history and the
+recycle bin. The sheet says that anyone can read the file.
+[MacTextExportModel](../KeeForge/ViewModels/MacTextExportModel.swift) asks for Touch ID or
+the Mac password on every export, whatever the grace period, and refuses without a
+way to authenticate. The plaintext is made only after the user picks the file, goes
+straight into it with owner-only permissions and no temporary copy, and its buffer is
+wiped; other copies made in memory on the way are freed unwiped. A failed write removes
+the partial file, and a lock before the write starts leaves nothing behind. KeeForge
+does not delete a finished file; the sheet reminds the user to.
 
 ## Lock and unlock lifecycle
 
@@ -271,7 +283,7 @@ participation still writes through the list model and its matching-session refre
 bridge. KDBX 3.1 databases stay read-only in either settings context.
 The sheet does not edit key-file associations; the unlock page, launcher row and
 master-key change keep their own association paths. Backups remain encrypted
-copies exported through the existing exporter, without restore or plaintext export.
+copies exported through the existing exporter, without restore. File ▸ Export Unencrypted… is the only plaintext export of a database.
 
 The Databases window lists and manages database references and never shows a
 database's contents or holds a session. A verification-code link binds to the

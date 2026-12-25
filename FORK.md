@@ -26,8 +26,6 @@ For the official app, use the App Store or the upstream releases.
 - YubiKey challenge-response on the Mac over USB, taken from an upstream draft
   and reviewed: unlock, save, create, change the master key, and merge or reload
   a file KeePassXC saved meanwhile.
-- YubiKey over USB on the Mac, from upstream's draft pull request 349 with
-  further fixes: unlock, save, create, and add or remove the key.
 - Merge From File…, merging when attachments differ, combining edits of one
   entry made on two devices, and showing another program's save at once.
 - Steam codes, a verification code as a QR code, Ed25519 and RSA passkeys, and

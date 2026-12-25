@@ -118,13 +118,20 @@ final class MacManualOrderTests: XCTestCase {
         }
     }
 
+    private static let sortDefaultsKeys = ["KeeForge.sortOrder", "KeeForge.sortAscending"]
+    private var savedSortDefaults: [String: Any] = [:]
+
     override func setUp() async throws {
         try await super.setUp()
+        savedSortDefaults = Self.sortDefaultsKeys.reduce(into: [:]) { $0[$1] = UserDefaults.standard.object(forKey: $1) }
         await resetCredentialIdentityStoreState()
         DatabaseListStore.clearAll()
     }
 
     override func tearDown() async throws {
+        for key in Self.sortDefaultsKeys {
+            UserDefaults.standard.set(savedSortDefaults[key], forKey: key)
+        }
         DatabaseListStore.clearAll()
         await resetCredentialIdentityStoreState()
         try await super.tearDown()

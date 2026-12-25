@@ -222,8 +222,8 @@ extension state; on earlier versions the import asks for an update and reads
 nothing. An import arrives as an `ASCredentialExchangeActivity` in
 `AppDelegate`; `MacWindowCoordinator` binds it to the targeted database window,
 or to the first window unlocked within five minutes, and that window's sheet
-reads the export once, off the main actor, into a preview. Only P-256 passkeys
-are imported, as new entries in the group the user picks; passkeys the database
+reads the export once, off the main actor, into a preview. Only passkeys with a
+P-256, Ed25519 or RSA key are imported, as new entries in the group the user picks; passkeys the database
 already holds, unsupported keys, passkeys with extension state such as a PRF
 secret, which KeeForge can neither store nor use, and field references are
 skipped and listed, and passwords and other credentials are only counted. The preview and its private

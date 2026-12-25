@@ -49,7 +49,7 @@ struct PasskeyImportPreview: Sendable {
         case alreadyInDatabase
         /// An earlier passkey of the same export has this relying party and credential ID.
         case duplicateInExport
-        /// KeeForge signs only with ES256 (P-256) keys.
+        /// Not a key KeeForge signs with (`PasskeySigningKey`).
         case unsupportedKey
         /// Without its extension state the passkey would still sign in, but a
         /// relying party's PRF or large blob data would be lost.
@@ -120,7 +120,7 @@ enum PasskeyImport {
                 skip(.extensionState)
                 continue
             }
-            guard let privateKey = try? P256.Signing.PrivateKey(derRepresentation: passkey.privateKey) else {
+            guard let privateKey = try? PasskeySigningKey(der: passkey.privateKey) else {
                 skip(.unsupportedKey)
                 continue
             }
@@ -221,7 +221,7 @@ enum PasskeyExport {
                   let credentialID = passkey.credentialIDData, credentialID.isEmpty == false,
                   let userHandle = passkey.userHandleData, userHandle.isEmpty == false,
                   let pem = try? passkey.privateKeyPEM(using: sessionKey),
-                  let privateKey = try? PasskeyCrypto.privateKey(fromPEM: pem)
+                  let privateKey = try? PasskeySigningKey(pem: pem)
             else {
                 unreadableCount += 1
                 continue

@@ -3065,15 +3065,13 @@ final class CredentialProviderCoordinator {
         }
 
         // Decrypt the PEM just-in-time for signing; the plaintext string is
-        // not retained beyond constructing the CryptoKit key.
-        let privateKey = try PasskeyCrypto.privateKey(
-            fromPEM: passkey.privateKeyPEM(using: sessionKey)
-        )
+        // not retained beyond constructing the key.
+        let signingKey = try PasskeySigningKey(pem: passkey.privateKeyPEM(using: sessionKey))
 
         let (authenticatorData, signature) = try PasskeyCrypto.signAssertion(
             relyingPartyID: relyingPartyID,
             clientDataHash: clientDataHash,
-            privateKey: privateKey
+            signingKey: signingKey
         )
 
         let credential = ASPasskeyAssertionCredential(

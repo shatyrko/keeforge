@@ -9,6 +9,7 @@
 
 ### Fixes
 
+- Sign in with passkeys that KeePassXC created with an Ed25519 (EdDSA) or RSA (RS256) key. Ed25519 keys were taken for another type, so the site refused the sign-in. These passkeys can also be imported and exported now.
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 
 ## v1.24.0 (2026-12-08)

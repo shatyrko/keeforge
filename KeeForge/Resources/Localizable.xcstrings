@@ -21369,58 +21369,6 @@
         }
       }
     },
-    "Could not extract EC P-256 key data" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EC-P-256-Schlüsseldaten konnten nicht extrahiert werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron extraer los datos de la clave EC P-256"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d'extraire les données de la clé EC P-256"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile estrarre i dati della chiave EC P-256"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EC P-256 のキーデータを取り出せませんでした"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось извлечь данные ключа EC P-256"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法提取 EC P-256 密钥数据"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法擷取 EC P-256 金鑰資料"
-          }
-        }
-      }
-    },
     "Could not securely store the FTP credentials." : {
       "localizations" : {
         "de" : {
@@ -85642,6 +85590,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支援此通行金鑰要求。"
+          }
+        }
+      }
+    },
+    "This passkey's private key is damaged or of an unsupported type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der private Schlüssel dieses Passkeys ist beschädigt oder wird nicht unterstützt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave privada de esta llave de acceso está dañada o es de un tipo no compatible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé privée de cette clé d'accès est endommagée ou d'un type non pris en charge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave privata di questa passkey è danneggiata o di un tipo non supportato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このパスキーの秘密鍵は破損しているか、サポートされていない種類です"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытый ключ этого ключа входа повреждён или имеет неподдерживаемый тип"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此通行密钥的私钥已损坏或类型不受支持"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此通行金鑰的私密金鑰已損毀或類型不受支援"
           }
         }
       }

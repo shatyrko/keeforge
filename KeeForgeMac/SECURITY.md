@@ -1030,6 +1030,11 @@ The source entitlements in [KeeForgeMac.entitlements](KeeForgeMac.entitlements) 
 | `keychain-access-groups` | Team-prefixed `com.keevault.sharedkeychain`, shared with AutoFill. |
 | `com.apple.security.device.usb` | YubiKey challenge-response: HID feature reports to a plugged-in key's OTP interface ([MacYubiKeyHID](../KeeForge/Services/Security/MacYubiKeyHID.swift)). |
 
+The [self-built entitlements](KeeForgeMacSelfBuilt.entitlements), for builds
+signed without a team, leave out the App Group and Keychain rows and keep the
+rest, `device.usb` included. Such a build's code requirement is its exact hash,
+so macOS asks for Input Monitoring again after every new build.
+
 The [direct-build entitlements](KeeForgeMacDirect.entitlements) add only
 `com.apple.security.temporary-exception.mach-lookup.global-name`, for
 `com.keevault.app-spks` and `com.keevault.app-spki`. These let the sandboxed app

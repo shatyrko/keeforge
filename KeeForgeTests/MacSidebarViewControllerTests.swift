@@ -268,6 +268,24 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
         XCTAssertTrue(rebuilt.outlineView.isItemExpanded(rebuilt.item(for: .group(tree.personal.id))))
     }
 
+    /// AppKit throws when a row unfolds while a group around it is still folding.
+    func testFoldingAGroupWithOpenGroupsInsideMovesTheSelectionOnceItIsDone() async throws {
+        let tree = Tree()
+        let (controller, session, _) = try await makeController(tree)
+        let outline = controller.outlineView
+        let root = try XCTUnwrap(controller.item(for: .group(tree.root.id)))
+        XCTAssertTrue(outline.isItemExpanded(controller.item(for: .group(tree.work.id))))
+        session.workspace.selectedGroupID = tree.family.id
+        await settle()
+
+        outline.collapseItem(root, collapseChildren: true)
+        await settle()
+
+        XCTAssertFalse(outline.isItemExpanded(root))
+        XCTAssertEqual(session.workspace.selectedGroupID, tree.root.id)
+        XCTAssertEqual(selectedID(outline), .group(tree.root.id))
+    }
+
     func testSectionsFoldPerWindowAndASelectionInsideStaysWithNoRowSelected() async throws {
         let tree = Tree()
         let (controller, session, presentation) = try await makeController(tree)

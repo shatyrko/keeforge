@@ -33,6 +33,7 @@
 
 ### Fixes
 
+- On Mac, folding a group in the sidebar that has open groups inside no longer crashes the app.
 - Sign in with passkeys that KeePassXC created with an Ed25519 (EdDSA) or RSA (RS256) key. Ed25519 keys were taken for another type, so the site refused the sign-in. These passkeys can also be imported and exported now.
 - Merging two versions of an entry that were saved in the same second no longer drops one of them. Both are kept in the entry's history.
 - Fix a Mac App Group path comparison that could block database saves or recovery.

@@ -58,7 +58,7 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     private var rootItems: [MacSidebarOutlineItem] = []
     private var items: [MacSidebarItemID: MacSidebarOutlineItem] = [:]
     private var isApplyingModel = false
-    private var isUserCollapsing = false
+    private var foldsInProgress = 0
     /// The workspace selection the outline last showed; a new one unfolds its section.
     private var appliedSelection: MacSidebarSelection?
     private var hasAppliedSelection = false
@@ -579,7 +579,7 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
-        guard isApplyingModel == false, isUserCollapsing == false, isTogglingSection == false else { return }
+        guard isApplyingModel == false, foldsInProgress == 0, isTogglingSection == false else { return }
         let row = outlineView.selectedRow
         guard row >= 0, let selection = (outlineView.item(atRow: row) as? MacSidebarOutlineItem)?.id.selection else {
             restoreModelSelection()
@@ -608,19 +608,22 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
 
     func outlineViewItemWillCollapse(_ notification: Notification) {
         guard isApplyingModel == false else { return }
-        isUserCollapsing = true
+        foldsInProgress += 1
     }
 
     /// A selection folded away moves to the folded group, as Finder and Mail
     /// do; a folded section keeps the selection with no row selected.
+    /// AppKit reports the groups inside a folding one first. Unfolding a row
+    /// before the outermost is done makes it throw, so only that one selects.
     func outlineViewItemDidCollapse(_ notification: Notification) {
         guard isApplyingModel == false else { return }
-        isUserCollapsing = false
+        foldsInProgress -= 1
         guard let item = notification.userInfo?["NSObject"] as? MacSidebarOutlineItem else { return }
         switch item.id {
         case .group(let groupID):
             guard isTogglingSection == false else { return }
             presentation.collapsedGroupIDs.insert(groupID)
+            guard foldsInProgress == 0 else { return }
             if let selected = modelItem, selected.isDescendant(of: item) {
                 MacSidebarSelection.group(groupID).apply(to: session.workspace)
             }

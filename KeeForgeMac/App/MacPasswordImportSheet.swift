@@ -289,14 +289,18 @@ private struct MacImportColumnsSection: View {
                     set: { value in Task { await model.updateTable { $0.hasHeaderRow = value } } }
                 )).accessibilityIdentifier("password-import.header-row-toggle")
                 ForEach(0..<table.columnCount, id: \.self) { index in
-                    Picker(selection: Binding(
-                        get: { table.roles[index] },
-                        set: { role in Task { await model.updateTable { $0.setRole(role, forColumn: index) } } }
-                    )) {
-                        ForEach(CSVColumnRole.allCases, id: \.self) { Text($0.title).tag($0) }
-                    } label: {
+                    HStack {
                         Text(verbatim: table.columnName(index)).lineLimit(1).frame(width: 150, alignment: .leading)
-                    }.accessibilityIdentifier("password-import.column.\(index)")
+                            .accessibilityHidden(true)
+                        Picker(selection: Binding(
+                            get: { table.roles[index] },
+                            set: { role in Task { await model.updateTable { $0.setRole(role, forColumn: index) } } }
+                        )) {
+                            ForEach(CSVColumnRole.allCases, id: \.self) { Text($0.title).tag($0) }
+                        } label: {
+                            Text(verbatim: table.columnName(index))
+                        }.labelsHidden().accessibilityIdentifier("password-import.column.\(index)")
+                    }
                 }
                 Text("Check that each column goes where it belongs before you import.").font(.caption).foregroundStyle(.secondary)
             }

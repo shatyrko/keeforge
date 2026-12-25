@@ -354,17 +354,7 @@ struct DatabaseDraft: Sendable {
 
         let timestamp = Date.now
         var newEntry = try makeCreatedEntry(from: draft, timestamp: timestamp)
-        if let type {
-            newEntry.iconID = type.iconID
-            if let icon = type.customIconUUID, currentMetaStorage.customIcons[icon] != nil {
-                newEntry.customIconUUID = icon
-                var element = KDBXWriter.element(of: newEntry)
-                element.replaceOpaqueChildren(
-                    named: "CustomIconUUID", with: ["<CustomIconUUID>\(icon.kdbxBase64String)</CustomIconUUID>"]
-                )
-                newEntry.unknownXML = element.unknownXML
-            }
-        }
+        if let type { newEntry = applyingIcon(of: type, to: newEntry) }
         if let attachments = draft.attachments {
             newEntry.attachments = try Self.resolvedAttachments(
                 attachments,
@@ -412,6 +402,13 @@ struct DatabaseDraft: Sendable {
             throw DraftError.groupNotFound(parentGroupID)
         }
 
+        // Each type once: its definition may have to be added first.
+        var types: [EntryTypeSelection.Choice: EntryType] = [:]
+        var typeEditor = EntryTypeEditor(root: currentRootGroupStorage, meta: currentMetaStorage, sessionKey: sessionKey)
+        for selection in batch.entries.compactMap(\.draft.entryType) where types[selection.choice] == nil {
+            types[selection.choice] = try typeEditor.definition(for: selection)
+        }
+
         let timestamp = Date.now
         let referencedRefs = Self.attachmentRefs(in: currentRootGroupStorage)
         var branch = ImportBranch()
@@ -422,12 +419,17 @@ struct DatabaseDraft: Sendable {
         }
         for imported in batch.entries {
             try imported.groupPath.forEach(KDBXDocument.validate)
+            let type = imported.draft.entryType.flatMap { types[$0.choice] }
+            var draft = imported.draft
+            draft.entryType = nil
+            if let link = type?.definitionID?.kdbxHexString { draft.customFields[EntryType.linkKey] = link }
             var entry = try makeCreatedEntry(
-                from: imported.draft,
+                from: draft,
                 timestamp: timestamp,
                 creationTime: imported.creationTime,
                 modificationTime: imported.modificationTime
             )
+            if let type { entry = applyingIcon(of: type, to: entry) }
             if let attachments = imported.draft.attachments {
                 entry.attachments = try Self.resolvedAttachments(
                     attachments,
@@ -440,12 +442,12 @@ struct DatabaseDraft: Sendable {
             branch.update(at: imported.groupPath[...]) { $0.entries.append(entry) }
         }
 
-        let recycleBinID = currentMetaStorage.recycleBinUUID
+        let reservedGroupIDs = [typeEditor.meta.recycleBinUUID, typeEditor.meta.entryTemplatesGroupUUID].compactMap { $0 }
         func adding(_ branch: ImportBranch, to group: KPGroup) -> KPGroup {
             var groups = group.groups
             for name in branch.childOrder {
                 guard let child = branch.children[name] else { continue }
-                if let index = groups.firstIndex(where: { $0.name == name && $0.id != recycleBinID }) {
+                if let index = groups.firstIndex(where: { $0.name == name && reservedGroupIDs.contains($0.id) == false }) {
                     groups[index] = adding(child, to: groups[index])
                 } else {
                     groups.append(adding(child, to: KPGroup(
@@ -459,10 +461,23 @@ struct DatabaseDraft: Sendable {
             }
             return copyGroup(group, entries: group.entries + branch.entries, groups: groups)
         }
-        let updatedRootGroup = try rebuildGroup(in: currentRootGroupStorage, targetPath: parentGroupPath[...]) {
+        let updatedRootGroup = try rebuildGroup(in: typeEditor.root, targetPath: parentGroupPath[...]) {
             adding(branch, to: $0)
         }
-        return (updatedRootGroup, currentMetaStorage)
+        return (updatedRootGroup, typeEditor.meta)
+    }
+
+    private func applyingIcon(of type: EntryType, to entry: KPEntry) -> KPEntry {
+        var entry = entry
+        entry.iconID = type.iconID
+        guard let icon = type.customIconUUID, currentMetaStorage.customIcons[icon] != nil else { return entry }
+        entry.customIconUUID = icon
+        var element = KDBXWriter.element(of: entry)
+        element.replaceOpaqueChildren(
+            named: "CustomIconUUID", with: ["<CustomIconUUID>\(icon.kdbxBase64String)</CustomIconUUID>"]
+        )
+        entry.unknownXML = element.unknownXML
+        return entry
     }
 
     /// The draft with its type choice turned into the string that links to the type, and the tree

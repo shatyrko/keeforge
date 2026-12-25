@@ -88,9 +88,9 @@ final class PasswordExportImportTests: XCTestCase {
         XCTAssertEqual(try item("Newsletters", in: preview).draft.username, "news.123@alias.example")
 
         let card = try item("Card", in: preview).draft
-        XCTAssertEqual(card.customFields, ["CardNumber": "4111", "CardHolderName": "A. Person", "Expiry": "2030-01",
-                                           "CVV": "987", "PIN": "0000", "CardType": "Visa"])
-        XCTAssertEqual(card.protectedCustomFieldKeys, ["CardNumber", "CVV", "PIN"])
+        XCTAssertEqual(card.customFields, ["Card Number": "4111", "Cardholder": "A. Person", "Expiration Date": "2030-01",
+                                           "CVV": "987", "PIN": "0000", "Card Type": "Visa"])
+        XCTAssertEqual(card.protectedCustomFieldKeys, ["Card Number", "CVV", "PIN"])
 
         let identity = try item("Me", in: preview).draft
         XCTAssertEqual(identity.customFields, ["Full Name": "A. Person", "Social Security Number": "00-1",
@@ -102,7 +102,11 @@ final class PasswordExportImportTests: XCTestCase {
         XCTAssertEqual(server.customFields, ["Public Key": "ssh-ed25519 AAAA me"])
 
         let wifi = try item("Home net", in: preview).draft
-        XCTAssertEqual([wifi.username, wifi.password, wifi.customFields["Security"]], ["home", "wifi-pw", "WPA3"])
+        XCTAssertEqual([wifi.username, wifi.password, wifi.customFields["Security"]], ["", "wifi-pw", "WPA3"])
+        XCTAssertEqual(wifi.customFields["SSID"], "home")
+        XCTAssertEqual(preview.items.compactMap(\.draft.entryType?.choice), ["secure-note", "credit-card", "identity", "ssh-key", "wifi"].map {
+            .builtIn(id: "builtin:\($0)")
+        })
         XCTAssertEqual(try item("License", in: preview).draft.customFields, ["App: Serial": "S-1"])
         XCTAssertEqual(try item("Future", in: preview).draft.customFields, ["Beam": "on"])
         XCTAssertEqual(try item("Future", in: preview).draft.protectedCustomFieldKeys, ["Beam"])
@@ -184,7 +188,7 @@ final class PasswordExportImportTests: XCTestCase {
         XCTAssertEqual(shop.groupPath, ["Personal"])
         let card = try item("Card", in: preview).draft
         XCTAssertEqual(card.notes, "kept")
-        XCTAssertEqual(card.customFields, ["CardNumber": "42", "CardHolderName": "A"])
+        XCTAssertEqual(card.customFields, ["Card Number": "42", "Cardholder": "A"])
         XCTAssertNotNil(names(.incompleteProtonCSV, in: preview))
         XCTAssertEqual(names(.itemsWithoutContent, in: preview), ["Net"])
     }
@@ -243,10 +247,10 @@ final class PasswordExportImportTests: XCTestCase {
         XCTAssertEqual(shop.draft.attachments, [.new(name: "a.txt", data: Data("a".utf8))])
         XCTAssertEqual(try item("Steam", in: preview).draft.totpConfig?.encoder, .steam)
         XCTAssertEqual(try item("Memo: a/b", in: preview).draft.attachments, [.new(name: "b.txt", data: Data("b".utf8))])
-        XCTAssertEqual(try item("Card", in: preview).draft.customFields["Expiry"], "03/2030")
+        XCTAssertEqual(try item("Card", in: preview).draft.customFields["Expiration Date"], "03/2030")
         XCTAssertEqual(try item("Me", in: preview).draft.protectedCustomFieldKeys, ["Social Security Number"])
         XCTAssertEqual(try item("Key", in: preview).draft.customFields["Fingerprint"], "SHA256:x")
-        XCTAssertEqual(try item("Bank", in: preview).draft.customFields, ["BankName": "B", "AccountNumber": "123", "BIC": "SW"])
+        XCTAssertEqual(try item("Bank", in: preview).draft.customFields, ["Bank Name": "B", "Account Number": "123", "SWIFT / BIC": "SW"])
         XCTAssertEqual(preview.items.filter(\.isTrashed).map(\.draft.title), ["Gone"])
         XCTAssertEqual(names(.reprompt, in: preview), ["Shop"])
     }
@@ -311,7 +315,7 @@ final class PasswordExportImportTests: XCTestCase {
         XCTAssertEqual(shop.protectedCustomFieldKeys, ["More: secret", "Previous Passwords"])
         XCTAssertEqual(shop.attachments, [.new(name: "s.png", data: Data("png".utf8))])
         let imported = try item("Card", in: preview).draft
-        XCTAssertEqual(imported.customFields, ["CardNumber": "42", "Expiry": "06/2030"])
+        XCTAssertEqual(imported.customFields, ["Card Number": "42", "Expiration Date": "06/2030"])
         XCTAssertEqual(imported.tags, ["Archived"])
     }
 

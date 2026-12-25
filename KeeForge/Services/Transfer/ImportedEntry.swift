@@ -17,6 +17,8 @@ struct ImportedEntry {
     var isTrashed = false
     var creationTime: Date?
     var modificationTime: Date?
+    /// The built-in `EntryType` the item is one of, if any.
+    var builtInTypeID: String?
 
     private(set) var url = ""
     private(set) var hasVerificationCode = false
@@ -191,7 +193,8 @@ struct ImportedEntry {
             protectedCustomFieldKeys: protectedFields,
             tags: isFavorite ? FavoriteTag.tags(tags, favorite: true) : tags,
             totpConfig: code,
-            attachments: attachments.isEmpty ? nil : attachments.map { .new(name: $0.name, data: $0.data) }
+            attachments: attachments.isEmpty ? nil : attachments.map { .new(name: $0.name, data: $0.data) },
+            entryType: builtInTypeID.map { EntryTypeSelection(.builtIn(id: $0)) }
         )
         let texts = [title, username, password, url, notes, code?.otpauthURI ?? ""] + fields.values
         guard texts.contains(where: { $0.contains { !$0.isWhitespace } }) || attachments.isEmpty == false else {

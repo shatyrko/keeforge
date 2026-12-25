@@ -149,6 +149,7 @@ enum ProtonPassImporter {
     ) -> [ImportedEntry] {
         var content = source
         var further: [ImportedEntry] = []
+        entry.builtInTypeID = builtInTypes[type]
         switch type {
         case "login":
             let email = content.string("itemEmail")
@@ -167,19 +168,19 @@ enum ProtonPassImporter {
         case "alias":
             collector.note(.aliases, entry.title)
         case "creditCard":
-            entry.add("CardNumber", content.string("number"), protected: true)
-            entry.add("CardHolderName", content.string("cardholderName"))
-            entry.add("Expiry", content.string("expirationDate"))
+            entry.add("Card Number", content.string("number"), protected: true)
+            entry.add("Cardholder", content.string("cardholderName"))
+            entry.add("Expiration Date", content.string("expirationDate"))
             entry.add("CVV", content.string("verificationNumber"), protected: true)
             entry.add("PIN", content.string("pin"), protected: true)
             let cardTypes = [2: "Visa", 3: "Mastercard", 4: "American Express"]
-            if let type = content.integer("cardType") { entry.add("CardType", cardTypes[type] ?? "") }
+            if let type = content.integer("cardType") { entry.add("Card Type", cardTypes[type] ?? "") }
         case "identity":
             fillIdentity(&entry, content: &content)
         case "sshKey":
             entry.addSSHKey(privateKey: content.string("privateKey"), publicKey: content.string("publicKey"))
         case "wifi":
-            entry.username = content.string("ssid")
+            entry.add("SSID", content.string("ssid"))
             entry.password = content.string("password")
             let security = [1: "WPA", 2: "WPA2", 3: "WPA3", 4: "WEP"]
             if let kind = content.integer("security") { entry.add("Security", security[kind] ?? "") }
@@ -201,6 +202,11 @@ enum ProtonPassImporter {
         return further
     }
 
+    private static let builtInTypes = [
+        "note": "builtin:secure-note", "creditCard": "builtin:credit-card", "identity": "builtin:identity",
+        "sshKey": "builtin:ssh-key", "wifi": "builtin:wifi",
+    ]
+
     private static let identityFields = [
         "fullName", "firstName", "middleName", "lastName", "birthdate", "gender", "email", "phoneNumber", "secondPhoneNumber",
         "organization", "streetAddress", "floor", "zipOrPostalCode", "city", "county", "stateOrProvince", "countryOrRegion",
@@ -211,7 +217,8 @@ enum ProtonPassImporter {
 
     private static func fillIdentity(_ entry: inout ImportedEntry, content: inout ImportJSON) {
         for key in identityFields {
-            entry.add(ImportFieldName.readable(key), content.string(key), protected: protectedIdentityFields.contains(key))
+            entry.add(key == "phoneNumber" ? "Phone" : ImportFieldName.readable(key), content.string(key),
+                      protected: protectedIdentityFields.contains(key))
         }
         for key in ["extraPersonalDetails", "extraAddressDetails", "extraContactDetails", "extraWorkDetails"] {
             for var field in content.objects(key) {

@@ -7,7 +7,7 @@ import KDBXXML
 /// and it reuses what another copy created in the meantime. They are used only where the UUID every
 /// copy gives that definition or group (`EntryTypeEditor.sharedID`) is taken.
 struct EntryTypeSelection: Codable, Equatable, Sendable {
-    enum Choice: Codable, Equatable, Sendable {
+    enum Choice: Codable, Hashable, Sendable {
         case none
         case definition(UUID)
         case builtIn(id: String)

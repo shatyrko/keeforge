@@ -115,6 +115,7 @@ enum OnePasswordImporter {
         }
 
         let category = item.string("categoryUuid")
+        entry.builtInTypeID = builtInTypes[category]
         for var section in details.objects("sections") {
             let title = section.string("title")
             for field in section.objects("fields") {
@@ -147,11 +148,17 @@ enum OnePasswordImporter {
         return entry
     }
 
+    /// By 1Password's category numbers.
+    private static let builtInTypes = [
+        "002": "builtin:credit-card", "003": "builtin:secure-note", "004": "builtin:identity",
+        "101": "builtin:bank-account", "109": "builtin:wifi", "114": "builtin:ssh-key",
+    ]
+
     private static let cardFields = [
-        "ccnum": "CardNumber", "cardholder": "CardHolderName", "expiry": "Expiry", "cvv": "CVV", "pin": "PIN", "type": "CardType",
+        "ccnum": "Card Number", "cardholder": "Cardholder", "expiry": "Expiration Date", "cvv": "CVV", "pin": "PIN", "type": "Card Type",
     ]
     private static let bankFields = [
-        "owner": "AccountHolderName", "bankName": "BankName", "accountNo": "AccountNumber", "iban": "IBAN", "swift": "BIC",
+        "owner": "Account Holder", "bankName": "Bank Name", "accountNo": "Account Number", "iban": "IBAN", "swift": "SWIFT / BIC",
         "telephonePin": "PIN",
     ]
     /// Numbers 1Password keeps as plain text.

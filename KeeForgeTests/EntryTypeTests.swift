@@ -136,6 +136,33 @@ final class EntryTypeTests: XCTestCase {
         XCTAssertEqual(result.rootGroup.groups[0].entries.map { catalog.type(of: $0)?.name }, ["Credit Card", nil])
     }
 
+    func testAnImportCreatesEachTypeOnceAndKeepsItsOwnGroups() throws {
+        let tree = tree()
+        func imported(_ title: String, _ type: String?, path: [String] = []) -> EntryImportBatch.Entry {
+            .init(draft: EntryDraftPayload(title: title, entryType: type.map { EntryTypeSelection(.builtIn(id: $0)) }), groupPath: path)
+        }
+        let batch = EntryImportBatch(entries: [
+            imported("One", card, path: ["Templates"]), imported("Two", card), imported("Net", "builtin:wifi"), imported("Login", nil),
+        ])
+        let result = try draft(tree).apply(.importEntries(parentGroupID: tree.root.groups[0].id, batch: batch))
+
+        let catalog = EntryTypeCatalog(root: result.rootGroup)
+        XCTAssertEqual(catalog.definitionIDs.count, 2)
+        let entries = result.rootGroup.allEntries.filter { catalog.definitionIDs.contains($0.id) == false }
+        XCTAssertEqual(entries.count, 4)
+        let one = try XCTUnwrap(entries.first { $0.title == "One" })
+        let two = try XCTUnwrap(entries.first { $0.title == "Two" })
+        XCTAssertNotNil(one.customFields[EntryType.linkKey])
+        XCTAssertEqual(one.customFields[EntryType.linkKey], two.customFields[EntryType.linkKey])
+        XCTAssertEqual(one.iconID, 66)
+        XCTAssertNil(entries.first { $0.title == "Login" }?.customFields[EntryType.linkKey])
+        func groups(_ group: KPGroup) -> [KPGroup] { [group] + group.groups.flatMap(groups) }
+        let allGroups = groups(result.rootGroup)
+        let types = try XCTUnwrap(result.meta.entryTemplatesGroupUUID)
+        XCTAssertEqual(allGroups.first { $0.id == types }?.entries.count, 2, "A vault named Templates stays apart")
+        XCTAssertEqual(allGroups.first { $0.entries.contains { $0.title == "One" } }?.name, "Templates")
+    }
+
     func testSettingAndClearingATypeChangesNothingElseAndIsTracked() throws {
         let past = Date(timeIntervalSince1970: 1_000)
         let hotel = definition("Hotel booking")

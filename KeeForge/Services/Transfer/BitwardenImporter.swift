@@ -51,6 +51,7 @@ enum BitwardenImporter {
 
         var further: [ImportedEntry] = []
         let type = item.integer("type") ?? 0
+        entry.builtInTypeID = [2: "builtin:secure-note", 3: "builtin:credit-card", 4: "builtin:identity", 5: "builtin:ssh-key"][type]
         switch type {
         case 1: readLogin(item.object("login"), into: &entry, further: &further, collector: &collector)
         case 2: item.discard("secureNote")
@@ -68,6 +69,7 @@ enum BitwardenImporter {
                 collector.note(.unknownItemTypes, entry.title)
                 break
             }
+            if kind == "bankAccount" { entry.builtInTypeID = "builtin:bank-account" }
             readFields(of: item.object(kind), fields, into: &entry)
         }
 
@@ -186,13 +188,13 @@ enum BitwardenImporter {
 
     private static func readCard(_ source: ImportJSON, into entry: inout ImportedEntry) {
         var card = source
-        entry.add("CardNumber", card.string("number"), protected: true)
-        entry.add("CardHolderName", card.string("cardholderName"))
+        entry.add("Card Number", card.string("number"), protected: true)
+        entry.add("Cardholder", card.string("cardholderName"))
         let month = card.string("expMonth")
         let year = card.string("expYear")
-        entry.add("Expiry", [month.count == 1 ? "0" + month : month, year].filter { !$0.isEmpty }.joined(separator: "/"))
+        entry.add("Expiration Date", [month.count == 1 ? "0" + month : month, year].filter { !$0.isEmpty }.joined(separator: "/"))
         entry.add("CVV", card.string("code"), protected: true)
-        entry.add("CardType", card.string("brand"))
+        entry.add("Card Type", card.string("brand"))
         entry.addRemaining(card)
     }
 
@@ -211,22 +213,22 @@ enum BitwardenImporter {
         Field(key: "passportNumber", isProtected: true), Field(key: "licenseNumber", isProtected: true),
     ]
     private static let bankFields = [
-        Field(key: "nameOnAccount", name: "AccountHolderName"), Field(key: "bankName", name: "BankName"),
-        Field(key: "accountNumber", name: "AccountNumber", isProtected: true), Field(key: "iban", name: "IBAN", isProtected: true),
-        Field(key: "swiftCode", name: "BIC"), Field(key: "pin", name: "PIN", isProtected: true), Field(key: "accountType"),
+        Field(key: "nameOnAccount", name: "Account Holder"), Field(key: "bankName", name: "Bank Name"),
+        Field(key: "accountNumber", name: "Account Number", isProtected: true), Field(key: "iban", name: "IBAN", isProtected: true),
+        Field(key: "swiftCode", name: "SWIFT / BIC"), Field(key: "pin", name: "PIN", isProtected: true), Field(key: "accountType"),
         Field(key: "routingNumber"), Field(key: "branchNumber"), Field(key: "bankContactPhone"),
     ]
     private static let licenseFields = [
         Field(key: "firstName"), Field(key: "middleName"), Field(key: "lastName"), Field(key: "dateOfBirth"),
         Field(key: "licenseNumber", name: "DocumentNumber", isProtected: true), Field(key: "issuingAuthority", name: "IssuingAuthority"),
-        Field(key: "issueDate", name: "IssueDate"), Field(key: "expirationDate", name: "Expiry"),
+        Field(key: "issueDate", name: "IssueDate"), Field(key: "expirationDate", name: "Expiration Date"),
         Field(key: "issuingCountry"), Field(key: "issuingState"), Field(key: "licenseClass"),
     ]
     private static let passportFields = [
         Field(key: "surname"), Field(key: "givenName"), Field(key: "dateOfBirth"), Field(key: "sex"), Field(key: "birthPlace"),
         Field(key: "nationality"), Field(key: "passportNumber", name: "DocumentNumber", isProtected: true),
         Field(key: "nationalIdentificationNumber", isProtected: true), Field(key: "issuingAuthority", name: "IssuingAuthority"),
-        Field(key: "issueDate", name: "IssueDate"), Field(key: "expirationDate", name: "Expiry"),
+        Field(key: "issueDate", name: "IssueDate"), Field(key: "expirationDate", name: "Expiration Date"),
         Field(key: "issuingCountry"), Field(key: "passportType"),
     ]
 

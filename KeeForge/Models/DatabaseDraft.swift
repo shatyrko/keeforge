@@ -195,6 +195,8 @@ struct DatabaseDraft: Sendable {
                 draft: draft,
                 binaryPoolFields: &binaryPoolFields
             )
+        case .importEntries(let parentGroupID, let batch):
+            updatedState = try applyImport(batch, parentGroupID: parentGroupID, binaryPoolFields: &binaryPoolFields)
         case .createGroup(let parentGroupID, let name):
             updatedState = try applyCreateGroup(parentGroupID: parentGroupID, name: name)
         case .updateEntry(let entryID, let draft):
@@ -347,6 +349,88 @@ struct DatabaseDraft: Sendable {
             return copyGroup(group, entries: updatedEntries)
         }
 
+        return (updatedRootGroup, currentMetaStorage)
+    }
+
+    /// The entries and subgroups an import adds below one group.
+    private struct ImportBranch {
+        var entries: [KPEntry] = []
+        var notes = ""
+        var children: [String: ImportBranch] = [:]
+        /// Child names in the order the import names them.
+        var childOrder: [String] = []
+
+        mutating func update(at path: ArraySlice<String>, _ change: (inout ImportBranch) -> Void) {
+            guard let name = path.first else {
+                change(&self)
+                return
+            }
+            if children[name] == nil {
+                childOrder.append(name)
+            }
+            children[name, default: ImportBranch()].update(at: path.dropFirst(), change)
+        }
+    }
+
+    private func applyImport(
+        _ batch: EntryImportBatch,
+        parentGroupID: UUID,
+        binaryPoolFields: inout [Data]?
+    ) throws -> (rootGroup: KPGroup, meta: KPMeta) {
+        guard let parentGroupPath = pathToGroup(withID: parentGroupID, in: currentRootGroupStorage) else {
+            throw DraftError.groupNotFound(parentGroupID)
+        }
+
+        let timestamp = Date.now
+        let referencedRefs = Self.attachmentRefs(in: currentRootGroupStorage)
+        var branch = ImportBranch()
+        for group in batch.groups {
+            try group.path.forEach(KDBXDocument.validate)
+            try KDBXDocument.validate(text: group.notes)
+            branch.update(at: group.path[...]) { $0.notes = group.notes }
+        }
+        for imported in batch.entries {
+            try imported.groupPath.forEach(KDBXDocument.validate)
+            var entry = try makeCreatedEntry(
+                from: imported.draft,
+                timestamp: timestamp,
+                creationTime: imported.creationTime,
+                modificationTime: imported.modificationTime
+            )
+            if let attachments = imported.draft.attachments {
+                entry.attachments = try Self.resolvedAttachments(
+                    attachments,
+                    of: entry,
+                    keeping: [],
+                    referencedRefs: referencedRefs,
+                    binaryPoolFields: &binaryPoolFields
+                )
+            }
+            branch.update(at: imported.groupPath[...]) { $0.entries.append(entry) }
+        }
+
+        let recycleBinID = currentMetaStorage.recycleBinUUID
+        func adding(_ branch: ImportBranch, to group: KPGroup) -> KPGroup {
+            var groups = group.groups
+            for name in branch.childOrder {
+                guard let child = branch.children[name] else { continue }
+                if let index = groups.firstIndex(where: { $0.name == name && $0.id != recycleBinID }) {
+                    groups[index] = adding(child, to: groups[index])
+                } else {
+                    groups.append(adding(child, to: KPGroup(
+                        name: name,
+                        notes: child.notes,
+                        creationTime: timestamp,
+                        lastModificationTime: timestamp,
+                        locationChanged: timestamp
+                    )))
+                }
+            }
+            return copyGroup(group, entries: group.entries + branch.entries, groups: groups)
+        }
+        let updatedRootGroup = try rebuildGroup(in: currentRootGroupStorage, targetPath: parentGroupPath[...]) {
+            adding(branch, to: $0)
+        }
         return (updatedRootGroup, currentMetaStorage)
     }
 
@@ -1215,7 +1299,9 @@ struct DatabaseDraft: Sendable {
 
     private func makeCreatedEntry(
         from draft: EntryDraftPayload,
-        timestamp: Date
+        timestamp: Date,
+        creationTime: Date? = nil,
+        modificationTime: Date? = nil
     ) throws -> KPEntry {
         let draft = storingSteamCodeAsLink(draft, originalEntry: nil)
         let customFields = activeCustomFields(from: draft)
@@ -1237,8 +1323,8 @@ struct DatabaseDraft: Sendable {
                 : (draft.totpConfig?.keeOTPSource?.fieldName == "otp"
                     ? draft.totpConfig?.keeOTPSource?.rawQuery
                     : nil),
-            creationTime: timestamp,
-            lastModificationTime: timestamp,
+            creationTime: creationTime.map { min($0, timestamp) } ?? timestamp,
+            lastModificationTime: modificationTime.map { min($0, timestamp) } ?? timestamp,
             locationChanged: timestamp,
             protectedStringKeys: draftProtectedStringKeys(
                 from: draft,

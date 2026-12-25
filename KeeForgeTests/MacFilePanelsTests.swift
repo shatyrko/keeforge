@@ -109,7 +109,9 @@ final class MacFilePanelsTests: XCTestCase {
         var types: [[UTType]] = []
         let panels = MacFilePanels(present: { panel, parent in
             XCTAssertTrue(parent === window)
-            XCTAssertEqual(panel.allowedContentTypes, [.commaSeparatedText])
+            XCTAssertEqual(panel.allowedContentTypes, MacFilePanels.Request.importFile.allowedContentTypes)
+            XCTAssertTrue(Set(panel.allowedContentTypes).isSuperset(of: [.commaSeparatedText, .json, .zip]))
+            XCTAssertTrue(panel.allowedContentTypes.contains { $0.preferredFilenameExtension == "1pux" })
             return url
         }, presentSave: { panel, parent in
             XCTAssertTrue(parent === window)

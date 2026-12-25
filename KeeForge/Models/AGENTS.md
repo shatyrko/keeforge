@@ -56,7 +56,7 @@ The root `AGENTS.md` lists the stable-core files and when they may change. Most 
 - Pre-size multi-append key buffers with `Data(capacity:)`, or a reallocation leaves the earlier bytes unwiped.
 - `ExpressUnlock.parse` must open exactly what the KDF path opens. It offers an `ExpressUnlockKey` only when its binding (HMAC under the composite key over the canonically encoded KDF parameters) matches, and falls back to the KDF on `hmacMismatch`. The binding covers every KDF parameter with its type tag, unknown types included, so it covers everything `KDBXKeyDerivation.deriveKey` reads. The `transformedKey:` seam of `KDBXParser.parse(data:sessionKey:transformedKey:)` takes only `deriveKey` output or a key bound this way. The writer's `transformedKey:` seam takes only `deriveKey` output for the parameters it hands over (the rotated salt included); `ExpressUnlock.write` keeps that output as the saved version's key.
 - `FieldReferenceResolver` resolves `{REF:…}` and KeePassXC's other placeholders (`{TITLE}`, `{S:Field}`, `{URL:HOST}`, `{T-CONV:…}`, …) as fields of the entry passed with the text, a history version included. It is read-side only (display, copy, AutoFill fill, opening a URL). Never run it on an edit, save, or export path: a resolved value written back replaces the placeholder with its value. Unresolvable references and unknown names stay literal, as in KeePass. A placeholder that reads or matches a password or protected string resolves only with `.protectedValues` clearance, claimed after the device-owner gate or AutoFill's authentication; the default clearance reads nothing protected and reports `.needsProtectedValue`. Values a website, link or import file chose are refused with `containsPlaceholder`, never by looking for `{REF:`: a `{T-CONV:…}` can spell a reference that only a fill resolves. Keep the limits on steps, size and regular-expression time: a database from elsewhere may hold a value that never ends.
-- A password import preview holds plaintext; keep it only while the import screen is open. Files over `PasswordImport.maximumFileSize` (16 MiB) are refused before parsing.
+- A password import preview holds plaintext; keep it only while the import screen is open. CSV files over `PasswordImport.maximumFileSize` (16 MiB) are refused before parsing; the other formats have their own limits beside it.
 
 ### Draft edits
 
@@ -95,6 +95,7 @@ The root `AGENTS.md` lists the stable-core files and when they may change. Most 
 - `PasskeyCredential` reads KeePassXC `KPEX_PASSKEY_*` fields with ordered fallback to the legacy Strongbox / older KeePassXC names.
 - `OTPAuthURI` (in `OneTimeCodes`) keeps the trimmed input verbatim in `rawURI` for the protected `otp` field KeePassXC reads.
 - `ApplePasswordsCSVImporter` rejects a CSV with any column it does not know, so no column is dropped unseen.
+- `EntryEdit.importEntries` adds a whole import, groups included, as one edit. It joins existing groups by exact name, never the recycle bin, and keeps the source's dates, clamped to now.
 
 ## Tests
 

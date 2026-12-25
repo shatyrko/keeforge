@@ -22,9 +22,8 @@ enum CSVReader {
 
     /// Reads every record in `text`. Empty lines are not records; a leading
     /// byte-order mark is ignored.
-    static func records(in text: String) throws -> [Record] {
+    static func records(in text: String, delimiter: Unicode.Scalar = ",") throws -> [Record] {
         let quote: Unicode.Scalar = "\""
-        let comma: Unicode.Scalar = ","
         let carriageReturn: Unicode.Scalar = "\r"
         let lineFeed: Unicode.Scalar = "\n"
 
@@ -80,7 +79,7 @@ enum CSVReader {
                 }
             } else {
                 switch scalar {
-                case comma:
+                case delimiter:
                     endField()
                 case carriageReturn, lineFeed:
                     endRecord()

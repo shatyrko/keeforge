@@ -21,7 +21,9 @@ final class MacFilePanels: MacFilePanelPresenting {
             switch self {
             case .keyFile: DocumentPickerService.keyFilePickerContentTypes
             case .databaseFile: DocumentPickerService.databasePickerContentTypes
-            case .importFile: [.commaSeparatedText]
+            // Proton's encrypted export too, so choosing it gets an explanation.
+            case .importFile: [.commaSeparatedText, .tabSeparatedText, .plainText, .json, .zip]
+                + ["1pux", "pgp"].compactMap { UTType(filenameExtension: $0) }
             case .iconImage: CustomIconImage.contentTypes
             }
         }

@@ -95,6 +95,28 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
     }
 }
 
+/// Entries read from another app's export, with the groups they came in.
+struct EntryImportBatch: Codable, Sendable, Equatable {
+    struct Entry: Codable, Sendable, Equatable {
+        var draft: EntryDraftPayload
+        /// Group names below the destination group; empty puts the entry in it.
+        var groupPath: [String] = []
+        /// nil and future dates become the time of the import.
+        var creationTime: Date?
+        var modificationTime: Date?
+    }
+
+    /// Creates the group even when no entry goes into it.
+    struct Group: Codable, Sendable, Equatable {
+        var path: [String]
+        /// Used only when the import creates the group.
+        var notes = ""
+    }
+
+    var entries: [Entry]
+    var groups: [Group] = []
+}
+
 /// When an entry expires, as the entry editor sets it.
 enum EntryExpiry: Codable, Sendable, Equatable {
     case never
@@ -180,6 +202,9 @@ enum EntryIconSelection: Codable, Sendable, Equatable {
 
 enum EntryEdit: Codable, Sendable, Equatable {
     case createEntry(parentGroupID: UUID, draft: EntryDraftPayload)
+    /// Adds all entries of an import in one step. Groups are matched by exact
+    /// name below the parent group and created when missing.
+    case importEntries(parentGroupID: UUID, batch: EntryImportBatch)
     case createGroup(parentGroupID: UUID, name: String)
     case updateEntry(entryID: UUID, draft: EntryDraftPayload)
     case deleteEntry(entryID: UUID, sendToRecycleBin: Bool)

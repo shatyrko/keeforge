@@ -10236,6 +10236,58 @@
         }
       }
     },
+    "An entry holds one passkey, so each further passkey of these items becomes an entry of its own:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eintrag enthält nur einen Passkey, deshalb wird jeder weitere Passkey dieser Objekte zu einem eigenen Eintrag:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una entrada contiene una sola llave de acceso, así que cada llave adicional de estos elementos se convierte en una entrada propia:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une entrée ne contient qu'une clé d'accès ; chaque clé d'accès supplémentaire de ces éléments devient donc une entrée distincte :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una voce contiene una sola passkey, quindi ogni ulteriore passkey di questi elementi diventa una voce a sé:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つのエントリに保存できるパスキーは1つなので、次の項目の2つ目以降のパスキーはそれぞれ別のエントリになります："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В записи может быть только один ключ входа, поэтому каждый следующий ключ этих элементов станет отдельной записью:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个条目只能保存一个通行密钥，因此以下项目的其他通行密钥会各自成为单独的条目："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個項目只能保存一個通行金鑰，因此以下項目的其他通行金鑰會各自成為獨立的項目："
+          }
+        }
+      }
+    },
     "Another app is already using this shortcut. Choose a different one." : {
       "localizations" : {
         "de" : {
@@ -10918,6 +10970,58 @@
         }
       }
     },
+    "Apple Passwords" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Passwörter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseñas de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Mots de passe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password di Apple"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleの「パスワード」"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Пароли» Apple"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple“密码”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple「密碼」"
+          }
+        }
+      }
+    },
     "Apple Passwords Export" : {
       "localizations" : {
         "de" : {
@@ -10966,58 +11070,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple「密碼」匯出"
-          }
-        }
-      }
-    },
-    "Apple Passwords Export:" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export aus Apple Passwörter:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportación de Contraseñas de Apple:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exportation d’Apple Mots de passe :"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esportazione da Password di Apple:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appleの「パスワード」の書き出し："
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Экспорт из «Паролей» Apple:"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple“密码”导出："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple「密碼」匯出："
           }
         }
       }
@@ -11648,6 +11700,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已附加的錯誤詳細資訊"
+          }
+        }
+      }
+    },
+    "Attached Files:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angehängte Dateien:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos adjuntos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers joints :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File allegati:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添付ファイル："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вложенные файлы:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附加文件："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附加檔案："
           }
         }
       }
@@ -14958,6 +15062,58 @@
         }
       }
     },
+    "Can't Be Imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht importierbar:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden importar:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibles à importer :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non importabili:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込めない項目："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нельзя импортировать:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯入："
+          }
+        }
+      }
+    },
     "Can’t Remove Database" : {
       "localizations" : {
         "de" : {
@@ -16155,6 +16311,58 @@
         }
       }
     },
+    "Check that each column goes where it belongs before you import." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe vor dem Import, ob jede Spalte richtig zugeordnet ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de importar, comprueba que cada columna esté bien asignada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant d'importer, vérifiez que chaque colonne est correctement attribuée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima di importare, controlla che ogni colonna sia assegnata correttamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込む前に、各列の割り当てが正しいことを確認してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перед импортом проверьте, что каждый столбец назначен правильно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入前，请检查每一列是否对应正确。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入前，請檢查每一欄是否對應正確。"
+          }
+        }
+      }
+    },
     "Check the imported entries, then delete the export file. It contains your passwords unencrypted." : {
       "localizations" : {
         "de" : {
@@ -16723,6 +16931,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可從 KeePass 圖示集或資料庫的自訂圖示中選擇項目的圖示，也可以下載網站本身的圖示。你的選擇會儲存在資料庫中，因此會在各處顯示。感謝 @miquno。"
+          }
+        }
+      }
+    },
+    "Choose an export from Proton Pass (ZIP or JSON), Bitwarden (JSON or ZIP), 1Password (1PUX) or Apple Passwords, or a CSV file from any other app. Export without encryption. The export file is readable by anyone: delete it once you have checked the imported entries." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Export aus Proton Pass (ZIP oder JSON), Bitwarden (JSON oder ZIP), 1Password (1PUX) oder Apple Passwörter oder eine CSV-Datei aus einer anderen App. Exportiere ohne Verschlüsselung. Die Exportdatei kann jeder lesen: Lösche sie, sobald du die importierten Einträge geprüft hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una exportación de Proton Pass (ZIP o JSON), Bitwarden (JSON o ZIP), 1Password (1PUX) o Contraseñas de Apple, o un archivo CSV de cualquier otra app. Exporta sin cifrado. Cualquiera puede leer el archivo de exportación: elimínalo cuando hayas comprobado las entradas importadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une exportation de Proton Pass (ZIP ou JSON), Bitwarden (JSON ou ZIP), 1Password (1PUX) ou Apple Mots de passe, ou un fichier CSV de toute autre app. Exportez sans chiffrement. Le fichier d'exportation est lisible par tous : supprimez-le une fois les entrées importées vérifiées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un'esportazione di Proton Pass (ZIP o JSON), Bitwarden (JSON o ZIP), 1Password (1PUX) o Password di Apple, oppure un file CSV di qualsiasi altra app. Esporta senza crittografia. Chiunque può leggere il file di esportazione: eliminalo dopo aver controllato le voci importate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass（ZIPまたはJSON）、Bitwarden（JSONまたはZIP）、1Password（1PUX）、Appleの「パスワード」の書き出しファイル、またはほかのアプリのCSVファイルを選択してください。暗号化せずに書き出してください。書き出しファイルは誰でも読めるため、読み込んだエントリを確認したら削除してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите экспорт Proton Pass (ZIP или JSON), Bitwarden (JSON или ZIP), 1Password (1PUX) или «Паролей» Apple либо CSV-файл любого другого приложения. Экспортируйте без шифрования. Файл экспорта может прочитать кто угодно: удалите его после проверки импортированных записей."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 Proton Pass（ZIP 或 JSON）、Bitwarden（JSON 或 ZIP）、1Password（1PUX）或 Apple“密码”的导出文件，或任何其他 App 的 CSV 文件。请不加密导出。任何人都能读取导出文件：确认导入的条目后请将其删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 Proton Pass（ZIP 或 JSON）、Bitwarden（JSON 或 ZIP）、1Password（1PUX）或 Apple「密碼」的匯出檔案，或任何其他 App 的 CSV 檔案。請不加密匯出。任何人都能讀取匯出檔案：確認匯入的項目後請將其刪除。"
           }
         }
       }
@@ -19989,6 +20249,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收合所有群組"
+          }
+        }
+      }
+    },
+    "Column %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spalte %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Columna %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colonne %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colonna %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld列目"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Столбец %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 欄"
+          }
+        }
+      }
+    },
+    "Columns:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spalten:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Columnas:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colonnes :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colonne:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Столбцы:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欄："
           }
         }
       }
@@ -25189,6 +25553,58 @@
         }
       }
     },
+    "CSV File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-Datei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo CSV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier CSV"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File CSV"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSVファイル"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-файл"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 檔案"
+          }
+        }
+      }
+    },
     "Current" : {
       "localizations" : {
         "de" : {
@@ -25399,6 +25815,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前版本"
+          }
+        }
+      }
+    },
+    "Custom Field" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzerdefiniertes Feld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campo personalizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champ personnalisé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campo personalizzato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタムフィールド"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пользовательское поле"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义字段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂欄位"
           }
         }
       }
@@ -30490,6 +30958,58 @@
         }
       }
     },
+    "Do Not Import" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No importar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas importer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non importare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込まない"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не импортировать"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不匯入"
+          }
+        }
+      }
+    },
     "Don’t Allow" : {
       "localizations" : {
         "de" : {
@@ -32278,6 +32798,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電子郵件"
+          }
+        }
+      }
+    },
+    "Email aliases become entries with the alias address. The aliases themselves stay in your Proton account and stop working if you close it:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail-Aliasse werden zu Einträgen mit der Alias-Adresse. Die Aliasse selbst bleiben in deinem Proton-Konto und funktionieren nicht mehr, wenn du es schließt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los alias de correo se convierten en entradas con la dirección del alias. Los alias en sí siguen en tu cuenta de Proton y dejan de funcionar si la cierras:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alias d'e-mail deviennent des entrées avec l'adresse de l'alias. Les alias eux-mêmes restent dans votre compte Proton et cessent de fonctionner si vous le fermez :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli alias email diventano voci con l'indirizzo dell'alias. Gli alias restano nel tuo account Proton e smettono di funzionare se lo chiudi:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールエイリアスは、エイリアスのアドレスを持つエントリになります。エイリアス自体はProtonアカウントに残り、アカウントを閉じると使えなくなります："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почтовые псевдонимы станут записями с адресом псевдонима. Сами псевдонимы остаются в вашем аккаунте Proton и перестанут работать, если вы его закроете:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电子邮件别名会成为包含别名地址的条目。别名本身仍保留在你的 Proton 账户中，关闭账户后将失效："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電子郵件別名會成為包含別名位址的項目。別名本身仍保留在你的 Proton 帳號中，關閉帳號後將失效："
           }
         }
       }
@@ -36430,6 +37002,58 @@
         }
       }
     },
+    "Export File:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportdatei:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo de exportación:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier d'exportation :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File di esportazione:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出しファイル："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл экспорта:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出文件："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出檔案："
+          }
+        }
+      }
+    },
     "Export Passkeys?" : {
       "localizations" : {
         "de" : {
@@ -36906,6 +37530,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出來源"
+          }
+        }
+      }
+    },
+    "Exported From:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportiert aus:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportado desde:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporté depuis :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportato da:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出し元："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспортировано из:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出自："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出自："
           }
         }
       }
@@ -39910,6 +40586,58 @@
         }
       }
     },
+    "Good to Know:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gut zu wissen:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conviene saber:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bon à savoir :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buono a sapersi:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知っておくこと："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полезно знать:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "须知："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "須知："
+          }
+        }
+      }
+    },
     "Google Drive may have received your changes. Open Cloud Recovery to export your encrypted copy." : {
       "localizations" : {
         "de" : {
@@ -42650,6 +43378,58 @@
         }
       }
     },
+    "Import Attached Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angehängte Dateien importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar archivos adjuntos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer les fichiers joints"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa file allegati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添付ファイルを読み込む"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать вложенные файлы"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入附加文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入附加檔案"
+          }
+        }
+      }
+    },
     "Import Existing Database" : {
       "localizations" : {
         "de" : {
@@ -42854,6 +43634,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入到："
+          }
+        }
+      }
+    },
+    "Import Items From the Trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objekte aus dem Papierkorb importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar elementos de la papelera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer les éléments de la corbeille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa elementi dal cestino"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゴミ箱の項目を読み込む"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать элементы из корзины"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入废纸篓中的项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入垃圾桶中的項目"
           }
         }
       }
@@ -43218,6 +44050,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入的密碼會新增為新項目。現有項目不會被更改。"
+          }
+        }
+      }
+    },
+    "Imported passwords are added as new entries. Existing entries are not changed. Vaults and folders become groups inside this one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importierte Passwörter werden als neue Einträge hinzugefügt. Bestehende Einträge werden nicht geändert. Tresore und Ordner werden zu Gruppen in dieser Gruppe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las contraseñas importadas se añaden como entradas nuevas. Las entradas existentes no se modifican. Las cajas fuertes y carpetas se convierten en grupos dentro de este."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots de passe importés sont ajoutés comme nouvelles entrées. Les entrées existantes ne sont pas modifiées. Les coffres et dossiers deviennent des groupes dans celui-ci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le password importate vengono aggiunte come nuove voci. Le voci esistenti non vengono modificate. Casseforti e cartelle diventano gruppi all'interno di questo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだパスワードは新しいエントリとして追加されます。既存のエントリは変更されません。保管庫とフォルダは、このグループ内のグループになります。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортированные пароли добавляются как новые записи. Существующие записи не изменяются. Хранилища и папки станут группами внутри этой группы."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入的密码会添加为新条目。现有条目不会更改。保管库和文件夹会成为此群组中的群组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入的密碼會加入為新項目。現有項目不會更改。保管庫和檔案夾會成為此群組中的群組。"
           }
         }
       }
@@ -43638,6 +44522,58 @@
         }
       }
     },
+    "In the Trash:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Papierkorb:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la papelera:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la corbeille :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel cestino:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゴミ箱の項目："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В корзине:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在废纸篓中："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在垃圾桶中："
+          }
+        }
+      }
+    },
     "Include in AutoFill" : {
       "localizations" : {
         "de" : {
@@ -43998,6 +44934,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無效的 PEM 編碼私鑰"
+          }
+        }
+      }
+    },
+    "Invisible control characters that a KeePass file can't hold were removed from these items:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsichtbare Steuerzeichen, die eine KeePass-Datei nicht enthalten kann, wurden aus diesen Objekten entfernt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han eliminado de estos elementos caracteres de control invisibles que un archivo KeePass no puede contener:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des caractères de contrôle invisibles qu'un fichier KeePass ne peut pas contenir ont été supprimés de ces éléments :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da questi elementi sono stati rimossi caratteri di controllo invisibili che un file KeePass non può contenere:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeePassファイルに保存できない非表示の制御文字が、次の項目から取り除かれました："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из этих элементов удалены невидимые управляющие символы, которые файл KeePass не может хранить:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已从以下项目中移除 KeePass 文件无法保存的不可见控制字符："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從以下項目中移除 KeePass 檔案無法保存的不可見控制字元："
           }
         }
       }
@@ -44732,6 +45720,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KeeForge 無法儲存此登入資訊，因為其中包含 {REF:…} 之類的預留位置。"
+          }
+        }
+      }
+    },
+    "KeeForge can't sign in with the passkeys of these items. Their data is kept in protected fields. Keep them in the other app, or create new ones:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit den Passkeys dieser Objekte kann KeeForge nicht anmelden. Ihre Daten werden in geschützten Feldern aufbewahrt. Behalte sie in der anderen App oder erstelle neue:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge no puede iniciar sesión con las llaves de acceso de estos elementos. Sus datos se guardan en campos protegidos. Consérvalas en la otra app o crea otras nuevas:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne peut pas se connecter avec les clés d'accès de ces éléments. Leurs données sont conservées dans des champs protégés. Gardez-les dans l'autre app ou créez-en de nouvelles :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non può accedere con le passkey di questi elementi. I loro dati vengono conservati in campi protetti. Tienile nell'altra app o creane di nuove:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の項目のパスキーは、KeeForgeでのサインインに使えません。データは保護されたフィールドに保持されます。元のアプリに残しておくか、新しいパスキーを作成してください："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge не может выполнять вход с ключами входа этих элементов. Их данные сохраняются в защищённых полях. Оставьте эти ключи в другом приложении или создайте новые:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 无法使用以下项目的通行密钥登录。其数据会保存在受保护字段中。请将它们保留在另一个 App 中，或创建新的通行密钥："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 無法使用以下項目的通行金鑰登入。其資料會保存在受保護欄位中。請將它們保留在另一個 App 中，或建立新的通行金鑰："
           }
         }
       }
@@ -46060,6 +47100,110 @@
         }
       }
     },
+    "KeeForge does not recognize this file. It can import exports from Proton Pass, Bitwarden, 1Password (.1pux) and Apple Passwords, and CSV files from other apps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge erkennt diese Datei nicht. Importiert werden können Exporte aus Proton Pass, Bitwarden, 1Password (.1pux) und Apple Passwörter sowie CSV-Dateien aus anderen Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge no reconoce este archivo. Puede importar exportaciones de Proton Pass, Bitwarden, 1Password (.1pux) y Contraseñas de Apple, y archivos CSV de otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne reconnaît pas ce fichier. Il peut importer les exportations de Proton Pass, Bitwarden, 1Password (.1pux) et Apple Mots de passe, ainsi que les fichiers CSV d'autres apps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non riconosce questo file. Può importare le esportazioni di Proton Pass, Bitwarden, 1Password (.1pux) e Password di Apple, e i file CSV di altre app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForgeはこのファイルを認識できません。読み込めるのは、Proton Pass、Bitwarden、1Password（.1pux）、Appleの「パスワード」の書き出しファイルと、ほかのアプリのCSVファイルです。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge не распознаёт этот файл. Можно импортировать экспорт Proton Pass, Bitwarden, 1Password (.1pux) и «Паролей» Apple, а также CSV-файлы других приложений."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 无法识别此文件。可以导入 Proton Pass、Bitwarden、1Password（.1pux）和 Apple“密码”的导出文件，以及其他 App 的 CSV 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 無法辨識此檔案。可以匯入 Proton Pass、Bitwarden、1Password（.1pux）和 Apple「密碼」的匯出檔案，以及其他 App 的 CSV 檔案。"
+          }
+        }
+      }
+    },
+    "KeeForge doesn't know the type of these items. Their values are kept in protected fields:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge kennt den Typ dieser Objekte nicht. Ihre Werte werden in geschützten Feldern aufbewahrt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge no conoce el tipo de estos elementos. Sus valores se guardan en campos protegidos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne connaît pas le type de ces éléments. Leurs valeurs sont conservées dans des champs protégés :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non conosce il tipo di questi elementi. I loro valori vengono conservati in campi protetti:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForgeは次の項目の種類を認識できません。値は保護されたフィールドに保持されます："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge не знает тип этих элементов. Их значения сохраняются в защищённых полях:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 不认识以下项目的类型。它们的值会保存在受保护字段中："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 不認識以下項目的類型。它們的值會保存在受保護欄位中："
+          }
+        }
+      }
+    },
     "KeeForge for Mac is rebuilt from the ground up as a native Mac app. Find it on the Mac App Store or download it from GitHub." : {
       "localizations" : {
         "de" : {
@@ -46212,6 +47356,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KeeForge 只能產生以時間為基礎的驗證碼。其他驗證碼設定會保存在名為 OTPAuth 的受保護欄位中。"
+          }
+        }
+      }
+    },
+    "KeeForge generates only time-based verification codes. Other code setups are kept in protected fields." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge erzeugt nur zeitbasierte Bestätigungscodes. Andere Code-Einrichtungen werden in geschützten Feldern aufbewahrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge solo genera códigos de verificación basados en el tiempo. Las demás configuraciones de códigos se guardan en campos protegidos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne génère que des codes de vérification temporels. Les autres configurations de code sont conservées dans des champs protégés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge genera solo codici di verifica basati sul tempo. Le altre configurazioni di codici vengono conservate in campi protetti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForgeが生成できるのは時間ベースの確認コードだけです。それ以外のコード設定は、保護されたフィールドに保持されます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge создаёт только коды проверки на основе времени. Другие настройки кодов сохраняются в защищённых полях."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 只能生成基于时间的验证码。其他验证码设置会保存在受保护字段中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 只能產生以時間為基礎的驗證碼。其他驗證碼設定會保存在受保護欄位中。"
           }
         }
       }
@@ -63071,6 +64267,162 @@
         }
       }
     },
+    "Protected Custom Field" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschütztes benutzerdefiniertes Feld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campo personalizado protegido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champ personnalisé protégé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Campo personalizzato protetto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保護されたカスタムフィールド"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Защищённое пользовательское поле"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受保护的自定义字段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受保護的自訂欄位"
+          }
+        }
+      }
+    },
+    "Proton Pass exports only the vaults you own. Items in vaults others share with you are not in this file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass exportiert nur Tresore, die dir gehören. Objekte aus Tresoren, die andere mit dir teilen, sind nicht in dieser Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass solo exporta las cajas fuertes que te pertenecen. Los elementos de las que otras personas comparten contigo no están en este archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass n'exporte que les coffres qui vous appartiennent. Les éléments des coffres partagés avec vous ne figurent pas dans ce fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass esporta solo le casseforti di tua proprietà. Gli elementi delle casseforti che altri condividono con te non sono in questo file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Passが書き出すのは、自分が所有する保管庫だけです。ほかの人から共有された保管庫の項目は、このファイルに含まれません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass экспортирует только ваши собственные хранилища. Элементов из хранилищ, которыми с вами поделились, в этом файле нет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass 仅导出你拥有的保管库。他人与你共享的保管库中的项目不在此文件中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass 僅匯出你擁有的保管庫。他人與你共享的保管庫中的項目不在此檔案中。"
+          }
+        }
+      }
+    },
+    "Proton Pass leaves passkeys, attached files and extra fields out of its CSV file. To move those too, export in the ZIP format and choose that file instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der CSV-Datei von Proton Pass fehlen Passkeys, angehängte Dateien und zusätzliche Felder. Um auch diese zu übernehmen, exportiere im Format ZIP und wähle stattdessen diese Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass no incluye en su archivo CSV las llaves de acceso, los archivos adjuntos ni los campos adicionales. Para pasarlos también, exporta en formato ZIP y elige ese archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier CSV de Proton Pass ne contient ni les clés d'accès, ni les fichiers joints, ni les champs supplémentaires. Pour les transférer aussi, exportez au format ZIP et choisissez ce fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel file CSV di Proton Pass mancano passkey, file allegati e campi aggiuntivi. Per trasferire anche questi, esporta in formato ZIP e scegli quel file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton PassのCSVファイルには、パスキー、添付ファイル、追加フィールドが含まれません。これらも移すには、ZIP形式で書き出して、そのファイルを選択してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass не включает в CSV-файл ключи входа, вложенные файлы и дополнительные поля. Чтобы перенести и их, экспортируйте в формате ZIP и выберите этот файл."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass 的 CSV 文件不包含通行密钥、附加文件和额外字段。如需一并转移，请以 ZIP 格式导出并改选该文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton Pass 的 CSV 檔案不包含通行金鑰、附加檔案和額外欄位。如需一併轉移，請以 ZIP 格式匯出並改選該檔案。"
+          }
+        }
+      }
+    },
     "Provider" : {
       "localizations" : {
         "de" : {
@@ -68574,58 +69926,6 @@
         }
       }
     },
-    "Rows That Can't Be Imported:" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicht importierbare Zeilen:"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filas que no se pueden importar:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lignes impossibles à importer :"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Righe che non possono essere importate:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "読み込めない行："
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Строки, которые нельзя импортировать:"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法导入的行："
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法匯入的列："
-          }
-        }
-      }
-    },
     "Same as the current version" : {
       "localizations" : {
         "de" : {
@@ -73974,6 +75274,58 @@
         }
       }
     },
+    "Several items have the same name, and the export doesn't say which one these files belong to. They go to the first:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Objekte haben denselben Namen, und der Export gibt nicht an, zu welchem diese Dateien gehören. Sie kommen zum ersten:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varios elementos tienen el mismo nombre y la exportación no indica a cuál pertenecen estos archivos. Se añaden al primero:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs éléments portent le même nom et l'exportation n'indique pas auquel appartiennent ces fichiers. Ils sont ajoutés au premier :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più elementi hanno lo stesso nome e l'esportazione non indica a quale appartengano questi file. Vengono aggiunti al primo:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前の項目が複数あり、次のファイルがどの項目のものか書き出しファイルからはわかりません。最初の項目に追加されます："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У нескольких элементов одинаковое название, и в экспорте не указано, какому из них принадлежат эти файлы. Они попадут в первый:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多个项目同名，而导出文件未说明以下文件属于哪一个。它们会归入第一个："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多個項目同名，而匯出檔案未說明以下檔案屬於哪一個。它們會歸入第一個："
+          }
+        }
+      }
+    },
     "Share %@" : {
       "localizations" : {
         "de" : {
@@ -74288,6 +75640,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部顯示"
+          }
+        }
+      }
+    },
+    "Show All (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle einblenden (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todo (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout afficher (%lld)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutti (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてを表示（%lld）"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать все (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部显示（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部顯示（%lld）"
           }
         }
       }
@@ -79980,6 +81384,58 @@
         }
       }
     },
+    "The CSV file holds only the name and note of these items:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die CSV-Datei enthält von diesen Objekten nur Name und Notiz:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo CSV solo contiene el nombre y la nota de estos elementos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier CSV ne contient que le nom et la note de ces éléments :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file CSV contiene solo il nome e la nota di questi elementi:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSVファイルには、次の項目の名前とメモだけが含まれています："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В CSV-файле есть только название и заметка этих элементов:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 文件仅包含以下项目的名称和备注："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV 檔案僅包含以下項目的名稱和備註："
+          }
+        }
+      }
+    },
     "The current database file does not match the saved key record. Keep the original and new master keys and encrypted backups. Export unsaved changes before closing this session." : {
       "localizations" : {
         "de" : {
@@ -82311,6 +83767,58 @@
         }
       }
     },
+    "The First Row Names the Columns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste Zeile enthält die Spaltennamen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La primera fila nombra las columnas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La première ligne nomme les colonnes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prima riga contiene i nomi delle colonne"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1行目は列の名前"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В первой строке названия столбцов"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一行为列名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一列為欄名"
+          }
+        }
+      }
+    },
     "The FTP server has no folder at this path." : {
       "localizations" : {
         "de" : {
@@ -83116,6 +84624,58 @@
         }
       }
     },
+    "The other app asks for the master password before showing these items. That setting is not imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die andere App fragt vor dem Anzeigen dieser Objekte nach dem Master-Passwort. Diese Einstellung wird nicht importiert:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La otra app pide la contraseña maestra antes de mostrar estos elementos. Ese ajuste no se importa:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'autre app demande le mot de passe principal avant d'afficher ces éléments. Ce réglage n'est pas importé :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'altra app chiede la password principale prima di mostrare questi elementi. Questa impostazione non viene importata:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のアプリでは、次の項目を表示する前にマスターパスワードが求められます。この設定は読み込まれません："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое приложение запрашивает мастер-пароль перед показом этих элементов. Эта настройка не импортируется:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个 App 在显示以下项目前会要求输入主密码。该设置不会导入："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一個 App 在顯示以下項目前會要求輸入主密碼。該設定不會匯入："
+          }
+        }
+      }
+    },
     "The other app did not come to the front. Nothing was typed." : {
       "localizations" : {
         "de" : {
@@ -83164,6 +84724,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他 App 未切換到最前面。未鍵入任何內容。"
+          }
+        }
+      }
+    },
+    "The other app had already deleted these items. If you import them, they go into a group named Trash." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die andere App hatte diese Objekte bereits gelöscht. Wenn du sie importierst, kommen sie in eine Gruppe namens „Papierkorb“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La otra app ya había eliminado estos elementos. Si los importas, van a un grupo llamado «Papelera»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'autre app avait déjà supprimé ces éléments. Si vous les importez, ils vont dans un groupe nommé « Corbeille »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'altra app aveva già eliminato questi elementi. Se li importi, vanno in un gruppo chiamato “Cestino”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの項目は元のアプリですでに削除されています。読み込むと、「ゴミ箱」という名前のグループに入ります。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое приложение уже удалило эти элементы. Если импортировать их, они попадут в группу «Корзина»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个 App 已删除这些项目。如果导入，它们会进入名为“废纸篓”的群组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一個 App 已刪除這些項目。如果匯入，它們會進入名為「垃圾桶」的群組。"
           }
         }
       }
@@ -83320,6 +84932,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法開啟此資料庫的另一個副本。它可能使用了不同的主金鑰，或是較舊的 KDBX 3.1 檔案。請改為重新載入資料庫，或將變更儲存為衝突副本。"
+          }
+        }
+      }
+    },
+    "The passkeys of these items come with a signature counter or an encryption secret that KeeForge does not use. Signing in should work, but a site that relies on them may refuse the passkey. The data is kept in a protected field:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passkeys dieser Objekte enthalten einen Signaturzähler oder ein Verschlüsselungsgeheimnis, das KeeForge nicht verwendet. Die Anmeldung sollte funktionieren, aber eine Website, die darauf angewiesen ist, kann den Passkey ablehnen. Die Daten werden in einem geschützten Feld aufbewahrt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las llaves de acceso de estos elementos incluyen un contador de firmas o un secreto de cifrado que KeeForge no usa. El inicio de sesión debería funcionar, pero un sitio que dependa de ellos puede rechazar la llave de acceso. Los datos se guardan en un campo protegido:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés d'accès de ces éléments comportent un compteur de signatures ou un secret de chiffrement que KeeForge n'utilise pas. La connexion devrait fonctionner, mais un site qui en dépend peut refuser la clé d'accès. Les données sont conservées dans un champ protégé :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le passkey di questi elementi includono un contatore di firme o un segreto di crittografia che KeeForge non usa. L'accesso dovrebbe funzionare, ma un sito che ne ha bisogno potrebbe rifiutare la passkey. I dati vengono conservati in un campo protetto:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の項目のパスキーには、KeeForgeが使用しない署名カウンタまたは暗号化用の秘密情報が含まれています。サインインはできるはずですが、これらに依存するサイトではパスキーが拒否されることがあります。データは保護されたフィールドに保持されます："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У ключей входа этих элементов есть счётчик подписей или секрет шифрования, которые KeeForge не использует. Вход должен работать, но сайт, который на них полагается, может отклонить ключ входа. Эти данные сохраняются в защищённом поле:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下项目的通行密钥带有 KeeForge 不使用的签名计数器或加密密钥。登录应可正常进行，但依赖它们的网站可能会拒绝该通行密钥。相关数据会保存在受保护字段中："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下項目的通行金鑰帶有 KeeForge 不使用的簽章計數器或加密密鑰。登入應可正常進行，但依賴它們的網站可能會拒絕該通行金鑰。相關資料會保存在受保護欄位中："
           }
         }
       }
@@ -85474,6 +87138,266 @@
         }
       }
     },
+    "These attached files are not in the export. A JSON or CSV file never contains them; choose the ZIP format, with files included:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese angehängten Dateien fehlen im Export. Eine JSON- oder CSV-Datei enthält sie nie. Wähle das Format ZIP einschließlich der Dateien:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estos archivos adjuntos no están en la exportación. Un archivo JSON o CSV nunca los contiene; elige el formato ZIP con los archivos incluidos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces fichiers joints ne sont pas dans l'exportation. Un fichier JSON ou CSV ne les contient jamais ; choisissez le format ZIP, fichiers inclus :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi file allegati non sono nell'esportazione. Un file JSON o CSV non li contiene mai; scegli il formato ZIP, con i file inclusi:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の添付ファイルは書き出しファイルに含まれていません。JSONファイルやCSVファイルには添付ファイルが含まれないため、ファイルを含めたZIP形式を選択してください："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этих вложенных файлов нет в экспорте. В файлах JSON и CSV их не бывает; выберите формат ZIP с включёнными файлами:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下附加文件不在导出文件中。JSON 或 CSV 文件从不包含它们；请选择包含文件的 ZIP 格式："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下附加檔案不在匯出檔案中。JSON 或 CSV 檔案從不包含它們；請選擇包含檔案的 ZIP 格式："
+          }
+        }
+      }
+    },
+    "These columns are not imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Spalten werden nicht importiert:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas columnas no se importan:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces colonnes ne sont pas importées :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queste colonne non vengono importate:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の列は読み込まれません："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти столбцы не импортируются:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下列不会导入："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下欄不會匯入："
+          }
+        }
+      }
+    },
+    "These files in the export belong to no item or can't be read, and are not imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Dateien im Export gehören zu keinem Objekt oder sind nicht lesbar und werden nicht importiert:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estos archivos de la exportación no pertenecen a ningún elemento o no se pueden leer, y no se importan:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces fichiers de l'exportation n'appartiennent à aucun élément ou sont illisibles, et ne sont pas importés :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi file nell'esportazione non appartengono a nessun elemento o non sono leggibili, e non vengono importati:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出しファイル内の次のファイルは、どの項目にも属していないか読み取れないため、読み込まれません："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти файлы из экспорта не относятся ни к одному элементу или не читаются и не импортируются:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出文件中的以下文件不属于任何项目或无法读取，因此不会导入："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出檔案中的以下檔案不屬於任何項目或無法讀取，因此不會匯入："
+          }
+        }
+      }
+    },
+    "These items have the same website and user name as an entry already in this database, or repeat an earlier item exactly." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte haben dieselbe Website und denselben Benutzernamen wie ein Eintrag, der bereits in dieser Datenbank ist, oder wiederholen genau ein früheres Objekt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estos elementos tienen el mismo sitio web y nombre de usuario que una entrada que ya está en esta base de datos, o repiten exactamente un elemento anterior."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces éléments ont le même site web et le même nom d'utilisateur qu'une entrée déjà présente dans cette base de données, ou répètent exactement un élément précédent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi elementi hanno lo stesso sito web e lo stesso nome utente di una voce già presente in questo database, o ripetono esattamente un elemento precedente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの項目は、このデータベースにすでにあるエントリと同じWebサイトとユーザ名を持っているか、前の項目とまったく同じ内容です。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этих элементов те же сайт и имя пользователя, что и у записи, уже имеющейся в этой базе данных, или они в точности повторяют один из предыдущих элементов."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些项目的网站和用户名与此数据库中已有的条目相同，或与较早的项目完全重复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些項目的網站和使用者名稱與此資料庫中已有的項目相同，或與較早的項目完全重複。"
+          }
+        }
+      }
+    },
+    "These items limit where a website address is filled. KeeForge has no such rules: addresses fill on their whole site, and patterns and excluded addresses are kept as fields:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte schränken ein, wo eine Website-Adresse ausgefüllt wird. KeeForge kennt solche Regeln nicht: Adressen gelten für die ganze Website, Muster und ausgeschlossene Adressen werden als Felder aufbewahrt:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estos elementos limitan dónde se rellena una dirección web. KeeForge no tiene esas reglas: las direcciones valen para todo su sitio, y los patrones y las direcciones excluidas se guardan como campos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces éléments limitent le remplissage à certaines adresses. KeeForge n'a pas de telles règles : une adresse vaut pour tout son site, et les motifs et adresses exclues sont conservés dans des champs :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questi elementi limitano dove viene compilato un indirizzo web. KeeForge non ha regole simili: gli indirizzi valgono per tutto il sito, mentre i modelli e gli indirizzi esclusi vengono conservati come campi:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の項目では、Webサイトのアドレスを入力する場所が制限されています。KeeForgeにはこのようなルールがないため、アドレスはサイト全体で有効になり、パターンと除外アドレスはフィールドとして保持されます："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти элементы ограничивают, где заполняется адрес сайта. В KeeForge таких правил нет: адреса действуют для всего сайта, а шаблоны и исключённые адреса сохраняются как поля:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下项目限制了网址的填充位置。KeeForge 没有此类规则：地址适用于整个网站，匹配模式和排除的地址会保存为字段："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下項目限制了網址的填寫位置。KeeForge 沒有此類規則：位址適用於整個網站，比對模式和排除的位址會保存為欄位："
+          }
+        }
+      }
+    },
     "These rows have the same website and user name as an entry already in this database, or as an earlier row of the file." : {
       "localizations" : {
         "de" : {
@@ -85788,6 +87712,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此備份已無法使用。"
+          }
+        }
+      }
+    },
+    "This Bitwarden export is encrypted. In Bitwarden, export the vault again and choose the .json file format, or .zip to include attachments." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Export aus Bitwarden ist verschlüsselt. Exportiere den Tresor in Bitwarden erneut und wähle das Dateiformat .json oder, um Anhänge einzuschließen, .zip."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta exportación de Bitwarden está cifrada. En Bitwarden, vuelve a exportar la caja fuerte y elige el formato .json, o .zip para incluir los archivos adjuntos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette exportation de Bitwarden est chiffrée. Dans Bitwarden, exportez à nouveau le coffre et choisissez le format .json, ou .zip pour inclure les pièces jointes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa esportazione di Bitwarden è crittografata. In Bitwarden, esporta di nuovo la cassaforte e scegli il formato .json, oppure .zip per includere gli allegati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBitwardenの書き出しファイルは暗号化されています。Bitwardenで保管庫をもう一度書き出し、ファイル形式に .json を選択してください。添付ファイルも含めるには .zip を選択します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот экспорт Bitwarden зашифрован. Экспортируйте хранилище в Bitwarden ещё раз и выберите формат .json или, чтобы включить вложения, .zip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Bitwarden 导出文件已加密。请在 Bitwarden 中重新导出密码库，并选择 .json 文件格式；如需包含附件，请选择 .zip。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Bitwarden 匯出檔案已加密。請在 Bitwarden 中重新匯出密碼庫，並選擇 .json 檔案格式；如需包含附件，請選擇 .zip。"
           }
         }
       }
@@ -88954,6 +90930,58 @@
         }
       }
     },
+    "This export file is damaged or incomplete. Export your passwords again and retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Exportdatei ist beschädigt oder unvollständig. Exportiere deine Passwörter noch einmal und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo de exportación está dañado o incompleto. Vuelve a exportar tus contraseñas e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier d'exportation est endommagé ou incomplet. Exportez à nouveau vos mots de passe et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file di esportazione è danneggiato o incompleto. Esporta di nuovo le password e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この書き出しファイルは壊れているか、不完全です。パスワードをもう一度書き出してから、やり直してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл экспорта повреждён или неполный. Экспортируйте пароли ещё раз и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此导出文件已损坏或不完整。请重新导出密码，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此匯出檔案已損毀或不完整。請重新匯出密碼，然後再試一次。"
+          }
+        }
+      }
+    },
     "This file does not open with the master key of the open database. Enter its own." : {
       "localizations" : {
         "de" : {
@@ -90540,6 +92568,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這將永久重新加密此資料庫檔案。它只能以新的主金鑰開啟——如果遺失新的主密碼或金鑰檔案，其中的資料將無法復原。"
+          }
+        }
+      }
+    },
+    "This Proton Pass export is encrypted with PGP, which KeeForge can't read. In Proton Pass, open Settings ▸ Export and choose the ZIP format." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Export aus Proton Pass ist mit PGP verschlüsselt, was KeeForge nicht lesen kann. Öffne in Proton Pass „Einstellungen“ ▸ „Exportieren“ und wähle das Format ZIP."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta exportación de Proton Pass está cifrada con PGP, que KeeForge no puede leer. En Proton Pass, abre Ajustes ▸ Exportar y elige el formato ZIP."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette exportation de Proton Pass est chiffrée avec PGP, que KeeForge ne peut pas lire. Dans Proton Pass, ouvrez Paramètres ▸ Exporter et choisissez le format ZIP."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa esportazione di Proton Pass è crittografata con PGP, che KeeForge non può leggere. In Proton Pass, apri Impostazioni ▸ Esporta e scegli il formato ZIP."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このProton Passの書き出しファイルはPGPで暗号化されており、KeeForgeでは読み込めません。Proton Passで「設定」▸「エクスポート」を開き、ZIP形式を選択してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот экспорт Proton Pass зашифрован с помощью PGP, и KeeForge не может его прочитать. В Proton Pass откройте «Настройки» ▸ «Экспорт» и выберите формат ZIP."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Proton Pass 导出文件已用 PGP 加密，KeeForge 无法读取。请在 Proton Pass 中打开“设置”▸“导出”，然后选择 ZIP 格式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Proton Pass 匯出檔案已用 PGP 加密，KeeForge 無法讀取。請在 Proton Pass 中打開「設定」▸「匯出」，然後選擇 ZIP 格式。"
           }
         }
       }
@@ -92366,6 +94446,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法驗證交易。"
+          }
+        }
+      }
+    },
+    "Trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierkorb"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papelera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corbeille"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cestino"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゴミ箱"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Корзина"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "废纸篓"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "垃圾桶"
           }
         }
       }

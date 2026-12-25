@@ -201,12 +201,15 @@ settings. Once an icon is staged, its save continues even if the sheet closes.
 
 ## Import and export
 
-`MacPasswordImportSheet` reads the Apple Passwords CSV once, in place, from the
-`NSOpenPanel` URL through `PasswordImportViewModel`'s size-limited off-main loader.
-It never copies the CSV. The plaintext preview is discarded after import, when
+`MacPasswordImportSheet` reads the chosen export (Proton Pass, Bitwarden, 1Password,
+Apple Passwords or any CSV file) once, in place, from the `NSOpenPanel` URL through
+[PasswordImportFile](../KeeForge/Services/Transfer/PasswordImportFile.swift)'s
+size-limited off-main loader. It never copies the file. An archive is read in memory
+and never extracted; declared sizes, sizes while inflating, entry counts and checksums
+are checked, and entry names are never used as paths. The plaintext preview is discarded after import, when
 the sheet closes, and on lock or invalidation; a late read cannot restore it.
 Import is refused while locked, read-only, saving, or the workspace is frozen by
-an inline editor. The source CSV stays where the user picked it; the form and
+an inline editor. The source file stays where the user picked it; the form and
 result remind the user to delete it after checking the imported entries.
 
 `MacDatabaseExporter` reads only encrypted KDBX bytes from the current local file,

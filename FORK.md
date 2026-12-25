@@ -35,6 +35,7 @@ For the official app, use the App Store or the upstream releases.
 - Favorites, deleting old versions, own images as icons, and a manual order.
 - SSH keys with a passphrase, a question before the SSH agent signs, Auto-Type,
   and Large Type that fills the screen, also from the password generator.
+- Import Passwords… reads Proton Pass, Bitwarden, 1Password and any CSV file (Mac).
 - Four fixes from upstream's main branch after 1.24.0.
 
 ## Building the Mac app

@@ -233,6 +233,10 @@ struct DatabaseDraft: Sendable {
             let path = findGroupLocation(groupID: groupID, in: currentRootGroupStorage)?.parentPath
             try validateRestore(sourcePath: path, destinationGroupID: destinationGroupID)
             updatedState = try applyMoveGroup(groupID: groupID, destinationGroupID: destinationGroupID, isRestoring: true)
+        case .reorderEntries(let entryIDs, let placement):
+            updatedState = (try reorderingEntries(entryIDs, to: placement), currentMetaStorage)
+        case .reorderGroup(let groupID, let placement):
+            updatedState = (try reorderingGroup(groupID, to: placement), currentMetaStorage)
         case .moveEntry(let entryID, let destinationGroupID):
             updatedState = try applyMoveEntry(entryID: entryID, destinationGroupID: destinationGroupID)
         case .moveGroup(let groupID, let destinationGroupID):
@@ -1148,6 +1152,25 @@ struct DatabaseDraft: Sendable {
         }
 
         return (updatedRootGroup, currentMetaStorage)
+    }
+
+    private func reorderingEntries(_ entryIDs: Set<UUID>, to placement: SiblingPlacement) throws -> KPGroup {
+        let siblingID = switch placement { case .before(let id), .after(let id): id }
+        guard let path = findEntryLocation(entryID: siblingID, in: currentRootGroupStorage)?.groupPath else {
+            return currentRootGroupStorage
+        }
+        return try rebuildGroup(in: currentRootGroupStorage, targetPath: path[...]) { group in
+            copyGroup(group, entries: group.entries.moving(entryIDs, to: placement))
+        }
+    }
+
+    private func reorderingGroup(_ groupID: UUID, to placement: SiblingPlacement) throws -> KPGroup {
+        guard let path = findGroupLocation(groupID: groupID, in: currentRootGroupStorage)?.parentPath else {
+            return currentRootGroupStorage
+        }
+        return try rebuildGroup(in: currentRootGroupStorage, targetPath: path[...]) { group in
+            copyGroup(group, groups: group.groups.moving([groupID], to: placement))
+        }
     }
 
     private func makeCreatedEntry(

@@ -90,7 +90,9 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
         outlineView.setAccessibilityIdentifier(Self.outlineIdentifier)
         outlineView.dataSource = self
         outlineView.delegate = self
-        outlineView.registerForDraggedTypes([Self.entryDragType])
+        outlineView.registerForDraggedTypes([Self.entryDragType, Self.groupDragType])
+        outlineView.setDraggingSourceOperationMask(.move, forLocal: true)
+        outlineView.setDraggingSourceOperationMask([], forLocal: false)
         outlineView.draggingDestinationFeedbackStyle = .sourceList
         let menu = NSMenu()
         menu.delegate = self
@@ -447,14 +449,38 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
         (item as? MacSidebarOutlineItem)?.children.isEmpty == false
     }
 
-    // MARK: - Entry drops
+    // MARK: - Drags and drops
 
     static let entryDragType = NSPasteboard.PasteboardType(MacEntryDrop.pasteboardType)
+    static let groupDragType = NSPasteboard.PasteboardType(MacEntryDrop.groupPasteboardType)
 
-    /// Only onto a row: a drop between rows has no group to land in.
+    private var manualOrder: MacManualOrder {
+        MacManualOrder(session: session, presentation: presentation)
+    }
+
+    /// A group drags only to a new place among its siblings, so only in Database Order.
+    func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> (any NSPasteboardWriting)? {
+        guard case .group(let groupID)? = (item as? MacSidebarOutlineItem)?.id, manualOrder.canDrag(group: groupID) else { return nil }
+        let writer = NSPasteboardItem()
+        writer.setData(MacEntryDrop(session: session, presentation: presentation).pasteboardData(forGroupID: groupID),
+                       forType: Self.groupDragType)
+        return writer
+    }
+
+    private func groupDrop(_ info: NSDraggingInfo, item: Any?, childIndex: Int) -> (groupID: UUID, placement: SiblingPlacement)? {
+        guard childIndex != NSOutlineViewDropOnItemIndex, case .group(let parentID)? = (item as? MacSidebarOutlineItem)?.id,
+              let items = info.draggingPasteboard.pasteboardItems, items.count == 1,
+              let data = items.first?.data(forType: Self.groupDragType),
+              let groupID = MacEntryDrop(session: session, presentation: presentation).itemIDs(from: [data])?.first,
+              let placement = manualOrder.placement(ofGroup: groupID, inParent: parentID, aboveChild: childIndex) else { return nil }
+        return (groupID, placement)
+    }
+
+    /// Entries only onto a row, as a place between rows has no group to land in; a group only between its siblings.
     func outlineView(
         _ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int
     ) -> NSDragOperation {
+        if groupDrop(info, item: item, childIndex: index) != nil { return .move }
         guard case let (entryIDs, target)? = entryDrop(info, item: item, childIndex: index),
               MacEntryDrop(session: session, presentation: presentation).canDrop(entryIDs, onto: target) else { return [] }
         return .move
@@ -463,6 +489,9 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     func outlineView(
         _ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo, item: Any?, childIndex index: Int
     ) -> Bool {
+        if let drop = groupDrop(info, item: item, childIndex: index) {
+            return manualOrder.moveGroup(drop.groupID, to: drop.placement)
+        }
         guard case let (entryIDs, target)? = entryDrop(info, item: item, childIndex: index) else { return false }
         return MacEntryDrop(session: session, presentation: presentation).drop(entryIDs, onto: target)
     }
@@ -472,7 +501,7 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
             return nil
         }
         let items = (info.draggingPasteboard.pasteboardItems ?? []).map { $0.data(forType: Self.entryDragType) ?? Data() }
-        guard let entryIDs = MacEntryDrop(session: session, presentation: presentation).entryIDs(from: items) else {
+        guard let entryIDs = MacEntryDrop(session: session, presentation: presentation).itemIDs(from: items) else {
             return nil
         }
         return (entryIDs, target)
@@ -611,8 +640,9 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     func contextMenuItems(forGroupID groupID: UUID) -> [NSMenuItem] {
         let actions = MacSidebarGroupActions(groupID: groupID, session: session)
         var menuItems: [NSMenuItem] = []
-        func add(_ title: String, _ identifier: String, _ action: Selector) {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        func add(_ title: String, _ identifier: String, _ action: Selector, key: String = "") {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = key.isEmpty ? [] : [.command, .option]
             item.target = self
             item.identifier = NSUserInterfaceItemIdentifier(identifier)
             item.representedObject = groupID
@@ -633,6 +663,8 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
         }
         if actions.canMove {
             add(String(localized: "Move to Group…"), MacSidebarGroupActions.moveIdentifier, #selector(moveGroup(_:)))
+            add(String(localized: "Move Up"), MacSidebarGroupActions.moveUpIdentifier, #selector(moveGroupUp(_:)), key: MainMenu.moveUpKey)
+            add(String(localized: "Move Down"), MacSidebarGroupActions.moveDownIdentifier, #selector(moveGroupDown(_:)), key: MainMenu.moveDownKey)
         }
         if actions.canDelete {
             if menuItems.isEmpty == false { menuItems.append(.separator()) }
@@ -651,6 +683,9 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
         case #selector(restoreGroup(_:)): return actions.canRestore
         case #selector(restoreGroupToChosenGroup(_:)): return actions.canRestoreToGroup
         case #selector(moveGroup(_:)): return actions.canMove
+        case #selector(moveGroupUp(_:)), #selector(moveGroupDown(_:)):
+            menuItem.toolTip = MacManualOrder.hint(for: session.sortOrder)
+            return manualOrder.placement(ofGroup: groupID, moving: Self.direction(of: menuItem)) != nil
         case #selector(deleteGroup(_:)): return actions.canDelete
         default: return false
         }
@@ -686,6 +721,19 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     @objc private func moveGroup(_ sender: NSMenuItem) {
         guard let groupID = validatedGroupID(sender) else { return }
         presentation.pendingMove = .group(groupID)
+    }
+
+    private static func direction(of menuItem: NSMenuItem) -> MacManualOrder.Direction {
+        menuItem.action == #selector(moveGroupUp(_:)) ? .up : .down
+    }
+
+    @objc private func moveGroupUp(_ sender: NSMenuItem) { moveGroupByOne(sender) }
+    @objc private func moveGroupDown(_ sender: NSMenuItem) { moveGroupByOne(sender) }
+
+    private func moveGroupByOne(_ sender: NSMenuItem) {
+        guard let groupID = validatedGroupID(sender) else { return }
+        let order = manualOrder
+        order.moveGroup(groupID, to: order.placement(ofGroup: groupID, moving: Self.direction(of: sender)))
     }
 
     @objc private func deleteGroup(_ sender: NSMenuItem) {

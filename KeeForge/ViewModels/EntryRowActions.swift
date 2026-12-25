@@ -12,6 +12,8 @@ struct EntryRowActions {
     static let duplicateIdentifier = "entry-row.duplicate-context"
     static let restoreIdentifier = "entry-row.restore-context"
     static let restoreToGroupIdentifier = "entry-row.restore-to-group-context"
+    static let moveUpIdentifier = "entry-row.move-up-context"
+    static let moveDownIdentifier = "entry-row.move-down-context"
     static let moveIdentifier = "entry-row.move-context"
     static let favoriteIdentifier = "entry-row.favorite-context"
     static let changeIconIdentifier = "entry-row.change-icon-context"

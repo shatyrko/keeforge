@@ -513,23 +513,23 @@ final class MacEntryDropTests: MacSidebarSessionTestCase {
         let drop = MacEntryDrop(session: session, presentation: presentation)
         let items = try [tree.alpha.id, tree.gamma.id].map { try XCTUnwrap(drop.pasteboardData(forEntryID: $0)) }
 
-        XCTAssertEqual(drop.entryIDs(from: items), [tree.alpha.id, tree.gamma.id])
-        XCTAssertNil(drop.entryIDs(from: []))
-        XCTAssertNil(drop.entryIDs(from: items + [Data("Alpha".utf8)]), "One unreadable item refuses the drag")
-        XCTAssertNil(drop.entryIDs(from: [items[0] + Data([0])]))
+        XCTAssertEqual(drop.itemIDs(from: items), [tree.alpha.id, tree.gamma.id])
+        XCTAssertNil(drop.itemIDs(from: []))
+        XCTAssertNil(drop.itemIDs(from: items + [Data("Alpha".utf8)]), "One unreadable item refuses the drag")
+        XCTAssertNil(drop.itemIDs(from: [items[0] + Data([0])]))
 
         let otherWindow = MacEntryDrop(session: session, presentation: MacWorkspacePresentation())
-        XCTAssertNil(otherWindow.entryIDs(from: items))
+        XCTAssertNil(otherWindow.itemIDs(from: items))
         let otherSession = DatabaseViewModel(databaseReference: try TestDatabaseSupport.makeReference(
             for: TestDatabaseSupport.fixtureURL(named: "test", bundle: Bundle(for: Self.self))
         ))
         XCTAssertNotEqual(otherSession.databaseReference.id, session.databaseReference.id)
-        XCTAssertNil(MacEntryDrop(session: otherSession, presentation: presentation).entryIDs(from: items))
+        XCTAssertNil(MacEntryDrop(session: otherSession, presentation: presentation).itemIDs(from: items))
         let foreign = try XCTUnwrap(otherWindow.pasteboardData(forEntryID: tree.beta.id))
-        XCTAssertNil(drop.entryIDs(from: items + [foreign]), "A drag mixing windows is refused whole")
+        XCTAssertNil(drop.itemIDs(from: items + [foreign]), "A drag mixing windows is refused whole")
 
         presentation.reset()
-        XCTAssertNil(MacEntryDrop(session: session, presentation: presentation).entryIDs(from: items),
+        XCTAssertNil(MacEntryDrop(session: session, presentation: presentation).itemIDs(from: items),
                      "A lock renews the window's identity")
     }
 

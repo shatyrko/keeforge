@@ -87742,6 +87742,58 @@
         }
       }
     },
+    "To move entries and groups by hand, sort by Database Order." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Einträge und Gruppen von Hand zu verschieben, sortiere nach Datenbankreihenfolge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mover entradas y grupos a mano, ordena por Orden de la base de datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour déplacer les entrées et les groupes à la main, triez par Ordre de la base de données."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per spostare voci e gruppi a mano, ordina per Ordine del database."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エントリとグループを手動で移動するには、「データベースの順序」で並べ替えてください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы перемещать записи и группы вручную, выберите сортировку «Порядок в базе данных»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要手动移动条目和群组，请按“数据库顺序”排序。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要手動移動項目和群組，請依「資料庫順序」排序。"
+          }
+        }
+      }
+    },
     "To save them, first fix this: %@" : {
       "localizations" : {
         "de" : {

@@ -317,7 +317,7 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
 
         XCTAssertEqual(item.types, [MacSidebarViewController.entryDragType])
         let data = try XCTUnwrap(item.data(forType: MacSidebarViewController.entryDragType))
-        XCTAssertEqual(MacEntryDrop(session: session, presentation: presentation).entryIDs(from: [data]), [entry.id])
+        XCTAssertEqual(MacEntryDrop(session: session, presentation: presentation).itemIDs(from: [data]), [entry.id])
         XCTAssertEqual(data, MacEntryDrop(session: session, presentation: presentation).pasteboardData(forEntryID: entry.id))
         XCTAssertEqual(NSPasteboard.general.changeCount, generalChangeCount, "The general pasteboard is untouched")
         XCTAssertNil(controller.tableView(table, pasteboardWriterForRow: table.numberOfRows))
@@ -339,24 +339,28 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
 
         XCTAssertEqual(identifiers(controller.contextMenuItems(forEntryID: entry.id)), [
             EntryRowActions.copyUsernameIdentifier, EntryRowActions.copyPasswordIdentifier,
-            EntryRowActions.duplicateIdentifier, EntryRowActions.moveIdentifier, EntryRowActions.favoriteIdentifier,
+            EntryRowActions.duplicateIdentifier, EntryRowActions.moveIdentifier, EntryRowActions.moveUpIdentifier,
+            EntryRowActions.moveDownIdentifier, EntryRowActions.favoriteIdentifier,
             EntryRowActions.deleteIdentifier,
         ])
         let items = controller.contextMenuItems(forEntryID: entry.id)
         XCTAssertEqual(items.map(\.title), [
             String(localized: "Copy Username"), String(localized: "Copy Password"), "", String(localized: "Duplicate"),
-            String(localized: "Move to Group…"), String(localized: "Add to Favorites"), "", String(localized: "Delete"),
+            String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"),
+            String(localized: "Add to Favorites"), "", String(localized: "Delete"),
         ])
-        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, true, false, false, false, true, false])
+        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, true, false, false, false, false, false, true, false])
         let command: NSEvent.ModifierFlags = .command
         let shift: NSEvent.ModifierFlags = [.command, .shift]
+        let option: NSEvent.ModifierFlags = [.command, .option]
         let commandItems = items.filter { $0.isSeparatorItem == false }
-        XCTAssertEqual(commandItems.map(\.keyEquivalent), ["b", "c", "d", "", "f", "\u{8}"])
-        XCTAssertEqual(commandItems.map(\.keyEquivalentModifierMask), [shift, shift, command, [], shift, command],
+        XCTAssertEqual(commandItems.map(\.keyEquivalent), ["b", "c", "d", "", "\u{F700}", "\u{F701}", "f", "\u{8}"])
+        XCTAssertEqual(commandItems.map(\.keyEquivalentModifierMask), [shift, shift, command, [], option, option, shift, command],
                        "The menu bar's shortcuts, shown in the row menu")
+        let manual = [EntryRowActions.moveUpIdentifier, EntryRowActions.moveDownIdentifier]
         XCTAssertTrue(items.filter { $0.isSeparatorItem == false }.allSatisfy {
-            controller.validateMenuItem($0) && $0.target === controller && $0.image == nil
-        })
+            controller.validateMenuItem($0) != manual.contains($0.identifier?.rawValue ?? "") && $0.target === controller && $0.image == nil
+        }, "Sorted by title, only the manual order is off")
         XCTAssertFalse(identifiers(controller.contextMenuItems(forEntryID: entry.id))
             .contains(EntryRowActions.selectIdentifier), "Native multi-select replaces Select Entries")
 
@@ -382,14 +386,18 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
         await settle()
 
         let bulk = controller.contextMenuItems(forRow: 0)
-        XCTAssertEqual(identifiers(bulk), [EntryRowActions.moveIdentifier, EntryRowActions.favoriteIdentifier,
+        XCTAssertEqual(identifiers(bulk), [EntryRowActions.moveIdentifier, EntryRowActions.moveUpIdentifier,
+                                           EntryRowActions.moveDownIdentifier, EntryRowActions.favoriteIdentifier,
                                            EntryRowActions.deleteIdentifier])
-        XCTAssertEqual(bulk.map(\.title), [String(localized: "Move to Group…"), String(localized: "Add to Favorites"), "", String(localized: "Delete")])
+        XCTAssertEqual(bulk.map(\.title), [String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"),
+                                            String(localized: "Add to Favorites"), "", String(localized: "Delete")])
         XCTAssertEqual(bulk.last?.keyEquivalent, "\u{8}")
         XCTAssertEqual(bulk.last?.keyEquivalentModifierMask, .command)
         XCTAssertNotEqual(bulk.last?.action, #selector(DatabaseWindowController.deleteSelection(_:)),
                           "The menu bar's Delete would reach the list first")
-        XCTAssertTrue(bulk.filter { $0.isSeparatorItem == false }.allSatisfy { controller.validateMenuItem($0) })
+        session.sortOrder = .databaseOrder
+        XCTAssertFalse(controller.validateMenuItem(bulk[1]), "The first rows cannot go up")
+        XCTAssertTrue(bulk.enumerated().filter { $0.offset != 1 }.map(\.element).filter { $0.isSeparatorItem == false }.allSatisfy { controller.validateMenuItem($0) })
         XCTAssertEqual(identifiers(controller.contextMenuItems(forRow: 2)).first, EntryRowActions.copyUsernameIdentifier,
                        "A row outside the selection offers its own items")
         try perform(XCTUnwrap(bulk.first))

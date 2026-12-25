@@ -310,6 +310,8 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
     @objc func showVerificationCodes(_ sender: Any?) { workspaceCommands.show(.verificationCodes) }
     @objc func showPasskeys(_ sender: Any?) { workspaceCommands.show(.passkeys) }
     @objc func showFavorites(_ sender: Any?) { workspaceCommands.show(.favorites) }
+    @objc func moveSelectionUp(_ sender: Any?) { workspaceCommands.move(.up) }
+    @objc func moveSelectionDown(_ sender: Any?) { workspaceCommands.move(.down) }
     @objc func toggleFavorite(_ sender: Any?) { workspaceCommands.toggleFavorite() }
     @objc func chooseSortOrder(_ sender: NSMenuItem) {
         guard let order = (sender.representedObject as? String).flatMap(DatabaseViewModel.SortOrder.init(rawValue:)) else {
@@ -399,6 +401,12 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         case #selector(showFavorites):
             item.state = workspaceCommands.isShowing(.favorites) ? .on : .off
             return workspaceCommands.canShowCollection
+        case #selector(moveSelectionUp):
+            item.toolTip = workspaceCommands.manualOrderHint
+            return workspaceCommands.canMove(.up)
+        case #selector(moveSelectionDown):
+            item.toolTip = workspaceCommands.manualOrderHint
+            return workspaceCommands.canMove(.down)
         case #selector(toggleFavorite):
             item.title = workspaceCommands.favoriteTitle
             return workspaceCommands.canToggleFavorite

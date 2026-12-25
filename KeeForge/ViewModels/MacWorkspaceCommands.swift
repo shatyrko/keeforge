@@ -135,6 +135,40 @@ struct MacWorkspaceCommands {
         EntryRowActions.toggleFavorites(favoriteTargets, session: session)
     }
 
+    // MARK: - Manual order
+
+    /// The picked or selected entries, else the selected group, as Delete chooses.
+    private func manualPlacement(_ direction: MacManualOrder.Direction) -> (entryIDs: Set<UUID>?, groupID: UUID?, placement: SiblingPlacement)? {
+        guard let session = unfrozen else { return nil }
+        let order = MacManualOrder(session: session, presentation: presentation)
+        let entryIDs = session.workspace.entrySelection ?? session.workspace.selectedEntryID.map { [$0] } ?? []
+        if entryIDs.isEmpty == false {
+            return order.placement(ofEntries: entryIDs, moving: direction).map { (entryIDs, nil, $0) }
+        }
+        guard let groupID = session.workspace.selectedGroupID else { return nil }
+        return order.placement(ofGroup: groupID, moving: direction).map { (nil, groupID, $0) }
+    }
+
+    func canMove(_ direction: MacManualOrder.Direction) -> Bool {
+        manualPlacement(direction) != nil
+    }
+
+    func move(_ direction: MacManualOrder.Direction) {
+        if let session { MacEntryListSelection.dropHiddenPicks(session: session) }
+        guard let session, let target = manualPlacement(direction) else { return }
+        let order = MacManualOrder(session: session, presentation: presentation)
+        if let entryIDs = target.entryIDs {
+            order.moveEntries(entryIDs, to: target.placement)
+        } else if let groupID = target.groupID {
+            order.moveGroup(groupID, to: target.placement)
+        }
+    }
+
+    /// Shown on Move Up and Move Down while the sort order is what turns them off.
+    var manualOrderHint: String? {
+        unlocked.flatMap { MacManualOrder.hint(for: $0.sortOrder) }
+    }
+
     // MARK: - Sort
 
     var canSort: Bool {

@@ -97,7 +97,8 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         tableView.doubleAction = #selector(openClickedRow(_:))
         tableView.onOpen = { [weak self] in self?.openSelectedEntry() ?? false }
         tableView.onCancel = { [weak self] in self?.cancelSelection() ?? false }
-        // Rows drag only onto this window's sidebar; other apps are offered nothing.
+        // Rows drag only within this window, onto the sidebar or between rows; other apps are offered nothing.
+        tableView.registerForDraggedTypes([MacSidebarViewController.entryDragType])
         tableView.setDraggingSourceOperationMask(.move, forLocal: true)
         tableView.setDraggingSourceOperationMask([], forLocal: false)
         let menu = NSMenu()
@@ -511,6 +512,32 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         return item
     }
 
+    private var manualOrder: MacManualOrder {
+        MacManualOrder(session: session, presentation: presentation)
+    }
+
+    /// Between rows only, and only where the order is the person's own.
+    func tableView(
+        _ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int, proposedDropOperation operation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        guard let entryIDs = draggedEntryIDs(info), manualOrder.placement(ofEntries: entryIDs, aboveRow: row) != nil else { return [] }
+        tableView.setDropRow(row, dropOperation: .above)
+        return .move
+    }
+
+    func tableView(
+        _ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation
+    ) -> Bool {
+        guard let entryIDs = draggedEntryIDs(info) else { return false }
+        let order = manualOrder
+        return order.moveEntries(entryIDs, to: order.placement(ofEntries: entryIDs, aboveRow: row))
+    }
+
+    private func draggedEntryIDs(_ info: NSDraggingInfo) -> Set<UUID>? {
+        MacEntryDrop(session: session, presentation: presentation).itemIDs(
+            from: (info.draggingPasteboard.pasteboardItems ?? []).map { $0.data(forType: MacSidebarViewController.entryDragType) ?? Data() })
+    }
+
     // MARK: - NSTableViewDelegate
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
@@ -610,7 +637,20 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         delete.keyEquivalentModifierMask = .command
         delete.target = self
         delete.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.deleteIdentifier)
-        return [move, favorite, .separator(), delete]
+        var items = [move]
+        if manualOrder.listedGroup != nil {
+            for (title, identifier, action, key) in [
+                (String(localized: "Move Up"), EntryRowActions.moveUpIdentifier, #selector(moveRowUp(_:)), MainMenu.moveUpKey),
+                (String(localized: "Move Down"), EntryRowActions.moveDownIdentifier, #selector(moveRowDown(_:)), MainMenu.moveDownKey),
+            ] {
+                let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+                item.keyEquivalentModifierMask = [.command, .option]
+                item.target = self
+                item.identifier = NSUserInterfaceItemIdentifier(identifier)
+                items.append(item)
+            }
+        }
+        return items + [favorite, .separator(), delete]
     }
 
     /// Copies, then the edits, then Delete, each group after a separator. The
@@ -651,6 +691,12 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         }
         if actions.canMove {
             add(1, String(localized: "Move to Group…"), EntryRowActions.moveIdentifier, #selector(moveEntry(_:)))
+            if manualOrder.listedGroup != nil {
+                add(1, String(localized: "Move Up"), EntryRowActions.moveUpIdentifier, #selector(moveRowUp(_:)),
+                    key: MainMenu.moveUpKey, modifiers: [.command, .option])
+                add(1, String(localized: "Move Down"), EntryRowActions.moveDownIdentifier, #selector(moveRowDown(_:)),
+                    key: MainMenu.moveDownKey, modifiers: [.command, .option])
+            }
         }
         if actions.canFavorite {
             add(1, actions.favoriteTitle, EntryRowActions.favoriteIdentifier, #selector(toggleRowFavorite(_:)),
@@ -669,6 +715,10 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         guard session.state == .unlocked, presentation.freezesWorkspace(session) == false else { return false }
+        if let direction = Self.direction(of: menuItem) {
+            menuItem.toolTip = MacManualOrder.hint(for: session.sortOrder)
+            return manualOrder.placement(ofEntries: movedEntryIDs(menuItem), moving: direction) != nil
+        }
         if menuItem.action == #selector(moveSelection(_:)) || menuItem.action == #selector(toggleSelectionFavorite(_:)) {
             return session.isReadOnly == false && session.workspace.entrySelection?.isEmpty == false
         }
@@ -691,6 +741,28 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         case #selector(deleteEntry(_:)): return actions.canDelete
         default: return false
         }
+    }
+
+    private static func direction(of menuItem: NSMenuItem) -> MacManualOrder.Direction? {
+        switch menuItem.action {
+        case #selector(moveRowUp(_:)): .up
+        case #selector(moveRowDown(_:)): .down
+        default: nil
+        }
+    }
+
+    /// The clicked row's entry, or for the menu of a multiple selection all of it.
+    private func movedEntryIDs(_ menuItem: NSMenuItem) -> Set<UUID> {
+        (menuItem.representedObject as? UUID).map { [$0] } ?? session.workspace.entrySelection ?? []
+    }
+
+    @objc private func moveRowUp(_ sender: NSMenuItem) { moveRows(sender) }
+    @objc private func moveRowDown(_ sender: NSMenuItem) { moveRows(sender) }
+
+    private func moveRows(_ sender: NSMenuItem) {
+        guard validateMenuItem(sender), let direction = Self.direction(of: sender) else { return }
+        let entryIDs = movedEntryIDs(sender), order = manualOrder
+        order.moveEntries(entryIDs, to: order.placement(ofEntries: entryIDs, moving: direction))
     }
 
     private func validatedEntryID(_ sender: NSMenuItem) -> UUID? {

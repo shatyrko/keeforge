@@ -5,6 +5,9 @@ enum MainMenu {
     // NSRightArrowFunctionKey and NSLeftArrowFunctionKey.
     static let rightArrowKey = "\u{F703}"
     static let leftArrowKey = "\u{F702}"
+    // NSUpArrowFunctionKey and NSDownArrowFunctionKey.
+    static let moveUpKey = "\u{F700}"
+    static let moveDownKey = "\u{F701}"
 
     static func build() -> NSMenu {
         let menu = NSMenu()
@@ -60,6 +63,8 @@ enum MainMenu {
         add(String(localized: "Edit Entry"), #selector(DatabaseWindowController.editEntry), key: "e", to: edit)
         add(String(localized: "Duplicate"), #selector(DatabaseWindowController.duplicateSelectedEntry), key: "d", to: edit)
         add(String(localized: "Move to Group…"), #selector(DatabaseWindowController.moveSelectedEntries), to: edit)
+        add(String(localized: "Move Up"), #selector(DatabaseWindowController.moveSelectionUp), key: moveUpKey, modifiers: [.command, .option], to: edit)
+        add(String(localized: "Move Down"), #selector(DatabaseWindowController.moveSelectionDown), key: moveDownKey, modifiers: [.command, .option], to: edit)
         add(String(localized: "Add to Favorites"), #selector(DatabaseWindowController.toggleFavorite), key: "f", modifiers: [.command, .shift], to: edit)
         add(String(localized: "Delete"), #selector(DatabaseWindowController.deleteSelection), key: "\u{8}", to: edit)
         edit.addItem(.separator())

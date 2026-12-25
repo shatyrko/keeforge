@@ -2255,6 +2255,31 @@ final class DatabaseViewModel {
         return true
     }
 
+    /// Moves entries among the others of their group. Returns whether anything was staged.
+    @discardableResult
+    func reorderEntries(_ entryIDs: Set<UUID>, in groupID: UUID, to placement: SiblingPlacement) throws -> Bool {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        guard let entries = group(withID: groupID)?.entries,
+              entries.moving(entryIDs, to: placement).map(\.id) != entries.map(\.id) else { return false }
+        try applyEntryEdit(.reorderEntries(entryIDs: entryIDs, placement: placement))
+        return true
+    }
+
+    /// Moves a group among the others of its parent. Returns whether anything was staged.
+    @discardableResult
+    func reorderGroup(_ groupID: UUID, to placement: SiblingPlacement) throws -> Bool {
+        guard isReadOnly == false else { throw SaveError.databaseIsReadOnly }
+        guard let groups = parentGroup(ofGroupID: groupID)?.groups,
+              groups.moving([groupID], to: placement).map(\.id) != groups.map(\.id) else { return false }
+        try applyEntryEdit(.reorderGroup(groupID: groupID, placement: placement))
+        return true
+    }
+
+    func parentGroup(ofGroupID groupID: UUID) -> KPGroup? {
+        guard let root = currentRootGroup else { return nil }
+        return Self.parentGroupID(of: groupID, in: root).flatMap(group(withID:))
+    }
+
     /// Sends several entries to the recycle bin as one staged change, the way
     /// `moveEntries` moves them. Entries that are gone or already in the bin
     /// are skipped.

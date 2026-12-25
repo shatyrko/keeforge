@@ -212,6 +212,10 @@ enum EntryEdit: Codable, Sendable, Equatable {
     /// leaves `<LastModificationTime>` alone, the same shape as recycling.
     case moveEntry(entryID: UUID, destinationGroupID: UUID)
     case moveGroup(groupID: UUID, destinationGroupID: UUID)
+    /// Moves entries among their siblings. Touches no entry and no timestamp;
+    /// a sibling or entry that is no longer there leaves the order as it is.
+    case reorderEntries(entryIDs: Set<UUID>, placement: SiblingPlacement)
+    case reorderGroup(groupID: UUID, placement: SiblingPlacement)
     case restoreEntry(entryID: UUID, destinationGroupID: UUID)
     case restoreGroup(groupID: UUID, destinationGroupID: UUID)
 }

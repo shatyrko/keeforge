@@ -239,6 +239,8 @@ struct MacSidebarGroupActions: Equatable {
     static let restoreIdentifier = "group-row.restore-context"
     static let restoreToGroupIdentifier = "group-row.restore-to-group-context"
     static let moveIdentifier = "group-row.move-context"
+    static let moveUpIdentifier = "group-row.move-up-context"
+    static let moveDownIdentifier = "group-row.move-down-context"
     static let deleteIdentifier = "group-row.delete-context"
     static let deletePermanentlyIdentifier = "group-row.delete-permanent"
 
@@ -308,6 +310,8 @@ struct MacSidebarGroupActions: Equatable {
 struct MacEntryDrop {
     /// Private, so other apps find nothing they read; each item is one entry.
     static let pasteboardType = "com.keeforge.mac.entry-drag"
+    /// A sidebar group dragged among its siblings, in the same format.
+    static let groupPasteboardType = "com.keeforge.mac.group-drag"
 
     let session: DatabaseViewModel
     /// The window presentation's lifetime, which a lock renews.
@@ -331,7 +335,15 @@ struct MacEntryDrop {
     /// Nil for an entry that cannot move, so its row starts no drag.
     func pasteboardData(forEntryID entryID: UUID) -> Data? {
         guard isWritable, isMovable(entryID) else { return nil }
-        return Self.bytes(session.databaseReference.id) + Self.bytes(windowID) + Self.bytes(entryID)
+        return data(for: entryID)
+    }
+
+    func pasteboardData(forGroupID groupID: UUID) -> Data {
+        data(for: groupID)
+    }
+
+    private func data(for id: UUID) -> Data {
+        Self.bytes(session.databaseReference.id) + Self.bytes(windowID) + Self.bytes(id)
     }
 
     /// A UUID's 16 raw bytes; an item is the database, window and entry IDs back to back.
@@ -340,16 +352,16 @@ struct MacEntryDrop {
     }
 
     /// Nil when any item is unreadable or comes from another window or database.
-    func entryIDs(from items: [Data]) -> Set<UUID>? {
+    func itemIDs(from items: [Data]) -> Set<UUID>? {
         guard items.isEmpty == false else { return nil }
         let source = Self.bytes(session.databaseReference.id) + Self.bytes(windowID)
-        var entryIDs: Set<UUID> = []
+        var itemIDs: Set<UUID> = []
         for data in items {
             guard data.count == source.count + 16, data.prefix(source.count) == source else { return nil }
-            let entry = Data(data.suffix(16))
-            entryIDs.insert(entry.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) })
+            let item = Data(data.suffix(16))
+            itemIDs.insert(item.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) })
         }
-        return entryIDs
+        return itemIDs
     }
 
     /// Move to Group…'s gates: a writable database, movable entries, a group the

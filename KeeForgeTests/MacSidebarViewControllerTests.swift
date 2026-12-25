@@ -340,13 +340,14 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
             controller.contextMenuItems(forGroupID: groupID).compactMap(\.identifier?.rawValue)
         }
         XCTAssertEqual(identifiers(tree.work.id), [
-            "group-row.new-subgroup", "group-row.edit-context", "group-row.move-context", "group-row.delete-context",
+            "group-row.new-subgroup", "group-row.edit-context", "group-row.move-context", "group-row.move-up-context",
+            "group-row.move-down-context", "group-row.delete-context",
         ])
         XCTAssertEqual(controller.contextMenuItems(forGroupID: tree.work.id).map(\.title), [
             String(localized: "New Subgroup…"), String(localized: "Edit Group…"),
-            String(localized: "Move to Group…"), "", String(localized: "Delete"),
+            String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"), "", String(localized: "Delete"),
         ])
-        XCTAssertTrue(controller.contextMenuItems(forGroupID: tree.work.id)[3].isSeparatorItem, "Delete stands apart")
+        XCTAssertTrue(controller.contextMenuItems(forGroupID: tree.work.id)[5].isSeparatorItem, "Delete stands apart")
         XCTAssertEqual(identifiers(tree.root.id), ["group-row.new-subgroup"], "The wrapper's fields are not saved")
         XCTAssertEqual(identifiers(tree.recycleBin.id), [])
         XCTAssertEqual(identifiers(tree.old.id), ["group-row.restore-context", "group-row.delete-permanent"])
@@ -355,7 +356,9 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
         XCTAssertTrue(controller.contextMenuItems(forGroupID: tree.old.id).allSatisfy { $0.image == nil })
         let items = controller.contextMenuItems(forGroupID: tree.work.id) + controller.contextMenuItems(forGroupID: tree.old.id)
         for item in items where item.isSeparatorItem == false {
-            XCTAssertTrue(controller.validateMenuItem(item), item.title)
+            let isManualOrder = item.keyEquivalentModifierMask == [.command, .option]
+            XCTAssertEqual(controller.validateMenuItem(item), isManualOrder == false, item.title)
+            XCTAssertEqual(item.toolTip != nil, isManualOrder, "Says why it is off")
         }
 
         let menu = try XCTUnwrap(controller.outlineView.menu)
@@ -483,7 +486,7 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
         presentation.closeEntryEditor()
         await settle()
         XCTAssertTrue(outline.isEnabled)
-        XCTAssertTrue(menuItems.filter { $0.isSeparatorItem == false }.allSatisfy { controller.validateMenuItem($0) })
+        XCTAssertTrue(menuItems.filter { $0.isSeparatorItem == false && $0.keyEquivalent.isEmpty }.allSatisfy { controller.validateMenuItem($0) })
         XCTAssertEqual(controller.outlineView(outline, validateDrop: drag, proposedItem: family,
                                               proposedChildIndex: NSOutlineViewDropOnItemIndex), .move)
     }
@@ -842,7 +845,7 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
             return .saved(newSHA512: hash)
         })
         let outline = controller.outlineView
-        XCTAssertEqual(outline.registeredDraggedTypes, [MacSidebarViewController.entryDragType])
+        XCTAssertEqual(Set(outline.registeredDraggedTypes), [MacSidebarViewController.entryDragType, MacSidebarViewController.groupDragType])
         XCTAssertEqual(outline.draggingDestinationFeedbackStyle, .sourceList)
         let drag = try dragging([tree.ssh.id], session: session, presentation: presentation)
         defer { drag.draggingPasteboard.releaseGlobally() }
@@ -873,6 +876,46 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
         let saveCount = await saves.value
         XCTAssertEqual(saveCount, 1)
         XCTAssertFalse(session.isDirty)
+    }
+
+    func testAGroupDragsOnlyBetweenItsSiblingsInDatabaseOrder() async throws {
+        let tree = Tree()
+        let saves = SaveCallCounter()
+        let (controller, session, _) = try await makeController(tree, save: { _, _, _, hash, _, _, _ in
+            await saves.increment()
+            return .saved(newSHA512: hash)
+        })
+        let outline = controller.outlineView
+        func writer(_ id: MacSidebarItemID) -> NSPasteboardItem? {
+            controller.outlineView(outline, pasteboardWriterForItem: controller.item(for: id) as Any) as? NSPasteboardItem
+        }
+        session.sortOrder = .title
+        XCTAssertNil(writer(.group(tree.work.id)))
+        session.sortOrder = .databaseOrder
+        for _ in 0..<4 { await Task { @MainActor in }.value }
+        for id: MacSidebarItemID in [.group(tree.root.id), .group(tree.old.id), .group(tree.servers.id), .collection(.favorites)] {
+            XCTAssertNil(writer(id), "The root, a deleted group, an only child and other rows stay put")
+        }
+        let item = try XCTUnwrap(writer(.group(tree.work.id)))
+        XCTAssertEqual(item.types, [MacSidebarViewController.groupDragType])
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("KeeForgeTests.group-drag.\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        XCTAssertTrue(pasteboard.writeObjects([item]))
+        let drag = FakeDraggingInfo(pasteboard: pasteboard)
+        defer { pasteboard.releaseGlobally() }
+        func validate(_ id: UUID, _ index: Int) -> NSDragOperation {
+            controller.outlineView(outline, validateDrop: drag, proposedItem: controller.item(for: .group(id)), proposedChildIndex: index)
+        }
+        XCTAssertEqual(validate(tree.root.id, 2), .move)
+        XCTAssertEqual(validate(tree.root.id, 0), [], "Already there")
+        XCTAssertEqual(validate(tree.root.id, NSOutlineViewDropOnItemIndex), [])
+        XCTAssertEqual(validate(tree.personal.id, 0), [], "Another parent is Move to Group…")
+        XCTAssertTrue(controller.outlineView(outline, acceptDrop: drag, item: controller.item(for: .group(tree.root.id)), childIndex: 2))
+        XCTAssertEqual(session.currentRootGroup?.groups.map(\.name), ["Personal", "Work", "Recycle Bin"])
+        for _ in 0..<200 where session.isDirty || session.isSaving { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(titles(outline, under: .group(tree.root.id)), ["Personal", "Work"])
+        let saveCount = await saves.value
+        XCTAssertEqual(saveCount, 1)
     }
 
     func testDropsFromAnotherWindowOrWhileSavingAreRefused() async throws {

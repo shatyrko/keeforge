@@ -710,6 +710,7 @@ final class DatabaseViewModel {
             let waiters = saveCompletionWaiters
             saveCompletionWaiters.removeAll()
             waiters.forEach { $0.resume() }
+            adoptWaitingLocalFileChange()
         }
     }
     /// The last save attempt failed or hit a conflict; a dismissed alert
@@ -728,6 +729,8 @@ final class DatabaseViewModel {
     /// Open editors holding fields the draft has not seen. Without this a lock
     /// trigger tears the editor down and drops the typing with no prompt.
     private var unsavedEditorIDs: Set<UUID> = []
+    /// Open editors, changed or not. The tree is not replaced under one.
+    @ObservationIgnored private var openEditorIDs: Set<UUID> = []
     private(set) var cloudSyncProgress: Double?
     /// The open sync whose progress may reach `cloudSyncProgress`. A callback
     /// from a sync running behind an unfinished prompt, or queued after its
@@ -769,6 +772,16 @@ final class DatabaseViewModel {
     @ObservationIgnored var pendingUploadDrain: (@MainActor (DatabaseReference) async -> Void)?
     @ObservationIgnored private var isAdoptingChangedCloudCache = false
     @ObservationIgnored private var isAdoptingChangedLocalFile = false
+    /// The local file may have changed while something kept it from being
+    /// shown; looked at again once that ends.
+    @ObservationIgnored private var hasWaitingLocalFileChange = false
+    #if os(macOS)
+    @ObservationIgnored private var localFileWatcher: LocalFileWatcher?
+    #endif
+    @ObservationIgnored private var watchesLocalFile = false
+    /// Another program saved the local file with another master key, so only a
+    /// new unlock can show it. The data from the last readable version stays.
+    private(set) var localFileNeedsUnlock = false
     private(set) var unlockStatusMessage: String
     private var entryIndex: [UUID: KPEntry] = [:]
     /// Built on first use over `currentRootGroup` + `sessionKey`; dropped with
@@ -2891,6 +2904,7 @@ final class DatabaseViewModel {
         pendingUploadMergeFailure = nil
         pendingLockRequest = nil
         unsavedEditorIDs.removeAll()
+        openEditorIDs.removeAll()
         visibleCloudSyncProgressID = nil
         cloudSyncProgress = nil
         cloudSyncBannerText = nil
@@ -2970,6 +2984,17 @@ final class DatabaseViewModel {
             unsavedEditorIDs.insert(editorID)
         } else {
             unsavedEditorIDs.remove(editorID)
+            adoptWaitingLocalFileChange()
+        }
+    }
+
+    /// Called by editors as they appear and go away.
+    func setEditorOpen(_ isOpen: Bool, editorID: UUID) {
+        if isOpen {
+            openEditorIDs.insert(editorID)
+        } else {
+            openEditorIDs.remove(editorID)
+            adoptWaitingLocalFileChange()
         }
     }
 
@@ -3071,6 +3096,7 @@ final class DatabaseViewModel {
     func cancelWindowClose() {
         onWindowCloseGranted = nil
         isWindowClosePending = false
+        adoptWaitingLocalFileChange()
     }
 
     /// A quit asking about this session's unsaved work holds it as a window
@@ -3083,6 +3109,7 @@ final class DatabaseViewModel {
     func releaseQuitHold() {
         guard onWindowCloseGranted == nil else { return }
         isWindowClosePending = false
+        adoptWaitingLocalFileChange()
     }
 
     private func grantPendingWindowCloseIfNeeded() {
@@ -3128,6 +3155,7 @@ final class DatabaseViewModel {
         // prompt: the window stays open.
         cancelWindowClose()
         #endif
+        adoptWaitingLocalFileChange()
         resetInactivityTimer()
     }
 
@@ -3159,6 +3187,7 @@ final class DatabaseViewModel {
         saveConflict = nil
         mergeFailure = nil
         refreshCredentialStoreForCurrentTreeIfNeeded()
+        adoptWaitingLocalFileChange()
     }
 
     func save() async throws {
@@ -5095,47 +5124,130 @@ final class DatabaseViewModel {
 
     /// Shows a local database's new version when another program, such as a sync
     /// tool or KeePassXC, replaced its file. Only a session with nothing unsaved
-    /// is replaced. A version that does not open with this session's key leaves
-    /// the session as it is; the next save still reports the conflict.
+    /// and no editor open is replaced, and the change waits for that to be so.
+    ///
+    /// The tree is swapped in place: selection, search and folded groups stay,
+    /// and it does not count as activity for the inactivity lock. A version
+    /// that cannot be read leaves the session as it is; the next save still
+    /// reports the conflict.
     @discardableResult
     func adoptChangedLocalFileIfPossible() async -> Bool {
         func canAdopt() -> Bool {
-            state == .unlocked && databaseReference.isCloudBacked == false && isLockPending == false
-                && isSaving == false && isDirty == false && hasUnsavedEditor == false
-                && saveConflict == nil && sessionUsesHardwareKey == false
+            state == .unlocked && isLockPending == false && isSaving == false && isDirty == false
+                && hasUnsavedEditor == false && openEditorIDs.isEmpty && saveConflict == nil && sessionUsesHardwareKey == false
         }
-        guard canAdopt(), isAdoptingChangedLocalFile == false, let compositeKey, let observedSHA512 = openTimeSHA512 else { return false }
+        guard state == .unlocked, databaseReference.isCloudBacked == false else { return false }
+        guard canAdopt(), isAdoptingChangedLocalFile == false,
+              let compositeKey, let sessionKey, let observedSHA512 = openTimeSHA512 else {
+            hasWaitingLocalFileChange = true
+            return false
+        }
         isAdoptingChangedLocalFile = true
-        defer { isAdoptingChangedLocalFile = false }
+        hasWaitingLocalFileChange = false
+        defer {
+            isAdoptingChangedLocalFile = false
+            adoptWaitingLocalFileChange()
+        }
         let expectedLockCycleID = lockCycleID
         let observedReference = databaseReference
 
         // Parsed before anything on screen changes, so a file that is still
-        // being written, or has another password, disturbs nothing.
-        let reloaded = await Task.detached(priority: .userInitiated) { () -> ReloadedDatabase? in
+        // being written, or has another password, disturbs nothing. Under the
+        // session's own key, so values already on screen stay readable.
+        let outcome = await Task.detached(priority: .userInitiated) { () -> ChangedLocalFile in
             guard PendingLocalSaveStore.hasSaves(for: observedReference.id) == false,
                   case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: observedReference, renewBookmark: false),
-                  let data = try? Self.readSecurityScopedData(from: url),
-                  FileDigest.sha512(data) != observedSHA512 else { return nil }
-            return try? await Self.parseReloadedDatabase(
-                data: data, reference: observedReference, compositeKey: compositeKey, cloudSyncStatus: nil
-            )
+                  let data = try? Self.readSecurityScopedData(from: url) else { return .unreadable }
+            guard FileDigest.sha512(data) != observedSHA512 else { return .unchanged }
+            do {
+                return .changed(try await Self.parseReloadedDatabase(
+                    data: data, reference: observedReference, compositeKey: compositeKey, sessionKey: sessionKey, cloudSyncStatus: nil
+                ))
+            } catch KDBXCrypto.CryptoError.hmacMismatch, KDBXContainer.ParseError.invalidStreamStartBytes {
+                // The header is whole and signed with another key. Damage further in fails otherwise.
+                return .otherKey
+            } catch {
+                return .unreadable
+            }
         }.value
-        guard let reloaded, lockCycleID == expectedLockCycleID, canAdopt(),
-              databaseReference == observedReference, openTimeSHA512 == observedSHA512 else { return false }
-
-        // Replaced the way Sync Now does it, so no view outlives the tree.
-        state = .unlocking
-        isReplacingOpenDatabase = true
-        unlockStatusMessage = Self.decryptingStatusMessage
-        try? await Task.sleep(for: .milliseconds(50))
         guard lockCycleID == expectedLockCycleID else { return false }
-        isReplacingOpenDatabase = false
-        applyReloadedDatabase(reloaded)
-        state = .unlocked
-        synchronizeSelections()
+        guard canAdopt(), databaseReference == observedReference, openTimeSHA512 == observedSHA512 else {
+            hasWaitingLocalFileChange = true
+            return false
+        }
+        switch outcome {
+        case .unreadable:
+            return false
+        case .unchanged:
+            localFileNeedsUnlock = false
+            return false
+        case .otherKey:
+            localFileNeedsUnlock = true
+            return false
+        case .changed(let reloaded):
+            replaceTreeInPlace(with: reloaded)
+            return true
+        }
+    }
+
+    private enum ChangedLocalFile: Sendable {
+        case unchanged
+        case unreadable
+        case otherKey
+        case changed(ReloadedDatabase)
+    }
+
+    private func replaceTreeInPlace(with reloaded: ReloadedDatabase) {
+        // Dropping a vanished selection is not the user's doing.
+        let onInteraction = workspace.onInteraction
+        workspace.onInteraction = nil
+        defer { workspace.onInteraction = onInteraction }
+
+        localFileNeedsUnlock = false
+        unlockedMeta = reloaded.meta
+        openedFormatVersion = reloaded.formatVersion
+        binaryPool = reloaded.binaryPool
+        openTimeSHA512 = reloaded.openTimeSHA512
+        authenticatedLocalCiphertext = reloaded.encryptedSnapshot
+        pendingBookmarkRead = nil
+        draft = nil
+        rootGroup = reloaded.rootGroup
+        if let entryID = workspace.selectedEntryID, entry(withID: entryID) == nil { workspace.selectedEntryID = nil }
         refreshCredentialStoreForCurrentTreeIfNeeded()
-        return true
+    }
+
+    private func adoptWaitingLocalFileChange() {
+        guard hasWaitingLocalFileChange, state == .unlocked else { return }
+        Task { await adoptChangedLocalFileIfPossible() }
+    }
+
+    /// From now on the file is watched from unlock to lock, so another
+    /// program's save shows at once. Called by the store that owns the session.
+    func watchLocalFile() {
+        watchesLocalFile = true
+        if state == .unlocked { startWatchingLocalFile() }
+    }
+
+    private func startWatchingLocalFile() {
+        #if os(macOS)
+        guard watchesLocalFile, databaseReference.isCloudBacked == false, localFileWatcher == nil else { return }
+        let reference = databaseReference
+        localFileWatcher = LocalFileWatcher(locate: {
+            guard case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: reference, renewBookmark: false) else { return nil }
+            return url
+        }, onChange: { [weak self] in
+            Task { await self?.adoptChangedLocalFileIfPossible() }
+        })
+        #endif
+    }
+
+    private func stopWatchingLocalFile() {
+        #if os(macOS)
+        localFileWatcher?.stop()
+        localFileWatcher = nil
+        #endif
+        hasWaitingLocalFileChange = false
+        localFileNeedsUnlock = false
     }
 
     /// Same cloud file and master-key epoch: a rekey or relink elsewhere
@@ -5654,6 +5766,7 @@ final class DatabaseViewModel {
     }
 
     private func beginNewLockCycle() {
+        stopWatchingLocalFile()
         pendingCloudRekey = nil
         if keyCommitPublicationPermit?.lockCycleID == lockCycleID { keyCommitPublicationPermit?.close() }
         authenticatedLocalCiphertext = nil
@@ -5978,6 +6091,7 @@ final class DatabaseViewModel {
         }
         refreshPendingUploadConflict()
         ReviewPromptService.noteSuccessfulUnlock(followsError: followsFailedAttempt)
+        startWatchingLocalFile()
     }
 
     /// `usedCachedExpressKey`: the stored express key opened this version,
@@ -6823,9 +6937,9 @@ final class DatabaseViewModel {
         data: Data,
         reference: DatabaseReference,
         compositeKey: SymmetricKey,
+        sessionKey: SymmetricKey = SymmetricKey(size: .bits256),
         cloudSyncStatus: CloudSyncResolution.Status?
     ) async throws -> ReloadedDatabase {
-        let sessionKey = SymmetricKey(size: .bits256)
         let parsed = try await Task.detached(priority: .utility) {
             try KDBXParser.parse(
                 data: data,

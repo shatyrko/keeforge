@@ -10028,6 +10028,58 @@
         }
       }
     },
+    "Another program saved this database with a different master key. You still see the version from before. Lock the database and unlock it with the new key to see the current one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Programm hat diese Datenbank mit einem anderen Master-Schlüssel gesichert. Du siehst noch die vorherige Version. Sperre die Datenbank und entsperre sie mit dem neuen Schlüssel, um die aktuelle zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro programa guardó esta base de datos con otra clave maestra. Todavía ves la versión anterior. Bloquea la base de datos y desbloquéala con la nueva clave para ver la actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre programme a enregistré cette base de données avec une autre clé principale. Vous voyez encore la version précédente. Verrouillez la base de données et déverrouillez-la avec la nouvelle clé pour voir la version actuelle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro programma ha salvato questo database con una chiave principale diversa. Vedi ancora la versione precedente. Blocca il database e sbloccalo con la nuova chiave per vedere quella attuale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のプログラムがこのデータベースを別のマスターキーで保存しました。表示されているのは以前のバージョンです。現在のバージョンを表示するには、データベースをロックし、新しいキーでロック解除してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другая программа сохранила эту базу данных с другим мастер-ключом. Вы всё ещё видите прежнюю версию. Заблокируйте базу данных и разблокируйте её новым ключом, чтобы увидеть текущую."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他程序使用不同的主密钥保存了此数据库。你看到的仍是之前的版本。要查看当前版本，请锁定数据库，然后用新的主密钥解锁。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他程式使用不同的主金鑰儲存了此資料庫。你看到的仍是先前的版本。若要查看目前的版本，請鎖定資料庫，然後用新的主金鑰解鎖。"
+          }
+        }
+      }
+    },
     "Another save is in progress. Wait for it to finish, then try again." : {
       "localizations" : {
         "de" : {
@@ -85211,7 +85263,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Datei lässt sich mit dem Hauptschlüssel der geöffneten Datenbank nicht öffnen. Gib ihren eigenen ein."
+            "value" : "Diese Datei lässt sich mit dem Master-Schlüssel der geöffneten Datenbank nicht öffnen. Gib ihren eigenen ein."
           }
         },
         "es" : {

@@ -8,6 +8,7 @@
 
 ### Changes
 
+- On Mac, an open database shows another program's save at once, for example when a sync tool brings in a new version. Your selection, search and scroll position stay. With unsaved changes or an editor open, KeeForge waits until you are done. If the master key was changed elsewhere, KeeForge keeps showing the version you have and asks you to lock and unlock.
 - "Merge Changes" now also works when the two copies hold different attachments, for example after another KeePass app attached a file. Every attachment keeps its own contents, including files in entry history and files you just added. Before, such a merge was refused.
 
 ### Fixes

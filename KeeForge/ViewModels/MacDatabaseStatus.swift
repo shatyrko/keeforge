@@ -93,6 +93,7 @@ struct MacDatabaseStatus: Equatable {
 
     struct Notice: Equatable, Identifiable {
         enum Kind: String {
+            case changedKey
             case reconnect
             case uploadConflict
             case cloud
@@ -123,6 +124,7 @@ struct MacDatabaseStatus: Equatable {
 
         var accessibilityIdentifier: String {
             switch kind {
+            case .changedKey: "changed-key-notice"
             case .reconnect: "cloud-reauth-banner"
             case .uploadConflict: "pending-upload-banner"
             case .cloud: "cloud-sync-notice"
@@ -132,6 +134,7 @@ struct MacDatabaseStatus: Equatable {
 
         var actionAccessibilityIdentifier: String {
             switch kind {
+            case .changedKey: "changed-key-notice.action"
             case .reconnect: "cloud-reauth-banner.reconnect"
             case .uploadConflict: "pending-upload-banner.merge"
             case .cloud: "cloud-sync-notice.action"
@@ -176,6 +179,7 @@ struct MacDatabaseStatus: Equatable {
         var isRefreshPending = false
         var syncResult: SyncResult?
         var lastSyncedAt: Date?
+        var localFileNeedsUnlock = false
         var canSyncNow = false
         var canLock = false
         var canShowSettings = false
@@ -210,6 +214,7 @@ struct MacDatabaseStatus: Equatable {
                 lastSyncedAt = reference.cloudSyncMetadata?.lastSyncedAt
             } else {
                 storage = .local(filename: session.databaseFilename)
+                localFileNeedsUnlock = session.localFileNeedsUnlock
             }
             isReadOnly = session.isReadOnly
             isSaving = session.isSaving
@@ -335,7 +340,12 @@ struct MacDatabaseStatus: Equatable {
     }
 
     private static func notices(for state: State) -> [Notice] {
-        guard case .cloud(let provider) = state.storage else { return [] }
+        guard case .cloud(let provider) = state.storage else {
+            guard state.localFileNeedsUnlock else { return [] }
+            return [Notice(kind: .changedKey, text: String(
+                localized: "Another program saved this database with a different master key. You still see the version from before. Lock the database and unlock it with the new key to see the current one."
+            ), isWarning: true)]
+        }
         var notices: [Notice] = []
         if state.needsReconnect {
             notices.append(Notice(kind: .reconnect, text: String(localized: "Reconnect \(provider) to save changes."),

@@ -206,7 +206,7 @@ final class MacWorkspaceSplitViewControllerTests: XCTestCase {
         let toolbar = try XCTUnwrap(workspace.toolbar)
         let buttons = toolbar.keyViewButtons
         XCTAssertEqual(buttons.map { $0.accessibilityIdentifier() }, [
-            "sidebar.left", "entry-list.add-entry", "database.read-only-indicator",
+            "sidebar.left", "entry-list.add-entry", "entry-list.add-entry-of-type", "database.read-only-indicator",
             "database-details.button", "database.cloud-sync-now", "lock.button",
         ])
         let outline: NSView = split.sidebar.outlineView

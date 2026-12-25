@@ -172,20 +172,24 @@ final class MacEntryDetailModel {
 
     var fields: [MacEntryField] {
         guard let entry else { return [] }
+        let type = session.entryType(of: entry)
+        func label(_ key: String, else fallback: String) -> String {
+            type.flatMap { type in type.field(forKey: key).map(type.displayLabel(for:)) } ?? fallback
+        }
         var fields: [MacEntryField] = []
         if entry.username.isEmpty == false {
-            fields.append(stringField(in: entry, .username, label: String(localized: "Username"), raw: entry.username,
+            fields.append(stringField(in: entry, .username, label: label("UserName", else: String(localized: "Username")), raw: entry.username,
                                       isStoredProtected: entry.isProtected(.username)))
         }
         if entry.hasPassword {
             fields.append(MacEntryField(
-                kind: .password, label: String(localized: "Password"),
+                kind: .password, label: label("Password", else: String(localized: "Password")),
                 display: protectedDisplay(.password) { self.session.resolvedPassword(for: entry) },
                 isProtected: true
             ))
         }
         for (index, url) in websites(of: entry) {
-            let label = index == 0 ? String(localized: "Website") : String(localized: "Website \(index + 1)")
+            let label = index == 0 ? label("URL", else: String(localized: "Website")) : String(localized: "Website \(index + 1)")
             fields.append(stringField(in: entry, .website(index), label: label, raw: url,
                                       isStoredProtected: Self.isStoredProtected(.website(index), in: entry)))
         }
@@ -199,14 +203,31 @@ final class MacEntryDetailModel {
             fields.append(stringField(in: entry, .passkeyUsername, label: String(localized: "Username"), raw: passkey.username))
         }
         for (key, value) in EntryEditViewModel.orderedCustomFieldsOutsideURLRows(of: entry) {
-            fields.append(stringField(in: entry, .custom(key), label: key, raw: value,
+            fields.append(stringField(in: entry, .custom(key), label: label(key, else: key), raw: value,
                                       isStoredProtected: entry.protectedStringKeys.contains(key)))
         }
         if entry.notes.isEmpty == false {
-            fields.append(stringField(in: entry, .notes, label: String(localized: "Notes"), raw: entry.notes,
+            fields.append(stringField(in: entry, .notes, label: label("Notes", else: String(localized: "Notes")), raw: entry.notes,
                                       isStoredProtected: entry.isProtected(.notes)))
         }
-        return fields
+        return type.map { Self.sorted(fields, by: $0) } ?? fields
+    }
+
+    /// The type's fields first and in its order, then the rest as they were.
+    private static func sorted(_ fields: [MacEntryField], by type: EntryType) -> [MacEntryField] {
+        let keys = type.fields.map(\.key)
+        let positions = fields.enumerated().map { offset, field in
+            let key: String? = switch field.kind {
+            case .username: "UserName"
+            case .password: "Password"
+            case .website(0): "URL"
+            case .notes: "Notes"
+            case .custom(let key): key
+            default: nil
+            }
+            return (key.flatMap(keys.firstIndex(of:)) ?? keys.count, offset)
+        }
+        return zip(positions, fields).sorted { $0.0 < $1.0 }.map(\.1)
     }
 
     func isRevealed(_ kind: MacEntryField.Kind) -> Bool {

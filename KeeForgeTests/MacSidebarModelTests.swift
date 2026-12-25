@@ -68,25 +68,23 @@ final class MacSidebarSnapshotTests: MacSidebarSessionTestCase {
 
         let snapshot = MacSidebarSnapshot.make(session: session)
 
-        XCTAssertEqual(snapshot.sections.map(\.kind), [.library, .groups, .tags, .recycleBin])
+        XCTAssertEqual(snapshot.sections.map(\.kind), [.library, .types, .groups, .tags, .recycleBin])
 
         let library = try XCTUnwrap(snapshot.section(.library)).nodes
-        XCTAssertEqual(library.map(\.id), [.collection(.allEntries), .collection(.verificationCodes), .collection(.passkeys),
-                                           .collection(.favorites), .collection(.passwordReport)])
-        XCTAssertEqual(library.map(\.title), [DatabaseCollection.allEntries.title, DatabaseCollection.verificationCodes.title,
-                                              String(localized: "Passkeys"), String(localized: "Favorites"),
+        XCTAssertEqual(library.map(\.id), [.collection(.allEntries), .collection(.favorites), .collection(.passwordReport)])
+        XCTAssertEqual(library.map(\.title), [DatabaseCollection.allEntries.title, String(localized: "Favorites"),
                                               DatabaseCollection.passwordReport.title])
-        XCTAssertEqual(library.map(\.count), [2, 1, 0, 0, nil])
-        XCTAssertEqual(library.map(\.icon), [.symbol("key"), .symbol("timer"), .symbol("person.badge.key"), .symbol("star"),
-                                             .symbol("exclamationmark.shield")])
-        XCTAssertEqual(library.map(\.selection),
-                       [.collection(.allEntries), .collection(.verificationCodes), .collection(.passkeys), .collection(.favorites),
-                        .collection(.passwordReport)])
-        XCTAssertEqual(
-            library.map(\.accessibilityIdentifier),
-            ["sidebar.collection.allEntries", "sidebar.collection.verificationCodes", "sidebar.collection.passkeys",
-             "sidebar.collection.favorites", "sidebar.collection.passwordReport"]
-        )
+        XCTAssertEqual(library.map(\.count), [2, 0, nil])
+        XCTAssertEqual(library.map(\.icon), [.symbol("key"), .symbol("star"), .symbol("exclamationmark.shield")])
+        XCTAssertEqual(library.map(\.accessibilityIdentifier), ["sidebar.collection.allEntries", "sidebar.collection.favorites",
+                                                                 "sidebar.collection.passwordReport"])
+
+        let types = try XCTUnwrap(snapshot.section(.types)).nodes
+        XCTAssertEqual(types.map(\.id), [.collection(.logins), .collection(.verificationCodes), .collection(.passkeys)]
+            + EntryType.builtIns.map { .entryType($0.id) })
+        XCTAssertEqual(types.map(\.count), [2, 1, 0, 0, 0, 0, 0, 0, 0])
+        XCTAssertEqual(types.dropFirst(3).first?.icon, .standard(66))
+        XCTAssertEqual(types.dropFirst(3).first?.accessibilityIdentifier, "sidebar.type.builtin:credit-card")
 
         let groups = try XCTUnwrap(snapshot.section(.groups)).nodes
         XCTAssertEqual(groups.map(\.id), [.group(visibleRoot.id)], "A one-child wrapper is skipped")
@@ -165,7 +163,8 @@ final class MacSidebarSnapshotTests: MacSidebarSessionTestCase {
         XCTAssertEqual(personal.count, 5, "The root counts every live entry, as All Entries does")
         let counts = Dictionary(uniqueKeysWithValues: personal.children.flatMap { [$0] + $0.children }.map { ($0.title, $0.count) })
         XCTAssertEqual(counts, ["Email": 1, "Work": 4, "Development": 2, "Infrastructure": 1])
-        XCTAssertEqual(snapshot.section(.library)?.nodes.map(\.count), [5, 0, 2, 0, nil])
+        XCTAssertEqual(snapshot.section(.library)?.nodes.map(\.count), [5, 0, nil])
+        XCTAssertEqual(snapshot.section(.types)?.nodes.prefix(3).map(\.count), [5, 0, 2])
         let bin = try XCTUnwrap(snapshot.section(.recycleBin)?.nodes)
         XCTAssertEqual(bin.map(\.count), [2, 2])
         XCTAssertEqual(Set(session.entries(for: .collection(.passkeys)).map(\.title)), ["GitHub", "Proton"],
@@ -202,8 +201,8 @@ final class MacSidebarSnapshotTests: MacSidebarSessionTestCase {
 
         let snapshot = MacSidebarSnapshot.make(session: session)
 
-        XCTAssertEqual(snapshot.sections.map(\.kind), [.library, .groups, .tags])
-        XCTAssertEqual(snapshot.section(.library)?.nodes.map(\.count), [1, 0, 0, 0, nil])
+        XCTAssertEqual(snapshot.sections.map(\.kind), [.library, .types, .groups, .tags])
+        XCTAssertEqual(snapshot.section(.library)?.nodes.map(\.count), [1, 0, nil])
         let caption = try XCTUnwrap(snapshot.section(.tags)?.nodes.first)
         XCTAssertEqual(snapshot.section(.tags)?.nodes.count, 1)
         XCTAssertEqual(caption.id, .caption(.tags))

@@ -201,6 +201,7 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     static func headerTitle(for kind: MacSidebarSnapshot.SectionKind) -> String {
         switch kind {
         case .library: String(localized: "Library")
+        case .types: String(localized: "Types")
         case .groups: String(localized: "Groups")
         case .tags: String(localized: "Tags")
         case .recycleBin: String(localized: "Recycle Bin")
@@ -557,6 +558,11 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
             cell.isFolded = outlineView.isItemExpanded(item) == false
             if case .section(let kind) = item.id {
                 cell.onToggle = { [weak self] in self?.toggleSection(kind) }
+                if kind == .types, session.isReadOnly == false {
+                    cell.onAdd = { [weak self] in self?.workspaceCommands.manageTypes(.new) }
+                } else {
+                    cell.onAdd = nil
+                }
             }
             return cell
         }
@@ -632,10 +638,77 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let row = outlineView.clickedRow
-        guard row >= 0, presentation.freezesWorkspace(session) == false, let item = outlineView.item(atRow: row) as? MacSidebarOutlineItem,
-              case .group(let groupID) = item.id else { return }
-        for menuItem in contextMenuItems(forGroupID: groupID) { menu.addItem(menuItem) }
+        guard row >= 0, presentation.freezesWorkspace(session) == false, let item = outlineView.item(atRow: row) as? MacSidebarOutlineItem else { return }
+        let items = if case .group(let groupID) = item.id { contextMenuItems(forGroupID: groupID) } else { typeMenuItems(for: item.id) }
+        for menuItem in items { menu.addItem(menuItem) }
     }
+
+    // MARK: - Types
+
+    private var workspaceCommands: MacWorkspaceCommands {
+        MacWorkspaceCommands(session: session, presentation: presentation)
+    }
+
+    /// The Types section's menu: what applies to the row, then New Type… and Manage Types….
+    func typeMenuItems(for id: MacSidebarItemID) -> [NSMenuItem] {
+        guard session.isReadOnly == false else { return [] }
+        var items: [NSMenuItem] = []
+        func add(_ title: String, _ identifier: String, _ action: Selector, _ object: String? = nil) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.identifier = NSUserInterfaceItemIdentifier(identifier)
+            item.representedObject = object
+            items.append(item)
+        }
+        switch id {
+        case .section(.types): break
+        case .collection(let collection) where HideableType.collections.contains(collection):
+            add(String(localized: "Hide \"\(collection.title)\""), "type-row.hide", #selector(hideCollection(_:)), collection.rawValue)
+        case .entryType(let typeID):
+            guard let type = session.entryTypeCatalog.type(withID: typeID) else { return [] }
+            add(String(localized: "New Entry"), "type-row.new-entry", #selector(newEntryOfRowType(_:)), typeID)
+            items.append(.separator())
+            add(String(localized: "Edit \"\(type.displayName)\"…"), "type-row.edit", #selector(editType(_:)), typeID)
+            add(String(localized: "Remove \"\(type.displayName)\"…"), "type-row.remove", #selector(removeType(_:)), typeID)
+        default: return []
+        }
+        if items.isEmpty == false { items.append(.separator()) }
+        add(String(localized: "New Type…"), "type-row.new", #selector(newType(_:)))
+        add(String(localized: "Manage Types…"), "type-row.manage", #selector(manageAllTypes(_:)))
+        return items
+    }
+
+    private static let typeActions: Set<Selector> = [
+        #selector(newType(_:)), #selector(manageAllTypes(_:)), #selector(editType(_:)), #selector(removeType(_:)),
+        #selector(hideCollection(_:)), #selector(newEntryOfRowType(_:)),
+    ]
+
+    @objc private func newType(_ sender: Any?) { workspaceCommands.manageTypes(.new) }
+    @objc private func manageAllTypes(_ sender: Any?) { workspaceCommands.manageTypes() }
+    @objc private func editType(_ sender: NSMenuItem) {
+        guard let typeID = sender.representedObject as? String else { return }
+        workspaceCommands.manageTypes(.edit(typeID: typeID))
+    }
+    @objc private func removeType(_ sender: NSMenuItem) {
+        guard let typeID = sender.representedObject as? String else { return }
+        workspaceCommands.manageTypes(.remove(typeID: typeID))
+    }
+    @objc private func newEntryOfRowType(_ sender: NSMenuItem) {
+        guard let type = sender.entryType(in: session) else { return }
+        workspaceCommands.newEntry(ofType: type)
+    }
+    @objc private func hideCollection(_ sender: NSMenuItem) {
+        guard validateMenuItem(sender),
+              let collection = (sender.representedObject as? String).flatMap(DatabaseCollection.init(rawValue:)) else { return }
+        do {
+            try session.setHidden(true, .collection(collection))
+            Task { [session] in await session.saveHandlingError() }
+        } catch {
+            session.presentSaveError(error)
+        }
+    }
+
+    // MARK: - Groups
 
     func contextMenuItems(forGroupID groupID: UUID) -> [NSMenuItem] {
         let actions = MacSidebarGroupActions(groupID: groupID, session: session)
@@ -674,6 +747,7 @@ final class MacSidebarViewController: NSViewController, NSOutlineViewDataSource,
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if let action = menuItem.action, Self.typeActions.contains(action) { return workspaceCommands.canManageTypes }
         guard presentation.freezesWorkspace(session) == false,
               let groupID = menuItem.representedObject as? UUID else { return false }
         let actions = MacSidebarGroupActions(groupID: groupID, session: session)
@@ -747,6 +821,7 @@ private extension MacSidebarSelection {
     var itemID: MacSidebarItemID {
         switch self {
         case .collection(let collection): .collection(collection)
+        case .entryType(let typeID): .entryType(typeID)
         case .group(let groupID): .group(groupID)
         case .tag(let tag): .tag(tag)
         }
@@ -762,7 +837,12 @@ final class MacSidebarHeaderCellView: NSTableCellView {
 
     let disclosureButton = NSButton()
     let showButton = NSButton(title: String(localized: "Show"), target: nil, action: nil)
+    /// The Types section's New Type… button, hidden while the section takes none.
+    let addButton = NSButton()
     var onToggle: (@MainActor () -> Void)?
+    var onAdd: (@MainActor () -> Void)? {
+        didSet { refreshDisclosure() }
+    }
     var isFolded = false {
         didSet { refreshDisclosure() }
     }
@@ -786,7 +866,17 @@ final class MacSidebarHeaderCellView: NSTableCellView {
         showButton.contentTintColor = .secondaryLabelColor
         showButton.target = self
         showButton.action = #selector(toggle(_:))
-        for view in [field, disclosureButton, showButton] {
+        addButton.isBordered = false
+        addButton.imagePosition = .imageOnly
+        addButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: String(localized: "New Type…"))
+        addButton.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+        addButton.contentTintColor = .secondaryLabelColor
+        addButton.toolTip = String(localized: "New Type…")
+        addButton.setAccessibilityLabel(String(localized: "New Type…"))
+        addButton.setAccessibilityIdentifier("sidebar.types.add")
+        addButton.target = self
+        addButton.action = #selector(add(_:))
+        for view in [field, disclosureButton, showButton, addButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -799,6 +889,8 @@ final class MacSidebarHeaderCellView: NSTableCellView {
             showButton.leadingAnchor.constraint(greaterThanOrEqualTo: disclosureButton.trailingAnchor, constant: 4),
             showButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
             showButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            addButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            addButton.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         refreshDisclosure()
     }
@@ -813,6 +905,12 @@ final class MacSidebarHeaderCellView: NSTableCellView {
         disclosureButton.setAccessibilityLabel(title)
         disclosureButton.toolTip = title
         showButton.isHidden = isFolded == false
+        // Folded, the same corner shows the section again.
+        addButton.isHidden = isFolded || onAdd == nil
+    }
+
+    @objc private func add(_ sender: Any?) {
+        onAdd?()
     }
 
     @objc private func toggle(_ sender: Any?) {

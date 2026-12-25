@@ -112,21 +112,21 @@ struct MacEntryEditorView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("entry-edit.unavailable")
             }
-            if form.offersTemplates || form.showsLoginFields {
+            if form.offersTypes || form.showsLoginFields {
                 MacDetailCard {
-                    if form.offersTemplates {
-                        templateRow
+                    if form.offersTypes {
+                        typeRow
                     }
-                    if form.showsLoginFields {
-                        usernameRow
-                        passwordRow
-                        websiteRows
+                    if form.entryType == nil {
+                        usernameRow()
+                        passwordRow()
+                        websiteRows()
                         verificationCodeRows
                     }
                 }
             }
-            if leadsWithTemplateFields {
-                customFieldsCard
+            if let type = form.entryType {
+                typeFieldsCard(type)
             }
             MacDetailCard {
                 notesRow
@@ -134,9 +134,7 @@ struct MacEntryEditorView: View {
                 groupRow
                 expiryRow
             }
-            if leadsWithTemplateFields == false {
-                customFieldsCard
-            }
+            customFieldsCard
             if form.attachments.isEmpty == false {
                 MacDetailCard {
                     ForEach(Array(form.attachments.enumerated()), id: \.element.id) { index, attachment in
@@ -230,8 +228,9 @@ struct MacEntryEditorView: View {
 
     // MARK: - Main card
 
-    private var usernameRow: some View {
-        MacDetailRow(label: String(localized: "Username"), isFirst: form.offersTemplates == false) {
+    private func usernameRow(isFirst: Bool = false) -> some View {
+        MacDetailRow(label: form.typeLabel(forStandardField: "UserName") ?? String(localized: "Username"),
+                     isFirst: isFirst || form.offersTypes == false) {
             if form.isProtected(.username) {
                 MacEditorSecretField(
                     title: String(localized: "Username"), text: $form.username,
@@ -250,8 +249,8 @@ struct MacEntryEditorView: View {
         }
     }
 
-    private var passwordRow: some View {
-        MacDetailRow(label: String(localized: "Password")) {
+    private func passwordRow(isFirst: Bool = false) -> some View {
+        MacDetailRow(label: form.typeLabel(forStandardField: "Password") ?? String(localized: "Password"), isFirst: isFirst) {
             HStack(spacing: 12) {
                 MacEditorSecretField(
                     title: String(localized: "Password"), text: $form.password, isVisible: session.isPasswordVisible,
@@ -280,8 +279,8 @@ struct MacEntryEditorView: View {
     }
 
     @ViewBuilder
-    private var websiteRows: some View {
-        MacDetailRow(label: String(localized: "Website"), alignsTop: true) {
+    private func websiteRows(isFirst: Bool = false) -> some View {
+        MacDetailRow(label: form.typeLabel(forStandardField: "URL") ?? String(localized: "Website"), isFirst: isFirst, alignsTop: true) {
             VStack(alignment: .leading, spacing: 6) {
                 if form.isProtected(.url) {
                     MacEditorSecretField(
@@ -448,7 +447,7 @@ struct MacEntryEditorView: View {
     // MARK: - Second card
 
     private var notesRow: some View {
-        MacDetailRow(label: String(localized: "Notes"), isFirst: true, minHeight: 80, alignsTop: true) {
+        MacDetailRow(label: form.typeLabel(forStandardField: "Notes") ?? String(localized: "Notes"), isFirst: true, minHeight: 80, alignsTop: true) {
             if session.masks(.notes) {
                 // A masked multi-line field cannot be edited in place, so the value stays out until revealed.
                 Text(verbatim: PasswordVisualStyle.concealedText)
@@ -549,17 +548,56 @@ struct MacEntryEditorView: View {
         }
     }
 
-    /// A template's own fields are what the entry is for, so they come right after the first card.
-    private var leadsWithTemplateFields: Bool {
-        form.template.fields.isEmpty == false
+    /// The type's fields in its order, then the login fields it lacks but the entry fills.
+    private func typeFieldsCard(_ type: EntryType) -> some View {
+        MacDetailCard {
+            ForEach(Array(type.fields.enumerated()), id: \.offset) { position, field in
+                typeFieldRow(field, isFirst: position == 0)
+            }
+            if type.field(forKey: "UserName") == nil, form.showsLoginField("UserName") { usernameRow() }
+            if type.field(forKey: "Password") == nil, form.showsLoginField("Password") { passwordRow() }
+            if type.field(forKey: "URL") == nil, form.showsLoginField("URL") { websiteRows() }
+            if form.showsVerificationCodeField { verificationCodeRows }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(type.displayName))
+        .accessibilityIdentifier("entry-edit.type-fields")
+    }
+
+    @ViewBuilder
+    private func typeFieldRow(_ field: EntryType.Field, isFirst: Bool) -> some View {
+        switch field.key {
+        case _ where field.kind == .divider:
+            VStack(alignment: .leading, spacing: 0) {
+                if isFirst == false { Divider() }
+                Text(field.label)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, metrics.rowPadding)
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case "UserName": usernameRow(isFirst: isFirst)
+        case "Password": passwordRow(isFirst: isFirst)
+        case "URL": websiteRows(isFirst: isFirst)
+        // The Notes row below, under the type's label.
+        case "Notes": EmptyView()
+        default:
+            if let index = form.customFields.firstIndex(where: { $0.typeField?.key == field.key }) {
+                customFieldRow(form.customFields[index], index: index, isFirst: isFirst)
+            }
+        }
     }
 
     @ViewBuilder
     private var customFieldsCard: some View {
-        if form.customFields.isEmpty == false {
+        let rows = Array(form.customFields.enumerated()).filter { $0.element.typeField == nil }
+        if rows.isEmpty == false {
             MacDetailCard {
-                ForEach(Array(form.customFields.enumerated()), id: \.element.id) { index, field in
-                    customFieldRow(field, index: index)
+                ForEach(rows, id: \.element.id) { index, field in
+                    customFieldRow(field, index: index, isFirst: index == rows.first?.offset)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -567,14 +605,16 @@ struct MacEntryEditorView: View {
         }
     }
 
-    private var templateRow: some View {
+    private var typeRow: some View {
         MacDetailRow(label: String(localized: "Type"), isFirst: true) {
             Picker("Type", selection: Binding(
-                get: { form.template },
-                set: { form.applyTemplate($0) }
+                get: { form.entryType?.id ?? "" },
+                set: { id in form.applyType(form.entryTypes.first { $0.id == id }) }
             )) {
-                ForEach(EntryTemplate.allCases) { template in
-                    Text(template.displayName).tag(template)
+                Text("Login").tag("")
+                Divider()
+                ForEach(form.entryTypes) { type in
+                    Text(verbatim: type.displayName).tag(type.id)
                 }
             }
             .labelsHidden()
@@ -668,11 +708,8 @@ struct MacEntryEditorView: View {
 
     // MARK: - Custom fields
 
-    private func customFieldRow(_ field: EntryEditViewModel.CustomField, index: Int) -> some View {
-        MacEditorCustomFieldRow(
-            session: session, field: field, index: index,
-            isLast: index == form.customFields.count - 1
-        )
+    private func customFieldRow(_ field: EntryEditViewModel.CustomField, index: Int, isFirst: Bool) -> some View {
+        MacEditorCustomFieldRow(session: session, field: field, index: index, isFirst: isFirst)
     }
 
     // MARK: - Attachments
@@ -977,26 +1014,37 @@ private struct MacEditorCustomFieldRow: View {
     let session: MacEntryEditorSession
     let field: EntryEditViewModel.CustomField
     let index: Int
-    let isLast: Bool
+    let isFirst: Bool
     @Environment(\.macDetailMetrics) private var metrics
 
     private var form: EntryEditViewModel { session.form }
-    private var name: String { field.key.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var typeLabel: String? { form.label(for: field) }
+    private var name: String { typeLabel ?? field.key.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isRevealed: Bool { session.revealedCustomFieldIDs.contains(field.id) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if index > 0 { Divider() }
+            if isFirst == false { Divider() }
             HStack(spacing: metrics.columnGap) {
-                TextField("Field Name", text: binding(\.key))
-                    .textFieldStyle(.roundedBorder)
-                    .labelsHidden()
-                    .font(.callout)
-                    .multilineTextAlignment(.trailing)
-                    .autocorrectionDisabled()
-                    .frame(width: metrics.labelWidth)
-                    .accessibilityLabel(Text("Field Name"))
-                    .accessibilityIdentifier("entry-edit.custom-field.name-field.\(index)")
+                if let typeLabel {
+                    // The type names its fields; renaming one here would take it out of the type.
+                    Text(typeLabel)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(2)
+                        .frame(width: metrics.labelWidth, alignment: .trailing)
+                } else {
+                    TextField("Field Name", text: binding(\.key))
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
+                        .font(.callout)
+                        .multilineTextAlignment(.trailing)
+                        .autocorrectionDisabled()
+                        .frame(width: metrics.labelWidth)
+                        .accessibilityLabel(Text("Field Name"))
+                        .accessibilityIdentifier("entry-edit.custom-field.name-field.\(index)")
+                }
                 valueField
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 2) {
@@ -1044,7 +1092,21 @@ private struct MacEditorCustomFieldRow: View {
     private var valueField: some View {
         let label = name.isEmpty ? String(localized: "Field Value") : name
         Group {
-            if field.isProtected && isRevealed == false {
+            if isMultiline, field.isProtected, isRevealed == false, field.value.isEmpty == false {
+                // A concealed field would drop the line breaks, so the value stays out until revealed.
+                Text(verbatim: PasswordVisualStyle.concealedText)
+                    .font(.body.monospaced())
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else if isMultiline {
+                TextEditor(text: binding(\.value))
+                    .font(field.isProtected ? .body.monospaced() : .body)
+                    .scrollContentBackground(.hidden)
+                    .padding(4)
+                    .frame(minHeight: 62)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color(nsColor: .separatorColor)))
+            } else if field.isProtected && isRevealed == false {
                 SecureField(label, text: binding(\.value))
             } else {
                 TextField(label, text: binding(\.value))
@@ -1057,6 +1119,8 @@ private struct MacEditorCustomFieldRow: View {
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityIdentifier("entry-edit.custom-field.value-field.\(index)")
     }
+
+    private var isMultiline: Bool { field.typeField?.kind == .multiline || field.value.contains("\n") }
 
     private var protectLabel: String {
         name.isEmpty ? String(localized: "Protect Field") : String(localized: "Protect field \(name)")

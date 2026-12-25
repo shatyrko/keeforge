@@ -78,6 +78,7 @@ enum KDBXParser {
             entries: document.root.entries.map { entry($0, sessionKey: sessionKey) },
             groups: document.root.groups.map { group($0, sessionKey: sessionKey) },
             recycleBinUUID: meta.recycleBinUUID,
+            entryTemplatesGroupUUID: meta.entryTemplatesGroupUUID,
             unknownXML: document.root.unknownXML
         )
         return (root, meta)

@@ -43,6 +43,10 @@ final class MacWorkspacePresentation {
     /// File ▸ Export Unencrypted…
     var textExport = false
     var isShowingDatabaseDetails = false
+    /// The Manage Types sheet.
+    var isManagingTypes = false
+    /// What the sheet opens on: a new type's form, or a type's.
+    var managedTypesRequest: MacEntryTypesModel.Request?
     /// Database ▸ Change Master Key…: Database Settings opens on Security with the master-key sheet on top.
     var masterKeyChangeRequested = false
     var presentedSaveError: DatabaseSaveError?
@@ -67,16 +71,21 @@ final class MacWorkspacePresentation {
     private(set) var entryHistory: MacEntryHistorySession?
     private(set) var lifetimeID = UUID()
 
-    func beginNewEntry(in database: DatabaseViewModel) {
+    /// `chosen` nil starts with the type selected in the sidebar, or as a login; `.some(nil)` is a login.
+    func beginNewEntry(ofType chosen: EntryType?? = nil, in database: DatabaseViewModel) {
         guard entryEditor == nil, DatabaseCommands(session: database).canNewEntry,
               let targetID = database.workspace.selectedGroupID ?? database.workspaceRootGroupID,
               database.group(withID: targetID) != nil else { return }
-        openEntryEditor(EntryEditViewModel(
+        let selectedTypeID = database.workspace.selectedEntryTypeID
+        let type = chosen ?? selectedTypeID.flatMap(database.entryTypeCatalog.type(withID:))
+        let opened = openEntryEditor(EntryEditViewModel(
             createIn: targetID,
             knownTags: database.tagsInDisplayOrder,
             inheritedTags: database.inheritedTags(forGroupID: targetID),
-            offersTemplates: true
+            typeOptions: database.entryTypeOptions(startingWith: type)
         ), in: database)
+        // The list of a type also shows the entry made there.
+        if opened, selectedTypeID != nil, selectedTypeID == type?.id { selectsCreatedEntryInPlace = true }
     }
 
     func beginEntryEdit(entryID: UUID, in database: DatabaseViewModel) {
@@ -85,7 +94,8 @@ final class MacWorkspacePresentation {
         openEntryEditor(EntryEditViewModel(
             editing: entry, sessionKey: key,
             knownTags: database.tagsInDisplayOrder,
-            inheritedTags: database.inheritedTags(forEntryID: entryID)
+            inheritedTags: database.inheritedTags(forEntryID: entryID),
+            typeOptions: database.entryTypeOptions(for: entry)
         ), in: database)
     }
 
@@ -171,15 +181,16 @@ final class MacWorkspacePresentation {
         session.isSaving || currentEntryEditor(in: session) != nil
     }
 
-    /// A New Group, icon, group editor, move, Import, Merge, Export or Database Settings sheet is requested or up.
+    /// A New Group, icon, group editor, move, Manage Types, Import, Merge, Export or Database Settings sheet is requested or up.
     var hasWorkspaceSheet: Bool { passwordImport || fileMerge || hasSheetOtherThanFilePickers }
 
     var hasSheetOtherThanImport: Bool { fileMerge || hasSheetOtherThanFilePickers }
     var hasSheetOtherThanFileMerge: Bool { passwordImport || hasSheetOtherThanFilePickers }
 
-    /// A New Group, icon, group editor, move, Export or Database Settings sheet is requested or up.
+    /// A New Group, icon, group editor, move, Manage Types, Export or Database Settings sheet is requested or up.
     private var hasSheetOtherThanFilePickers: Bool {
         textExport || isShowingNewGroupSheet || entryIconID != nil || groupEditor != nil || pendingMove != nil || isShowingDatabaseDetails
+            || isManagingTypes
     }
 
     /// File ▸ Save while the editor is open: the editor's Save, which writes the database too.
@@ -191,7 +202,9 @@ final class MacWorkspacePresentation {
 
     /// Where a saved New Entry or Duplicate lands once the editor sheet completes.
     func showCreatedEntry(_ entryID: UUID, in database: DatabaseViewModel) {
-        if selectsCreatedEntryInPlace {
+        // The form may have left the type whose list it was opened from.
+        let isListed = database.workspace.selectedEntryTypeID.map { $0 == database.entryTypeID(ofEntry: entryID) } ?? true
+        if selectsCreatedEntryInPlace, isListed {
             database.workspace.selectedEntryID = entryID
         } else {
             database.revealEntry(entryID)
@@ -256,6 +269,17 @@ final class MacWorkspacePresentation {
             knownTags: database.tagsInDisplayOrder
         )
         groupEditor?.configureParent(in: database)
+    }
+
+    /// `request` nil opens the list of types.
+    func beginManagingTypes(_ request: MacEntryTypesModel.Request? = nil) {
+        managedTypesRequest = request
+        isManagingTypes = true
+    }
+
+    func endManagingTypes() {
+        isManagingTypes = false
+        managedTypesRequest = nil
     }
 
     func beginNewGroup(parentID: UUID? = nil) {
@@ -385,6 +409,7 @@ final class MacWorkspacePresentation {
         textExport = false
         isShowingDatabaseDetails = false
         masterKeyChangeRequested = false
+        endManagingTypes()
         presentedSaveError = nil
         isCloudReconnectInFlight = false
         serverCredentialPrompt.finish(connected: false)

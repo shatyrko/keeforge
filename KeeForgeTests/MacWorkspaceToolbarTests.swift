@@ -10,7 +10,7 @@ final class MacWorkspaceToolbarTests: XCTestCase {
         defer { window.close() }
         XCTAssertEqual(toolbar.toolbar.items.map(\.itemIdentifier.rawValue), [
             "sidebar.left", "workspace.sidebar-separator", "workspace.search", "entry-list.add-entry",
-            "database.read-only-indicator", "workspace.list-separator",
+            "entry-list.add-entry-of-type", "database.read-only-indicator", "workspace.list-separator",
             NSToolbarItem.Identifier.flexibleSpace.rawValue, "workspace.database-title",
             NSToolbarItem.Identifier.flexibleSpace.rawValue, "workspace.database-status",
             "database-details.button", "database.cloud-sync-now", "lock.button",
@@ -28,6 +28,7 @@ final class MacWorkspaceToolbarTests: XCTestCase {
         let labels = [
             "sidebar.left": "Hide Sidebar", "lock.button": "Lock Database",
             "database.read-only-indicator": "Read-only database", "entry-list.add-entry": "New Entry",
+            "entry-list.add-entry-of-type": "New Entry of Type",
             "database-details.button": "Database Settings", "database.cloud-sync-now": "Sync Now",
         ]
         for (identifier, label) in labels {
@@ -150,10 +151,10 @@ final class MacWorkspaceToolbarTests: XCTestCase {
     func testTheSearchFieldFitsTheListAndTheStatusIsPlainText() async throws {
         let (toolbar, window) = try await makeToolbar()
         defer { window.close() }
-        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 320, isSidebarCollapsed: false), 252)
-        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 260, isSidebarCollapsed: false), 192,
+        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 320, isSidebarCollapsed: false), 216)
+        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 260, isSidebarCollapsed: false), 156,
                        "Search and New Entry fit the list's minimum width")
-        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 400, isSidebarCollapsed: true), 192,
+        XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 400, isSidebarCollapsed: true), 156,
                        "Beside the window controls and the sidebar toggle, the same field as beside a shown sidebar")
         XCTAssertEqual(MacWorkspaceToolbar.searchFieldWidth(listWidth: 260, isSidebarCollapsed: true), 90,
                        "Too narrow for a field: the system collapses it to an icon")

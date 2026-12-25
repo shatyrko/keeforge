@@ -622,6 +622,9 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
 
     // MARK: - Context menu
 
+    /// The entries the open menu's Set Type changes.
+    private var menuTypeTargets: Set<UUID> = []
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let row = tableView.clickedRow
@@ -671,6 +674,8 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             }
         }
         items.append(favorite)
+        let typed = picked.filter { session.isEntryTypeDefinition($0) == false }
+        if typed.isEmpty == false { items.append(typeMenuItem(for: typed)) }
         if snapshot?.mode == .collection(.passwordReport) {
             items.append(reportExclusionItem(for: picked, representing: nil))
         }
@@ -686,6 +691,27 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         item.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.reportExclusionIdentifier)
         item.representedObject = entryID
         return item
+    }
+
+    /// Set Type ▸ Login and the types, the one all of `entryIDs` have checked.
+    private func typeMenuItem(for entryIDs: Set<UUID>) -> NSMenuItem {
+        let item = NSMenuItem(title: String(localized: "Set Type"), action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.typeIdentifier)
+        let menu = NSMenu(title: item.title)
+        MacEntryTypeMenu.fill(menu, session: session, action: #selector(setRowType(_:)), target: self)
+        for choice in menu.items {
+            guard let type = choice.entryType(in: session) else { continue }
+            choice.state = EntryRowActions.haveType(type, entryIDs: entryIDs, session: session) ? .on : .off
+        }
+        // The rows the menu was opened for, whatever is selected when it closes.
+        menuTypeTargets = entryIDs
+        item.submenu = menu
+        return item
+    }
+
+    @objc private func setRowType(_ sender: NSMenuItem) {
+        guard validateMenuItem(sender), let type = sender.entryType(in: session) else { return }
+        EntryRowActions.setType(type, entryIDs: menuTypeTargets, session: session)
     }
 
     /// Copies, then the edits, then Delete, each group after a separator. The
@@ -741,6 +767,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             add(1, actions.favoriteTitle, EntryRowActions.favoriteIdentifier, #selector(toggleRowFavorite(_:)),
                 key: "f", modifiers: [.command, .shift])
         }
+        if actions.canSetType { groups[1].append(typeMenuItem(for: [entryID])) }
         if actions.canMove, snapshot?.mode == .collection(.passwordReport) {
             groups[1].append(reportExclusionItem(for: [entryID], representing: entryID))
         }
@@ -768,6 +795,9 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         if menuItem.action == #selector(deleteSelectedRows(_:)) {
             if case .entries = session.deletableSelection { return true }
             return false
+        }
+        if menuItem.action == #selector(setRowType(_:)) {
+            return session.isReadOnly == false && menuItem.entryType(in: session) != nil
         }
         guard let entryID = menuItem.representedObject as? UUID, session.entry(withID: entryID) != nil else {
             return false
@@ -1493,7 +1523,7 @@ final class MacEntryListEmptyView: NSView {
     /// How far the block sits above the column's centre, as the boards draw each state.
     static func lift(for state: MacEntryListSnapshot.EmptyState?) -> CGFloat {
         switch state {
-        case .noVerificationCodes, .noPasskeys, .noFavorites, .noDatabaseEntries, .noGroupEntries: 45
+        case .noLogins, .noEntriesOfType, .noVerificationCodes, .noPasskeys, .noFavorites, .noDatabaseEntries, .noGroupEntries: 45
         case .noTagEntries, .recycleBinEmpty: 25
         case .searchPrompt, .noResults: 8
         case .noGroupSelected, .checkingPasswords, .nothingReported, .leaksNotChecked, .leaksPartlyChecked, nil: 0

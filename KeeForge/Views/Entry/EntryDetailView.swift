@@ -232,7 +232,8 @@ struct EntryDetailView: View {
                                         editing: currentEntry,
                                         sessionKey: currentSessionKey,
                                         knownTags: viewModel.tagsInDisplayOrder,
-                                        inheritedTags: viewModel.inheritedTags(forEntryID: entryID)
+                                        inheritedTags: viewModel.inheritedTags(forEntryID: entryID),
+                                        typeOptions: viewModel.entryTypeOptions(for: currentEntry)
                                     )
                                     viewModel.workspace.present(.entry(editor))
                                 }

@@ -255,6 +255,15 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     @objc func newEntry(_ sender: Any?) { commands.newEntry() }
+    @objc func newEntryOfType(_ sender: NSMenuItem) {
+        guard let type = sender.entryType(in: session) else { return }
+        workspaceCommands.newEntry(ofType: type)
+    }
+    @objc func setTypeOfSelection(_ sender: NSMenuItem) {
+        guard let type = sender.entryType(in: session) else { return }
+        workspaceCommands.setType(type)
+    }
+    @objc func manageTypes(_ sender: Any?) { workspaceCommands.manageTypes() }
     @objc func newGroup(_ sender: Any?) { commands.newGroup() }
     @objc func saveDatabase(_ sender: Any?) { workspaceCommands.save() }
     @objc func closeDatabase(_ sender: Any?) {
@@ -384,6 +393,13 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
             item.title = workspacePresentation.isSidebarCollapsed ? String(localized: "Show Sidebar") : String(localized: "Hide Sidebar")
             return isCommandTarget() && workspace.splitViewController != nil
         case #selector(newEntry): return commands.canNewEntry
+        case #selector(newEntryOfType): return commands.canNewEntry && item.entryType(in: session) != nil
+        case #selector(setTypeOfSelection):
+            let targets = workspaceCommands.typeTargets
+            guard targets.isEmpty == false, let type = item.entryType(in: session) else { return false }
+            item.state = EntryRowActions.haveType(type, entryIDs: targets, session: session) ? .on : .off
+            return true
+        case #selector(manageTypes): return workspaceCommands.canManageTypes
         case #selector(newGroup): return commands.canNewGroup
         case #selector(saveDatabase): return workspaceCommands.canSave
         case #selector(closeDatabase): return commands.canCloseDatabase
@@ -410,10 +426,10 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
             return workspaceCommands.canShowCollection
         case #selector(showVerificationCodes):
             item.state = workspaceCommands.isShowing(.verificationCodes) ? .on : .off
-            return workspaceCommands.canShowCollection
+            return workspaceCommands.canShow(.verificationCodes)
         case #selector(showPasskeys):
             item.state = workspaceCommands.isShowing(.passkeys) ? .on : .off
-            return workspaceCommands.canShowCollection
+            return workspaceCommands.canShow(.passkeys)
         case #selector(showFavorites):
             item.state = workspaceCommands.isShowing(.favorites) ? .on : .off
             return workspaceCommands.canShowCollection

@@ -69,6 +69,7 @@ final class MacWorkspaceSheets {
         _ = presentation.fileMerge
         _ = presentation.textExport
         _ = presentation.isShowingDatabaseDetails
+        _ = presentation.isManagingTypes
         _ = presentation.masterKeyChangeRequested
     }
 
@@ -80,6 +81,7 @@ final class MacWorkspaceSheets {
         if let id = presentation.entryIconID { return "icon-\(id)" }
         if let editor = presentation.groupEditor { return "edit-\(editor.id)" }
         if let pending = presentation.pendingMove { return "move-\(pending.id)" }
+        if presentation.isManagingTypes { return "types" }
         if presentation.isShowingDatabaseDetails { return "details" }
         return nil
     }
@@ -191,6 +193,12 @@ final class MacWorkspaceSheets {
             shell.canConfirm = model.canConfirm
             picker.onSelectionChange = { [weak shell] in shell?.canConfirm = model.canConfirm }
             picker.onDoubleClick = { [weak shell] in shell?.performDefault() }
+        } else if id == "types" {
+            let model = MacEntryTypesModel(session: session, request: presentation.managedTypesRequest) { [weak self] in
+                self?.presentation.endManagingTypes()
+            }
+            shell = MacFormSheetController(title: String(localized: "Manage Types"), content: MacEntryTypesView(model: model),
+                                           size: NSSize(width: 560, height: 520), showsFooter: false)
         } else {
             let model = MacDatabaseSettingsModel(reference: session.databaseReference, session: session)
             let settings = MacDatabaseSettingsSheet(model: model)
@@ -266,6 +274,7 @@ final class MacWorkspaceSheets {
         else if id.hasPrefix("icon-") { presentation.entryIconID = nil }
         else if id.hasPrefix("edit-") { presentation.groupEditor = nil }
         else if id.hasPrefix("move-") { presentation.pendingMove = nil }
+        else if id == "types" { presentation.endManagingTypes() }
         else if id == "details" { presentation.isShowingDatabaseDetails = false; presentation.masterKeyChangeRequested = false }
     }
 

@@ -60,10 +60,11 @@ Apple renames some of these, and KeeForge follows Apple:
 | notes | Notizen | notes | notas | note | заметки | メモ | 备注 | 備註 |
 | tag | Tag | tag | etiqueta | tag | тег | タグ | 标签 | 標籤 |
 | favorite / Favorites | Favorit / Favoriten | favori / Favoris | favorito / Favoritos | preferito / Preferiti | избранное / Избранное | お気に入り | 收藏 / 个人收藏 | 喜好項目 |
-| credit card (entry template) | Kreditkarte | carte de crédit | tarjeta de crédito | carta di credito | кредитная карта | クレジットカード | 信用卡 | 信用卡 |
-| bank account (entry template) | Bankkonto | compte bancaire | cuenta bancaria | conto bancario | банковский счёт | 銀行口座 | 银行账户 | 銀行帳戶 |
-| identity document (entry template) | Ausweisdokument | pièce d'identité | documento de identidad | documento d'identità | удостоверение личности | 身分証明書 | 身份证件 | 身分證件 |
-| secure note (entry template) | sichere Notiz | note sécurisée | nota segura | nota sicura | защищённая заметка | セキュアメモ | 安全备注 | 安全備註 |
+| credit card (entry type) | Kreditkarte | carte de crédit | tarjeta de crédito | carta di credito | кредитная карта | クレジットカード | 信用卡 | 信用卡 |
+| bank account (entry type) | Bankkonto | compte bancaire | cuenta bancaria | conto bancario | банковский счёт | 銀行口座 | 银行账户 | 銀行帳戶 |
+| Wi-Fi network (entry type) | WLAN-Netzwerk | réseau Wi-Fi | red Wi-Fi | rete Wi-Fi | сеть Wi-Fi | Wi-Fi ネットワーク | Wi-Fi 网络 | Wi-Fi 網路 |
+| type (kind of entry) / Types | Typ / Typen | type / Types | tipo / Tipos | tipo / Tipi | тип / Типы | 種類 | 类型 | 類型 |
+| secure note (entry type) | sichere Notiz | note sécurisée | nota segura | nota sicura | защищённая заметка | セキュアメモ | 安全备注 | 安全備註 |
 | Library (Mac sidebar section: All Entries, Verification Codes) | Bibliothek | Bibliothèque | Biblioteca | Libreria | Библиотека | ライブラリ | 资料库 | 總覽 (not 資料庫, which is database) |
 | attachment | Anhang | pièce jointe | archivo adjunto | allegato | вложение | 添付ファイル | 附件 | 附件 |
 | icon | Symbol | icône | icono | icona | значок | アイコン | 图标 | 圖示 |

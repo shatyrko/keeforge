@@ -1,0 +1,1 @@
+../../../../../KeeForge/Models/EntrySearchQuery.swift

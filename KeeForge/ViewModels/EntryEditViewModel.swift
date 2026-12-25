@@ -14,6 +14,8 @@ final class EntryEditViewModel {
         /// Carried per field rather than per key so a renamed field stays
         /// protected under its new name.
         var isProtected: Bool
+        /// The type's field this row is for; nil for a field of the entry's own.
+        var typeField: EntryType.Field?
 
         init(id: UUID = UUID(), key: String = "", value: String = "", isProtected: Bool = false) {
             self.id = id
@@ -74,6 +76,8 @@ final class EntryEditViewModel {
     enum Mode: Sendable, Equatable {
         case create(parentGroupID: UUID)
         case edit(entryID: UUID)
+
+        var isEdit: Bool { if case .edit = self { true } else { false } }
     }
 
     struct Snapshot: Equatable, Sendable {
@@ -93,6 +97,8 @@ final class EntryEditViewModel {
         var enrolledOTPAuthURI: String?
         var expiry: Date?
         var attachments: [Attachment]
+        /// Nil in a new entry's form: picking a type there is no unsaved work.
+        var entryTypeID: String?
     }
 
     /// Mutable only in its `.create` payload: the destination group is a
@@ -104,12 +110,17 @@ final class EntryEditViewModel {
     /// and authenticates like an edit rather than like a freshly typed one.
     let isSeededFromExistingEntry: Bool
     let unknownXMLNodeCount: Int
-    /// Only a blank New Entry form offers templates; a duplicate or a code setup already has its fields.
-    let offersTemplates: Bool
-    private(set) var template: EntryTemplate = .login
-    /// The rows a template added, with the name it gave each. While a row keeps that name and
-    /// has no value it is a placeholder: it writes nothing, and switching templates removes it.
-    private var templateFieldKeys: [UUID: String] = [:]
+    /// The types the form offers, the entry's own always among them.
+    let entryTypes: [EntryType]
+    /// Nil is Login, an entry without a type.
+    private(set) var entryType: EntryType?
+    private let originalEntryType: EntryType?
+    private let typeDefaults: @MainActor (EntryType) -> [String: String]
+    /// The rows a type added, with the value it gave each. While a row keeps that value it is
+    /// untouched: switching types removes it, and an empty one writes nothing.
+    private var typeRowDefaults: [UUID: String] = [:]
+    /// The values a type put into the standard fields, taken back with it while unchanged.
+    private var standardFieldDefaults: [String: String] = [:]
 
     var title: String
     var username: String
@@ -195,7 +206,7 @@ final class EntryEditViewModel {
         passkeyCredential: PasskeyCredential? = nil,
         unknownXMLNodeCount: Int = 0,
         isSeededFromExistingEntry: Bool = false,
-        offersTemplates: Bool = false
+        typeOptions: EntryTypeOptions = EntryTypeOptions()
     ) {
         self.mode = mode
         self.title = title
@@ -228,7 +239,11 @@ final class EntryEditViewModel {
         self.passkeyCredential = passkeyCredential
         self.unknownXMLNodeCount = unknownXMLNodeCount
         self.isSeededFromExistingEntry = isSeededFromExistingEntry
-        self.offersTemplates = offersTemplates
+        self.originalEntryType = isSeededFromExistingEntry || mode.isEdit ? typeOptions.current : nil
+        self.typeDefaults = typeOptions.defaults
+        let current = typeOptions.current
+        self.entryTypes = typeOptions.types
+            + (current.map { type in typeOptions.types.contains { $0.id == type.id } ? [] : [type] } ?? [])
         // A create-mode form has nothing saved behind it, so its baseline is
         // the empty entry even when it opens prefilled from another one. That
         // is what lets a duplicate be saved without an edit, and what makes
@@ -270,22 +285,24 @@ final class EntryEditViewModel {
                 totpEncoder: totpEncoder,
                 enrolledOTPAuthURI: nil,
                 expiry: expiryTime,
-                attachments: seededAttachments
+                attachments: seededAttachments,
+                entryTypeID: typeOptions.current?.id
             )
         }
+        if let current { showFields(of: current, withDefaults: originalEntryType == nil) }
     }
 
     convenience init(
         createIn parentGroupID: UUID,
         knownTags: [String] = [],
         inheritedTags: [String] = [],
-        offersTemplates: Bool = false
+        typeOptions: EntryTypeOptions = EntryTypeOptions()
     ) {
         self.init(
             mode: .create(parentGroupID: parentGroupID),
             knownTags: knownTags,
             inheritedTags: inheritedTags,
-            offersTemplates: offersTemplates
+            typeOptions: typeOptions
         )
     }
 
@@ -293,11 +310,12 @@ final class EntryEditViewModel {
         editing entry: KPEntry,
         sessionKey: SymmetricKey,
         knownTags: [String] = [],
-        inheritedTags: [String] = []
+        inheritedTags: [String] = [],
+        typeOptions: EntryTypeOptions = EntryTypeOptions()
     ) {
         let editableCustomFields = Self.editableCustomFields(of: entry)
         let preservedCustomFields = entry.customFields.filter {
-            PasskeyCredential.allFieldKeys.contains($0.key) || $0.key == entry.totpConfig?.keeOTPSource?.fieldName
+            EntryType.isInternalField($0.key) || PasskeyCredential.allFieldKeys.contains($0.key) || $0.key == entry.totpConfig?.keeOTPSource?.fieldName
         }
         let password = (try? entry.password.decrypt(using: sessionKey)) ?? ""
         let totpSecret = (try? entry.totpConfig?.secret.decrypt(using: sessionKey)) ?? ""
@@ -334,14 +352,15 @@ final class EntryEditViewModel {
             expiryTime: entry.enabledExpiryTime,
             attachments: entry.attachments,
             passkeyCredential: entry.passkeyCredential,
-            unknownXMLNodeCount: entry.unknownXML.nodes.count
+            unknownXMLNodeCount: entry.unknownXML.nodes.count,
+            typeOptions: typeOptions
         )
     }
 
     /// A New Entry form prefilled from `entry`, for the Duplicate action.
     ///
     /// Only what the entry editor itself owns is carried over: the basics,
-    /// tags, editable custom fields, and the TOTP configuration. The copy is a
+    /// tags, type, editable custom fields, and the TOTP configuration. The copy is a
     /// new entry, so the original's passkey credential, unknown KeePass XML,
     /// attachments, history, icon, and legacy KeeOTP storage stay with it — a
     /// second entry claiming the same passkey would be a credential the site
@@ -351,7 +370,8 @@ final class EntryEditViewModel {
         sessionKey: SymmetricKey,
         into parentGroupID: UUID,
         knownTags: [String] = [],
-        inheritedTags: [String] = []
+        inheritedTags: [String] = [],
+        typeOptions: EntryTypeOptions = EntryTypeOptions()
     ) {
         let editableCustomFields = Self.editableCustomFields(of: entry)
         let password = (try? entry.password.decrypt(using: sessionKey)) ?? ""
@@ -369,13 +389,19 @@ final class EntryEditViewModel {
             knownTags: knownTags,
             inheritedTags: inheritedTags,
             editableCustomFields: editableCustomFields,
+            preservedCustomFields: entry.customFields.filter { EntryType.isInternalField($0.key) },
+            originalCustomFieldOrder: entry.customFieldOrder.filter {
+                EntryType.isInternalField($0) || editableCustomFields.map(\.key).contains($0)
+            },
+            originalProtectedStringKeys: entry.protectedStringKeys.filter(EntryType.isInternalField),
             protectedStandardFields: Self.protectedStandardFields(of: entry),
             totpSecret: totpSecret,
             totpPeriod: entry.totpConfig?.period ?? 30,
             totpDigits: entry.totpConfig?.digits ?? 6,
             totpAlgorithm: entry.totpConfig?.algorithm ?? .sha1,
             totpEncoder: entry.totpConfig?.encoder ?? .decimal,
-            isSeededFromExistingEntry: true
+            isSeededFromExistingEntry: true,
+            typeOptions: typeOptions
         )
     }
 
@@ -555,7 +581,8 @@ final class EntryEditViewModel {
             tags: normalizedTags(),
             totpConfig: normalizedTOTPConfiguration(),
             expiry: expires ? .at(expiryDate) : .never,
-            attachments: attachmentPayloads()
+            attachments: attachmentPayloads(),
+            entryType: entryType?.id == originalEntryType?.id ? nil : EntryTypeSelection(entryType)
         )
     }
 
@@ -823,38 +850,118 @@ final class EntryEditViewModel {
         customFields.append(CustomField())
     }
 
-    /// Swaps the previous template's placeholders for `newTemplate`'s fields. A row the user
-    /// filled in or renamed stays, and a field whose name is already in use is not added twice.
-    func applyTemplate(_ newTemplate: EntryTemplate) {
-        guard offersTemplates, newTemplate != template else { return }
-        customFields.removeAll(where: isTemplatePlaceholder)
-        templateFieldKeys = templateFieldKeys.filter { id, _ in customFields.contains { $0.id == id } }
-        let usedKeys = Set(customFields.map { $0.key.trimmingCharacters(in: .whitespacesAndNewlines) })
-        for field in newTemplate.fields where usedKeys.contains(field.key) == false {
-            let row = CustomField(key: field.key, isProtected: field.isProtected)
-            templateFieldKeys[row.id] = field.key
-            customFields.append(row)
+    var offersTypes: Bool { entryTypes.isEmpty == false }
+
+    /// Swaps the previous type's untouched rows and values for the new type's. A row the user filled
+    /// in stays, and a field whose name is already in use is not added twice. Only a new entry
+    /// takes a type's default values: an existing one keeps what it holds.
+    func applyType(_ newType: EntryType?) {
+        guard newType?.id != entryType?.id else { return }
+        customFields.removeAll(where: isUntouchedTypeRow)
+        for index in customFields.indices { customFields[index].typeField = nil }
+        for (key, value) in standardFieldDefaults where standardValue(key) == value { setStandardValue("", for: key) }
+        typeRowDefaults = [:]
+        standardFieldDefaults = [:]
+        entryType = nil
+        if let newType {
+            showFields(of: newType, withDefaults: originalEntryType == nil && mode.isEdit == false)
         }
-        template = newTemplate
     }
 
-    /// The form hides the login fields for a template without them, but never one holding a value.
+    /// Lists the type's fields first and in its order, with an empty row for each one the entry lacks.
+    private func showFields(of type: EntryType, withDefaults: Bool) {
+        entryType = type
+        let defaults = withDefaults ? typeDefaults(type) : [:]
+        var rows: [CustomField] = []
+        for field in type.fields where field.kind != .divider {
+            if field.isStandard {
+                guard let value = defaults[field.key], standardValue(field.key).isEmpty else { continue }
+                setStandardValue(value, for: field.key)
+                standardFieldDefaults[field.key] = value
+            } else if additionalURLs.contains(where: { $0.key == field.key }) {
+                continue
+            } else if let index = customFields.firstIndex(where: {
+                $0.key.trimmingCharacters(in: .whitespacesAndNewlines) == field.key
+            }) {
+                var row = customFields[index]
+                row.typeField = field
+                // A stored field keeps its place in the file; only a new entry's rows are sorted.
+                if mode.isEdit || isSeededFromExistingEntry {
+                    customFields[index] = row
+                } else {
+                    customFields.remove(at: index)
+                    rows.append(row)
+                }
+            } else {
+                var row = CustomField(key: field.key, value: defaults[field.key] ?? "", isProtected: field.isProtected)
+                row.typeField = field
+                typeRowDefaults[row.id] = row.value
+                rows.append(row)
+            }
+        }
+        if mode.isEdit || isSeededFromExistingEntry {
+            customFields.append(contentsOf: rows)
+        } else {
+            customFields.insert(contentsOf: rows, at: 0)
+        }
+    }
+
+    private func standardValue(_ key: String) -> String {
+        switch key {
+        case "UserName": username
+        case "Password": password
+        case "URL": url
+        default: notes
+        }
+    }
+
+    private func setStandardValue(_ value: String, for key: String) {
+        switch key {
+        case "UserName": username = value
+        case "Password": password = value
+        case "URL": url = value
+        default: notes = value
+        }
+    }
+
+    /// The form hides a login field the type does not have, but never one holding a value.
+    func showsLoginField(_ key: String) -> Bool {
+        entryType.map { $0.field(forKey: key) != nil } ?? true
+            || (key == "URL" && Self.written(additionalURLs).isEmpty == false)
+            || standardValue(key).isEmpty == false
+    }
+
+    var showsVerificationCodeField: Bool {
+        entryType?.hidesLoginFields != true || hasTOTPSecret
+    }
+
     var showsLoginFields: Bool {
-        template.hidesLoginFields == false
-            || username.isEmpty == false
-            || password.isEmpty == false
-            || url.isEmpty == false
-            || Self.written(additionalURLs).isEmpty == false
-            || hasTOTPSecret
+        ["UserName", "Password", "URL"].contains(where: showsLoginField) || showsVerificationCodeField
     }
 
-    private func isTemplatePlaceholder(_ field: CustomField) -> Bool {
-        field.value.isEmpty && templateFieldKeys[field.id] == field.key
+    /// The type's name for a standard field, else nil.
+    func typeLabel(forStandardField key: String) -> String? {
+        guard let entryType, let field = entryType.field(forKey: key) else { return nil }
+        return entryType.displayLabel(for: field)
     }
 
-    /// The rows a save writes: not a blank row, and not an unfilled template placeholder.
+    /// The type's name for a row, else nil.
+    func label(for field: CustomField) -> String? {
+        guard let entryType, let typeField = field.typeField, typeField.key == field.key else { return nil }
+        return entryType.displayLabel(for: typeField)
+    }
+
+    private func isUntouchedTypeRow(_ field: CustomField) -> Bool {
+        typeRowDefaults[field.id] == field.value && field.typeField?.key == field.key
+    }
+
+    private func isTypePlaceholder(_ field: CustomField) -> Bool {
+        field.value.isEmpty && isUntouchedTypeRow(field)
+    }
+
+    /// The rows a save writes: not a blank row, and not an unfilled one a type added.
     private var writableCustomFields: [CustomField] {
-        customFields.filter { isTemplatePlaceholder($0) == false }
+        customFields.filter { isTypePlaceholder($0) == false }
     }
 
     func removeCustomField(id: UUID) {
@@ -917,7 +1024,13 @@ final class EntryEditViewModel {
             // A row the user added but left untouched is not an edit: it
             // writes nothing, so it must not arm Cancel's discard prompt or
             // let Save append a history version that changes nothing.
-            customFields: writableCustomFields.filter {
+            customFields: customFields.filter {
+                isUntouchedTypeRow($0) == false
+            }.map { field in
+                var field = field
+                field.typeField = nil
+                return field
+            }.filter {
                 $0.key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false || $0.value.isEmpty == false
             },
             totpSecret: totpSecret,
@@ -927,7 +1040,8 @@ final class EntryEditViewModel {
             totpEncoder: totpEncoder,
             enrolledOTPAuthURI: enrolledOTPAuthURI,
             expiry: expires ? expiryDate : nil,
-            attachments: attachments
+            attachments: attachments,
+            entryTypeID: mode.isEdit ? entryType?.id : nil
         )
     }
 
@@ -938,6 +1052,7 @@ final class EntryEditViewModel {
     private func isReservedCustomFieldKey(_ key: String) -> Bool {
         Self.reservedCustomFieldKeys.contains(key)
             || key.hasPrefix("TimeOtp-")
+            || EntryType.isInternalField(key)
             || key == keeOTPSource?.fieldName
             || preservedCustomFields[key] != nil
             || (Self.keeOTPCandidateKeys.contains(key) && seededCustomFieldKeys.contains(key) == false)

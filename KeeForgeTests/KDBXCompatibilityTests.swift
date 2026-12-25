@@ -1282,11 +1282,11 @@ final class KDBXCompatibilityTests: XCTestCase {
     }
 
     @MainActor
-    func test_anEntryCreatedFromATemplate_reloadsAsOrdinaryProtectedCustomFields() throws {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
+    func test_anEntryCreatedFromABuiltInType_reloadsLinkedToItsDefinition() throws {
+        let form = EntryEditViewModel(createIn: UUID(), typeOptions: EntryTypeOptions(types: EntryType.builtIns))
         form.title = "Example Card"
-        form.applyTemplate(.creditCard)
-        for (key, value) in ["CardNumber": "4111 1111 1111 1111", "Expiry": "12/2030", "CVV": "123"] {
+        form.applyType(EntryType.builtIn(withID: "builtin:credit-card"))
+        for (key, value) in ["Card Number": "4111 1111 1111 1111", "Expiration Date": "12/2030", "CVV": "123"] {
             let index = try XCTUnwrap(form.customFields.firstIndex { $0.key == key })
             form.customFields[index].value = value
         }
@@ -1296,13 +1296,13 @@ final class KDBXCompatibilityTests: XCTestCase {
 
         let reloaded = try writeAndReload(draft)
 
-        XCTAssertEqual(reloaded.customFields, ["CardNumber": "4111 1111 1111 1111", "Expiry": "12/2030", "CVV": "123"])
-        XCTAssertEqual(reloaded.customFieldOrder, ["CardNumber", "Expiry", "CVV"])
-        XCTAssertEqual(reloaded.protectedStringKeys.intersection(reloaded.customFields.keys), ["CardNumber", "CVV"])
-        XCTAssertTrue(reloaded.unknownXML.nodes.isEmpty, "A template leaves no marker in the entry")
+        XCTAssertEqual(reloaded.displayCustomFields, ["Card Number": "4111 1111 1111 1111", "Expiration Date": "12/2030", "CVV": "123"])
+        XCTAssertEqual(reloaded.customFields[EntryType.linkKey], EntryTypeEditor.sharedID(for: "builtin:credit-card").kdbxHexString)
+        XCTAssertEqual(reloaded.protectedStringKeys.intersection(reloaded.customFields.keys), ["CVV"])
+        XCTAssertEqual(reloaded.iconID, 66)
         let reopened = EntryEditViewModel(editing: reloaded, sessionKey: entrySessionKey)
-        XCTAssertEqual(reopened.customFields.map(\.key), ["CardNumber", "Expiry", "CVV"])
-        XCTAssertEqual(reopened.customFields.filter(\.isProtected).map(\.key), ["CardNumber", "CVV"])
+        XCTAssertEqual(reopened.customFields.map(\.key), ["Card Number", "Expiration Date", "CVV"])
+        XCTAssertEqual(reopened.customFields.filter(\.isProtected).map(\.key), ["CVV"])
         XCTAssertTrue(reopened.showsLoginFields)
     }
 

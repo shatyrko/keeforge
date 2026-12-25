@@ -1945,113 +1945,155 @@ final class EntryEditViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.entryDraftPayload.expiry, .never)
     }
 
-    // MARK: - Templates
+    // MARK: - Types
 
-    func testATemplateAddsItsFieldsWithProtectionAndOnlyABlankNewEntryOffersOne() throws {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
-        XCTAssertEqual(form.template, .login)
-
-        form.applyTemplate(.creditCard)
-
-        XCTAssertEqual(form.template, .creditCard)
-        XCTAssertEqual(form.customFields.map(\.key), ["CardNumber", "CardHolderName", "Expiry", "CVV", "PIN"])
-        XCTAssertEqual(form.customFields.filter(\.isProtected).map(\.key), ["CardNumber", "CVV", "PIN"])
-        XCTAssertNil(form.saveBlockedMessage)
-
-        let plain = EntryEditViewModel(createIn: UUID())
-        plain.applyTemplate(.creditCard)
-        let duplicate = EntryEditViewModel(duplicating: KPEntry(title: "Card"), sessionKey: sessionKey, into: UUID())
-        duplicate.applyTemplate(.creditCard)
-        let edited = EntryEditViewModel(editing: KPEntry(title: "Card"), sessionKey: sessionKey)
-        edited.applyTemplate(.creditCard)
-        for form in [plain, duplicate, edited] {
-            XCTAssertFalse(form.offersTemplates)
-            XCTAssertEqual(form.template, .login)
-            XCTAssertTrue(form.customFields.isEmpty)
-        }
+    private func builtIn(_ id: String) throws -> EntryType {
+        try XCTUnwrap(EntryType.builtIn(withID: "builtin:\(id)"))
     }
 
-    func testUnfilledTemplateFieldsAreNotAnEditAndAreNotWritten() throws {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
-        form.applyTemplate(.bankAccount)
+    private func newEntryForm(startingWith type: EntryType? = nil) -> EntryEditViewModel {
+        EntryEditViewModel(createIn: UUID(), typeOptions: EntryTypeOptions(types: EntryType.builtIns, current: type))
+    }
+
+    func testATypeAddsItsFieldsInOrderWithProtection() throws {
+        let form = newEntryForm()
+        XCTAssertNil(form.entryType)
+        XCTAssertNil(form.entryDraftPayload.entryType)
+
+        form.applyType(try builtIn("credit-card"))
+
+        XCTAssertEqual(form.customFields.map(\.key), ["Cardholder", "Card Number", "Expiration Date", "CVV", "PIN", "Issuer"])
+        XCTAssertEqual(form.customFields.filter(\.isProtected).map(\.key), ["CVV", "PIN"])
+        XCTAssertEqual(form.entryDraftPayload.entryType?.choice, .builtIn(id: "builtin:credit-card"))
+        XCTAssertNil(form.saveBlockedMessage)
+        XCTAssertEqual(newEntryForm(startingWith: try builtIn("credit-card")).customFields.map(\.key), form.customFields.map(\.key))
+        XCTAssertFalse(EntryEditViewModel(createIn: UUID()).offersTypes)
+    }
+
+    func testUnfilledTypeFieldsAreNotAnEditAndAreNotWritten() throws {
+        let form = newEntryForm()
+        form.applyType(try builtIn("bank-account"))
 
         XCTAssertFalse(form.isDirty)
         XCTAssertFalse(form.canSave)
         XCTAssertTrue(form.entryDraftPayload.customFields.isEmpty)
 
         form.title = "Checking"
-        let iban = try XCTUnwrap(form.customFields.firstIndex { $0.key == "IBAN" })
-        form.customFields[iban].value = "DE00 0000 0000 0000 0000 00"
-        let bank = try XCTUnwrap(form.customFields.firstIndex { $0.key == "BankName" })
+        let number = try XCTUnwrap(form.customFields.firstIndex { $0.key == "Account Number" })
+        form.customFields[number].value = "0000"
+        let bank = try XCTUnwrap(form.customFields.firstIndex { $0.key == "Bank Name" })
         form.customFields[bank].value = "Example Bank"
 
         let payload = form.entryDraftPayload
         XCTAssertTrue(form.canSave)
-        XCTAssertEqual(payload.customFields, ["BankName": "Example Bank", "IBAN": "DE00 0000 0000 0000 0000 00"])
-        XCTAssertEqual(payload.customFieldOrder, ["BankName", "IBAN"])
-        XCTAssertEqual(payload.protectedCustomFieldKeys, ["IBAN"])
-
-        form.customFields[iban].value = ""
-        XCTAssertEqual(form.entryDraftPayload.customFields, ["BankName": "Example Bank"])
-        XCTAssertEqual(form.entryDraftPayload.protectedCustomFieldKeys, [])
+        XCTAssertEqual(payload.customFields, ["Bank Name": "Example Bank", "Account Number": "0000"])
+        XCTAssertEqual(payload.customFieldOrder, ["Bank Name", "Account Number"])
+        XCTAssertEqual(payload.protectedCustomFieldKeys, ["Account Number"])
     }
 
-    func testSwitchingTemplatesKeepsWhatTheUserFilledOrRenamed() throws {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
-        form.applyTemplate(.creditCard)
-        let holder = try XCTUnwrap(form.customFields.firstIndex { $0.key == "CardHolderName" })
+    func testSwitchingTypesKeepsWhatTheUserFilled() throws {
+        let form = newEntryForm()
+        form.applyType(try builtIn("credit-card"))
+        let holder = try XCTUnwrap(form.customFields.firstIndex { $0.key == "Cardholder" })
         form.customFields[holder].value = "Jane Example"
-        let expiry = try XCTUnwrap(form.customFields.firstIndex { $0.key == "Expiry" })
-        form.customFields[expiry].key = "Valid Thru"
         form.addCustomField()
 
-        form.applyTemplate(.identityDocument)
+        form.applyType(try builtIn("identity"))
 
-        XCTAssertEqual(
-            form.customFields.map(\.key),
-            ["CardHolderName", "Valid Thru", "", "Name", "DocumentNumber", "IssuingAuthority", "IssueDate", "Expiry"]
-        )
-        XCTAssertEqual(form.customFields.first?.value, "Jane Example")
+        XCTAssertEqual(form.customFields.map(\.key),
+                       ["Full Name", "Email", "Phone", "Address", "ID Number", "Cardholder", ""])
+        XCTAssertNil(form.label(for: form.customFields[5]), "It is the entry's own field now")
 
-        form.applyTemplate(.login)
+        form.applyType(nil)
 
-        XCTAssertEqual(form.customFields.map(\.key), ["CardHolderName", "Valid Thru", ""])
-        XCTAssertEqual(form.entryDraftPayload.customFields, ["CardHolderName": "Jane Example", "Valid Thru": ""])
+        XCTAssertEqual(form.customFields.map(\.key), ["Cardholder", ""])
+        XCTAssertEqual(form.entryDraftPayload.customFields, ["Cardholder": "Jane Example"])
+        XCTAssertNil(form.entryDraftPayload.entryType)
     }
 
-    func testATemplateDoesNotAddAFieldWhoseNameIsAlreadyInUse() {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
+    func testATypeDoesNotAddAFieldWhoseNameIsAlreadyInUse() throws {
+        let form = newEntryForm()
         form.customFields = [.init(key: " PIN ", value: "0000")]
 
-        form.applyTemplate(.creditCard)
+        form.applyType(try builtIn("credit-card"))
 
-        XCTAssertEqual(form.customFields.map(\.key), [" PIN ", "CardNumber", "CardHolderName", "Expiry", "CVV"])
+        XCTAssertEqual(form.customFields.count, 6)
         XCTAssertNil(form.saveBlockedMessage)
         XCTAssertEqual(form.entryDraftPayload.customFields, ["PIN": "0000"])
         XCTAssertEqual(form.entryDraftPayload.protectedCustomFieldKeys, [])
     }
 
-    func testTemplatesWithoutLoginFieldsHideThemUnlessOneHoldsAValue() {
-        let form = EntryEditViewModel(createIn: UUID(), offersTemplates: true)
+    func testATypeShowsOnlyItsLoginFieldsUnlessOneHoldsAValue() throws {
+        let form = newEntryForm()
         XCTAssertTrue(form.showsLoginFields)
-
-        for template in [EntryTemplate.secureNote, .creditCard, .bankAccount, .identityDocument] {
-            form.applyTemplate(template)
-            XCTAssertFalse(form.showsLoginFields, "\(template)")
+        for id in ["secure-note", "credit-card", "bank-account", "identity"] {
+            form.applyType(try builtIn(id))
+            XCTAssertFalse(form.showsLoginFields, id)
         }
-
+        form.applyType(try builtIn("wifi"))
+        XCTAssertTrue(form.showsLoginField("Password"))
+        XCTAssertFalse(form.showsLoginField("UserName"))
+        XCTAssertFalse(form.showsVerificationCodeField)
         form.username = "jane"
-        XCTAssertTrue(form.showsLoginFields)
-        form.username = ""
+        XCTAssertTrue(form.showsLoginField("UserName"))
         form.addAdditionalURL()
-        XCTAssertFalse(form.showsLoginFields, "An empty website row writes nothing")
+        XCTAssertFalse(form.showsLoginField("URL"), "An empty website row writes nothing")
         form.additionalURLs[0].value = "https://example.com"
-        XCTAssertTrue(form.showsLoginFields)
-        form.additionalURLs[0].value = ""
+        XCTAssertTrue(form.showsLoginField("URL"))
         form.totpSecret = "JBSWY3DPEHPK3PXP"
-        XCTAssertTrue(form.showsLoginFields)
-        form.totpSecret = ""
-        form.applyTemplate(.login)
-        XCTAssertTrue(form.showsLoginFields)
+        XCTAssertTrue(form.showsVerificationCodeField)
+        form.applyType(try builtIn("ssh-key"))
+        XCTAssertEqual(form.typeLabel(forStandardField: "Password"), String(localized: "Passphrase"))
+    }
+
+    func testANewEntryTakesATypesDefaultsAndGivesThemBackWithIt() {
+        let type = EntryType(id: "A", definitionID: UUID(), name: "Server", iconID: 3, fields: [
+            .init(key: "UserName"), .init(key: "Port"), .init(key: "Heading", kind: .divider), .init(key: "Host"),
+        ])
+        let options = EntryTypeOptions(types: [type], defaults: { _ in ["UserName": "root", "Port": "22"] })
+        let form = EntryEditViewModel(createIn: UUID(), typeOptions: options)
+
+        form.applyType(type)
+
+        XCTAssertEqual(form.username, "root")
+        XCTAssertEqual(form.customFields.map(\.key), ["Port", "Host"], "A heading has no value")
+        XCTAssertEqual(form.entryDraftPayload.customFields, ["Port": "22"])
+        form.applyType(nil)
+        XCTAssertEqual(form.username, "")
+        XCTAssertTrue(form.customFields.isEmpty)
+        form.username = "jane"
+        form.applyType(type)
+        XCTAssertEqual(form.username, "jane")
+
+        let edited = EntryEditViewModel(editing: KPEntry(title: "Box"), sessionKey: sessionKey, typeOptions: options)
+        edited.applyType(type)
+        XCTAssertEqual(edited.username, "", "An existing entry keeps what it holds")
+        XCTAssertTrue(edited.entryDraftPayload.customFields.isEmpty)
+        XCTAssertTrue(edited.canSave, "Setting the type is an edit")
+        XCTAssertEqual(edited.entryDraftPayload.entryType?.choice, type.definitionID.map(EntryTypeSelection.Choice.definition))
+    }
+
+    func testEditingATypedEntryKeepsItsLinkUnshownAndOffersItsMissingFields() throws {
+        let type = EntryType(id: "A", definitionID: UUID(), name: "Card", iconID: 3, fields: [.init(key: "Number"), .init(key: "Expiry")])
+        let entry = KPEntry(title: "Visa", customFields: ["_etm_template_uuid": "A", "Expiry": "12/30", "Extra": "x"],
+                            customFieldOrder: ["_etm_template_uuid", "Expiry", "Extra"])
+        for form in [
+            EntryEditViewModel(editing: entry, sessionKey: sessionKey, typeOptions: EntryTypeOptions(types: [], current: type)),
+            EntryEditViewModel(duplicating: entry, sessionKey: sessionKey, into: UUID(),
+                               typeOptions: EntryTypeOptions(types: [], current: type)),
+        ] {
+            XCTAssertEqual(form.entryTypes.map(\.id), ["A"], "A hidden type stays offered to its own entry")
+            XCTAssertEqual(form.customFields.map(\.key), ["Expiry", "Extra", "Number"])
+            XCTAssertEqual(form.customFields.map { form.label(for: $0) }, ["Expiry", nil, "Number"])
+            XCTAssertEqual(form.entryDraftPayload.customFields, entry.customFields)
+            XCTAssertEqual(form.entryDraftPayload.customFieldOrder, entry.customFieldOrder)
+            XCTAssertNil(form.entryDraftPayload.entryType, "Unchanged")
+        }
+        let form = EntryEditViewModel(editing: entry, sessionKey: sessionKey, typeOptions: EntryTypeOptions(current: type))
+        XCTAssertFalse(form.isDirty)
+        form.applyType(nil)
+        XCTAssertEqual(form.entryDraftPayload.entryType?.choice, EntryTypeSelection.Choice.none)
+        form.customFields[0].key = "_etm_position_X"
+        XCTAssertNotNil(form.saveBlockedMessage, "The type fields are not for typing by hand")
     }
 }

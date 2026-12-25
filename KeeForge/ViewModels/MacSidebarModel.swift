@@ -2,16 +2,19 @@
 import Foundation
 
 /// The one value a Mac sidebar selection carries. The workspace's mutually
-/// exclusive `selectedCollection`, `selectedGroupID` and `selectedTag` stay
-/// the source of truth.
+/// exclusive `selectedCollection`, `selectedEntryTypeID`, `selectedGroupID` and
+/// `selectedTag` stay the source of truth.
 enum MacSidebarSelection: Hashable {
     case collection(DatabaseCollection)
+    case entryType(String)
     case group(UUID)
     case tag(String)
 
     @MainActor init?(workspace: DatabaseWorkspaceState) {
         if let collection = workspace.selectedCollection {
             self = .collection(collection)
+        } else if let typeID = workspace.selectedEntryTypeID {
+            self = .entryType(typeID)
         } else if let tag = workspace.selectedTag {
             self = .tag(tag)
         } else if let groupID = workspace.selectedGroupID {
@@ -24,6 +27,7 @@ enum MacSidebarSelection: Hashable {
     @MainActor func apply(to workspace: DatabaseWorkspaceState) {
         switch self {
         case .collection(let collection): workspace.selectedCollection = collection
+        case .entryType(let typeID): workspace.selectedEntryTypeID = typeID
         case .group(let groupID): workspace.selectedGroupID = groupID
         case .tag(let tag): workspace.selectedTag = tag
         }
@@ -42,6 +46,8 @@ extension DatabaseViewModel {
     func unsortedEntries(for selection: MacSidebarSelection) -> [KPEntry] {
         switch selection {
         case .collection(.allEntries): allEntries
+        case .collection(.logins): loginEntries
+        case .entryType(let typeID): entries(ofTypeID: typeID)
         case .collection(.verificationCodes): verificationCodeEntries
         case .collection(.passkeys): passkeyEntries
         case .collection(.favorites): favoriteEntries
@@ -61,6 +67,7 @@ enum MacSidebarItemID: Hashable {
     /// A section's explanatory line when it has no rows, never selected.
     case caption(MacSidebarSnapshot.SectionKind)
     case collection(DatabaseCollection)
+    case entryType(String)
     case group(UUID)
     case tag(String)
 
@@ -69,6 +76,7 @@ enum MacSidebarItemID: Hashable {
         switch self {
         case .section, .caption: nil
         case .collection(let collection): .collection(collection)
+        case .entryType(let typeID): .entryType(typeID)
         case .group(let groupID): .group(groupID)
         case .tag(let tag): .tag(tag)
         }
@@ -89,13 +97,15 @@ enum MacSidebarIcon: Hashable {
     case recycleBin
 }
 
-/// The Mac sidebar's rows, built from one session: Library, the group tree,
+/// The Mac sidebar's rows, built from one session: Library, the types (Logins,
+/// Verification Codes, Passkeys, then the entry types), the group tree,
 /// tags (or a caption while there are none), and a Recycle Bin section with a
 /// Deleted Entries row for the bin's own entries and the deleted groups
 /// beneath it, left out while the bin is empty or absent.
 struct MacSidebarSnapshot: Equatable {
     enum SectionKind: Hashable, CaseIterable {
         case library
+        case types
         case groups
         case tags
         case recycleBin
@@ -129,7 +139,7 @@ struct MacSidebarSnapshot: Equatable {
         }
     }
 
-    static let libraryCollections: [DatabaseCollection] = [.allEntries, .verificationCodes, .passkeys, .favorites, .passwordReport]
+    static let libraryCollections: [DatabaseCollection] = [.allEntries, .favorites, .passwordReport]
 
     let sections: [Section]
 
@@ -156,43 +166,62 @@ struct MacSidebarSnapshot: Equatable {
         let recycleBinID = root.recycleBinUUID
         let customIcons = session.currentMeta?.customIcons ?? [:]
 
-        /// A group counts every entry in its subtree, the recycle bin's left out.
-        func node(for group: KPGroup, isDeleted: Bool = false) -> Node {
+        let definitionIDs = session.entryTypeCatalog.definitionIDs
+
+        /// A group counts every entry in its subtree, the recycle bin's left out. Entries that
+        /// define a type count only in the group that lists them.
+        func row(for group: KPGroup, isDeleted: Bool = false) -> (node: Node, entryCount: Int) {
             let icon: MacSidebarIcon = if let customIconID = group.customIconUUID, let data = customIcons[customIconID] {
                 .custom(data, standardIconID: group.iconID)
             } else {
                 .standard(group.iconID)
             }
             let children = session.sortedGroups(group.groups).filter { $0.id != recycleBinID }
-                .map { node(for: $0, isDeleted: isDeleted) }
-            return Node(
+                .map { row(for: $0, isDeleted: isDeleted) }
+            let definitionCount = group.entries.reduce(0) { $0 + (definitionIDs.contains($1.id) ? 1 : 0) }
+            let entryCount = children.reduce(group.entries.count - definitionCount) { $0 + $1.entryCount }
+            let node = Node(
                 id: .group(group.id),
                 title: group.name,
                 icon: icon,
-                count: children.reduce(group.entries.count) { $0 + ($1.count ?? 0) },
-                children: children,
+                count: entryCount + definitionCount,
+                children: children.map(\.node),
                 accessibilityIdentifier: "group.navlink",
                 isDeleted: isDeleted
             )
+            return (node, entryCount)
         }
 
         let counts = session.collectionCounts
-        var sections = [
-            Section(kind: .library, nodes: libraryCollections.map { collection in
-                Node(
-                    id: .collection(collection),
-                    title: collection.title,
-                    icon: .symbol(collection.systemImage),
-                    count: collection == .passwordReport ? nil : counts[collection],
-                    children: [],
-                    accessibilityIdentifier: "sidebar.collection.\(collection.rawValue)"
-                )
-            }),
-        ]
+        func row(for collection: DatabaseCollection) -> Node {
+            Node(
+                id: .collection(collection),
+                title: collection.title,
+                icon: .symbol(collection.systemImage),
+                count: collection == .passwordReport ? nil : counts[collection],
+                children: [],
+                accessibilityIdentifier: "sidebar.collection.\(collection.rawValue)"
+            )
+        }
+        var sections = [Section(kind: .library, nodes: libraryCollections.map(row(for:)))]
+
+        let typeCounts = session.entryTypeCounts
+        let typeNodes = session.visibleEntryTypes.map { type in
+            Node(
+                id: .entryType(type.id),
+                title: type.displayName,
+                icon: type.customIconUUID.flatMap { customIcons[$0] }.map { .custom($0, standardIconID: type.iconID) }
+                    ?? .standard(type.iconID),
+                count: typeCounts[type.id] ?? 0,
+                children: [],
+                accessibilityIdentifier: "sidebar.type.\(type.builtInID ?? type.id)"
+            )
+        }
+        sections.append(Section(kind: .types, nodes: session.visibleTypeCollections.map(row(for:)) + typeNodes))
 
         let groupsRootID = session.workspaceRootGroupID
         let groupsRoot = groupsRootID == root.id ? root : groupsRootID.flatMap(session.group(withID:))
-        sections.append(Section(kind: .groups, nodes: groupsRoot.map { [node(for: $0)] } ?? []))
+        sections.append(Section(kind: .groups, nodes: groupsRoot.map { [row(for: $0).node] } ?? []))
 
         let tags = session.tagsInDisplayOrder.filter { session.favoritesCover(tag: $0) == false }
         let tagNodes = tags.enumerated().map { index, tag in
@@ -227,7 +256,7 @@ struct MacSidebarSnapshot: Equatable {
                 children: [],
                 accessibilityIdentifier: "group.navlink"
             )
-            let deletedGroups = session.sortedGroups(recycleBin.groups).map { node(for: $0, isDeleted: true) }
+            let deletedGroups = session.sortedGroups(recycleBin.groups).map { row(for: $0, isDeleted: true).node }
             sections.append(Section(kind: .recycleBin, nodes: [deletedEntries] + deletedGroups))
         }
         return MacSidebarSnapshot(sections: sections)

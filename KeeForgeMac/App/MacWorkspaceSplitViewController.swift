@@ -32,6 +32,9 @@ final class MacWindowWorkspace {
         if session.searchText.isEmpty == false { return String(localized: "Search") }
         if let tag = session.workspace.selectedTag { return tag }
         if let collection = session.workspace.selectedCollection { return collection.title }
+        if let typeID = session.workspace.selectedEntryTypeID {
+            return session.entryTypeCatalog.type(withID: typeID)?.displayName ?? ""
+        }
         guard let groupID = session.workspace.selectedGroupID ?? session.workspaceRootGroupID else { return "" }
         if groupID == session.currentRootGroup?.recycleBinUUID { return String(localized: "Deleted Entries") }
         return session.group(withID: groupID)?.name ?? ""

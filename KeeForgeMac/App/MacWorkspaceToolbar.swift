@@ -11,6 +11,7 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         static let toggleSidebar = NSToolbarItem.Identifier("sidebar.left")
         static let readOnly = NSToolbarItem.Identifier("database.read-only-indicator")
         static let add = NSToolbarItem.Identifier("entry-list.add-entry")
+        static let addOfType = NSToolbarItem.Identifier("entry-list.add-entry-of-type")
         static let databaseStatus = NSToolbarItem.Identifier("workspace.database-status")
         static let databaseSettings = NSToolbarItem.Identifier("database-details.button")
         static let syncNow = NSToolbarItem.Identifier("database.cloud-sync-now")
@@ -21,13 +22,13 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         static let listSeparator = NSToolbarItem.Identifier("workspace.list-separator")
     }
 
-    /// The boards' layout: the sidebar toggle over the sidebar, search and New
-    /// Entry (the glasses in a read-only database) over the entry list, between
+    /// The boards' layout: the sidebar toggle over the sidebar, search, New
+    /// Entry and its menu of types (the glasses in a read-only database) over the entry list, between
     /// the split's tracking separators, and the database's name centred over the
     /// detail, whose header has Edit. The status card's line and buttons join the
     /// detail only while the sidebar is hidden.
     static let itemIdentifiers: [NSToolbarItem.Identifier] = [
-        Item.toggleSidebar, Item.sidebarSeparator, Item.search, Item.add, Item.readOnly, Item.listSeparator,
+        Item.toggleSidebar, Item.sidebarSeparator, Item.search, Item.add, Item.addOfType, Item.readOnly, Item.listSeparator,
         .flexibleSpace, Item.title, .flexibleSpace,
         Item.databaseStatus, Item.databaseSettings, Item.syncNow, Item.lock,
     ]
@@ -142,6 +143,7 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         for control in controls { control.isEnabled = state.isSaving == false }
         searchItem.searchField.isEnabled = state.isFrozen == false
         enable(Item.add, state.canNewEntry && state.isFrozen == false)
+        enable(Item.addOfType, state.canNewEntry && state.isFrozen == false)
         enable(Item.databaseSettings, state.status.canShowSettings)
         enable(Item.syncNow, state.status.canSyncNow)
         enable(Item.lock, state.status.canLock)
@@ -152,6 +154,7 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         statusLineView.update(state.status.line, short: true)
         items[Item.readOnly]?.isHidden = state.isReadOnly == false
         items[Item.add]?.isHidden = state.isReadOnly
+        items[Item.addOfType]?.isHidden = state.isReadOnly
         titleView.titleField.stringValue = state.databaseName
         titleView.readOnlyButton.isHidden = state.isReadOnly == false
         titleView.needsLayout = true
@@ -169,11 +172,11 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         }
     }
 
-    /// The search field takes what the list column leaves beside New Entry (and,
+    /// The search field takes what the list column leaves beside New Entry and its menu (and,
     /// with the sidebar hidden, the window controls and the sidebar toggle), so
     /// focusing it never pushes the list separator and it stays a field.
     static func searchFieldWidth(listWidth: CGFloat, isSidebarCollapsed: Bool) -> CGFloat {
-        let neighbours: CGFloat = isSidebarCollapsed ? 140 + 36 : 36
+        let neighbours: CGFloat = isSidebarCollapsed ? 140 + 72 : 72
         return min(max(listWidth - neighbours - 32, 90), 260)
     }
 
@@ -217,6 +220,30 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
     @objc private func newEntry(_ sender: Any?) {
         DatabaseCommands(session: session, openEditor: presentation.openEditor(in: session)).newEntry()
     }
+    @objc private func showNewEntryMenu(_ sender: Any?) {
+        guard let button = items[Item.addOfType]?.view, button.window != nil else { return }
+        newEntryMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: button.isFlipped ? button.bounds.maxY + 6 : -6), in: button)
+    }
+
+    func newEntryMenu() -> NSMenu {
+        let menu = NSMenu()
+        MacEntryTypeMenu.fill(menu, session: session, action: #selector(newEntryOfType(_:)), target: self)
+        menu.addItem(.separator())
+        let manage = NSMenuItem(title: String(localized: "Manage Types…"), action: #selector(manageTypes(_:)), keyEquivalent: "")
+        manage.target = self
+        menu.addItem(manage)
+        return menu
+    }
+
+    private var workspaceCommands: MacWorkspaceCommands {
+        MacWorkspaceCommands(session: session, presentation: presentation)
+    }
+
+    @objc private func newEntryOfType(_ sender: NSMenuItem) {
+        guard let type = sender.entryType(in: session) else { return }
+        workspaceCommands.newEntry(ofType: type)
+    }
+    @objc private func manageTypes(_ sender: Any?) { workspaceCommands.manageTypes() }
     @objc private func showDatabaseSettings(_ sender: Any?) { statusActions.showSettings() }
     @objc private func syncCloudNow(_ sender: Any?) { statusActions.syncNow() }
 
@@ -261,6 +288,8 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
 
         addButton(Item.add, symbol: "plus", label: String(localized: "New Entry"),
                   target: self, action: #selector(newEntry(_:)))
+        addButton(Item.addOfType, symbol: "chevron.down", label: String(localized: "New Entry of Type"),
+                  target: self, action: #selector(showNewEntryMenu(_:)))
 
         searchItem.label = String(localized: "Search")
         let detailPane = splitView.arrangedSubviews.count > 2 ? splitView.arrangedSubviews[2] : nil

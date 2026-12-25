@@ -97,7 +97,7 @@ struct EntryEditView: View {
                 notesEditor
             }
 
-            if leadsWithTemplateFields == false {
+            if leadsWithTypeFields == false {
                 customFieldsSection
             }
 
@@ -969,12 +969,12 @@ struct EntryEditView: View {
     @ViewBuilder
     private var basicsSections: some View {
         Section("Basics") {
-            if formViewModel.offersTemplates {
-                templatePicker
+            if formViewModel.offersTypes {
+                typePicker
             }
             identityFields
         }
-        if leadsWithTemplateFields {
+        if leadsWithTypeFields {
             customFieldsSection
         }
         if formViewModel.showsLoginFields {
@@ -1000,18 +1000,19 @@ struct EntryEditView: View {
         }
     }
 
-    /// A template's own fields are what the entry is for, so they come right after the title.
-    private var leadsWithTemplateFields: Bool {
-        formViewModel.template.fields.isEmpty == false
+    /// A type's own fields are what the entry is for, so they come right after the title.
+    private var leadsWithTypeFields: Bool {
+        formViewModel.customFields.contains { $0.typeField != nil }
     }
 
-    private var templatePicker: some View {
+    private var typePicker: some View {
         Picker("Type", selection: Binding(
-            get: { formViewModel.template },
-            set: { formViewModel.applyTemplate($0) }
+            get: { formViewModel.entryType?.id ?? "" },
+            set: { id in formViewModel.applyType(formViewModel.entryTypes.first { $0.id == id }) }
         )) {
-            ForEach(EntryTemplate.allCases) { template in
-                Text(template.displayName).tag(template)
+            Text("Login").tag("")
+            ForEach(formViewModel.entryTypes) { type in
+                Text(verbatim: type.displayName).tag(type.id)
             }
         }
         .accessibilityIdentifier("entry-edit.template")

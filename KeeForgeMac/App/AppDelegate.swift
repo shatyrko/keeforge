@@ -84,6 +84,8 @@ final class AppDelegate: NSResponder, NSApplicationDelegate, NSMenuItemValidatio
         macWindowCloseGuard.start()
         macQuickAccess.sessionForDatabase = { sessionStore.session(for: $0) }
         macQuickAccess.start()
+        MacAutoTypeController.shared.onNotice = MacAutoTypeAlerts.show
+        MacAutoTypeController.shared.start()
         macSSHAgent.sessionsProvider = { sessionStore.openSessions }
         macSSHAgent.approvals.presenter = { [sshAgentPrompt] in sshAgentPrompt.present($0, answer: $1) }
         macSSHAgent.start()

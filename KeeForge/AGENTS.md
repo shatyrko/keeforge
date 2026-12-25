@@ -15,7 +15,7 @@ Keep all four compiling when a shared file changes. `KeeForgeTests` also compile
 Exclusions in `../project.yml`:
 
 - The Mac app adds `../KeeForgeMac/App/` and `../BrowserHost/BrowserBridgeIdentifiers.swift`, embeds the `KeeForgeBrowserHost` tool (`../BrowserHost/AGENTS.md`), and omits the iOS entry point `App/KeeForgeApp.swift`, `Resources/LaunchScreen.storyboard`, `Services/Cloud/DropboxCloudProvider.swift`, and `Services/Cloud/OneDriveCloudProvider.swift`. Omitting the two providers is what lets the Mac app drop the Dropbox and MSAL packages.
-- The iOS app omits the macOS-only `Services/AppSupport/{MacLockMonitor,MacWindowCloseGuard,MacQuickAccessController,MacGlobalHotKey,LocalSocketServer}.swift`, `Services/SSHAgent/`, and `Services/BrowserBridge/`.
+- The iOS app omits the macOS-only `Services/AppSupport/{MacLockMonitor,MacWindowCloseGuard,MacQuickAccessController,MacGlobalHotKey,LocalSocketServer}.swift`, `Services/SSHAgent/`, `Services/AutoType/`, and `Services/BrowserBridge/`.
 - Both apps compile `../AutoFillExtension/CredentialProviderCoordinator.swift` so hosted unit tests can reach it. The Mac app also compiles the Mac AutoFill shell and its views for the same reason.
 - The iOS `Info.plist` and `KeeForge.entitlements` live here; the Mac equivalents are in `../KeeForgeMac/`.
 

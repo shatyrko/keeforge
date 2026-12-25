@@ -9,6 +9,7 @@
 - `Cloud/CloudDatabaseSaver`: the app's save of a cloud-backed database. `Cloud/CloudSyncCoordinator`: download-before-open and every replacement of a cloud cache file.
 - `AutoFill/AutoFillSaveCoordinator`: the extension-safe save of a new entry; the local saver owns the cloud journal that covers its cache replacement.
 - `SSHAgent/MacSSHAgentController`: the macOS-only, opt-in SSH agent that signs with keys stored in the unlocked database (`SSHAgent/AGENTS.md`).
+- `AutoType/MacAutoTypeController`: the macOS-only typing of a login into the app in front (`AutoType/AGENTS.md`).
 - `BrowserBridge/`: the macOS-only, opt-in bridge a browser extension asks for credentials through (`BrowserBridge/AGENTS.md`); wire contract in `../../docs/browser-bridge-protocol.md`.
 - `Security/KeychainService`: the per-database quick-unlock key. `Cloud/CloudTokenStore`: provider credentials. They are separate items with different protection (see `Security/AGENTS.md`, `Cloud/AGENTS.md`).
 
@@ -18,7 +19,7 @@
 
 - The AutoFill extensions compile only an explicit list of service and view files. `../../project.yml` holds it twice, between the `>>> SHARED AUTOFILL ALLOW-LIST` / `<<< SHARED AUTOFILL ALLOW-LIST` markers under `KeeForgeAutoFill` and `KeeForgeMacAutoFill`. The `- path:` lines must stay identical, in the same order; edit both together or one platform's extension silently diverges.
 - A file on that list, and everything it references, must be extension-safe on both platforms: no app-only types or APIs, no dependency on a file that is not also listed, and it must compile for iOS and macOS.
-- `KeeForgeMac` compiles the whole `Services` tree except `Cloud/DropboxCloudProvider.swift` and `Cloud/OneDriveCloudProvider.swift`, so every other service must compile on macOS. The iOS app excludes the four `AppSupport/Mac*` files that need AppKit window or hot-key APIs (`MacLockMonitor`, `MacWindowCloseGuard`, `MacQuickAccessController`, `MacGlobalHotKey`) and the `SSHAgent` folder.
+- `KeeForgeMac` compiles the whole `Services` tree except `Cloud/DropboxCloudProvider.swift` and `Cloud/OneDriveCloudProvider.swift`, so every other service must compile on macOS. The iOS app excludes the four `AppSupport/Mac*` files that need AppKit window or hot-key APIs (`MacLockMonitor`, `MacWindowCloseGuard`, `MacQuickAccessController`, `MacGlobalHotKey`) and the `SSHAgent` and `AutoType` folders.
 - Shared membership means the code compiles on both platforms, not that the feature exists on both. Mac cloud sync offers WebDAV and FTP; Dropbox, OneDrive and Google Drive are iOS-only. Only the iOS app links AppAuth and builds the Google Drive transport and authorization. Mac AutoFill fills passwords, passkeys, and one-time codes and saves a passkey registration, but has no password save, generation, or picker-created entry (`../../AutoFillExtension/AGENTS.md`).
 
 ### Compatibility with shipped installs

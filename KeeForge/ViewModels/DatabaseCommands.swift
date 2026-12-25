@@ -63,6 +63,13 @@ struct DatabaseCommands {
     func canCopyVerificationCode(entryID: UUID) -> Bool {
         entry(withID: entryID)?.totpConfig != nil && session?.sessionKey != nil
     }
+    #if os(macOS)
+    /// Nil without an entry to type.
+    var autoTypeAvailability: AutoTypeSettings.Availability? {
+        guard let session, session.sessionKey != nil else { return nil }
+        return commandEntryID.flatMap(entry(withID:)).map(session.autoTypeAvailability)
+    }
+    #endif
     var canEditEntry: Bool { isEditorClosed && session?.canEditSelectedEntry == true }
     var canDelete: Bool { isEditorClosed && session?.deletableSelection != nil }
     var canFind: Bool { isUnlocked && isEditorClosed }

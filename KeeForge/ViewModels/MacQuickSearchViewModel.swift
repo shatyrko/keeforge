@@ -31,6 +31,7 @@ final class MacQuickSearchViewModel {
         case primaryAction
         case openInKeeForge
         case copy(CopyField)
+        case autoType
         case dismiss
     }
 
@@ -92,6 +93,8 @@ final class MacQuickSearchViewModel {
     /// changes nothing, and the panel stays open.
     @ObservationIgnored var onCopyAborted: (() -> Void)?
     @ObservationIgnored var onDismiss: (() -> Void)?
+    /// Type the entry of this session into the app the panel was opened over.
+    @ObservationIgnored var onAutoType: ((_ entryID: UUID, _ session: DatabaseViewModel) -> Void)?
     /// Bring the window of this database forward; true when one showing it
     /// is now in front.
     @ObservationIgnored var onShowDatabase: ((UUID) -> Bool)?
@@ -267,6 +270,9 @@ final class MacQuickSearchViewModel {
         case .copy(let field):
             guard let result = selectedResult else { return }
             Task { await copy(field, from: result) }
+        case .autoType:
+            guard let result = selectedResult, let session = sourceSession(for: result) else { return }
+            onAutoType?(result.entry.id, session)
         case .dismiss:
             onDismiss?()
         }

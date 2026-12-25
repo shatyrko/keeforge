@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import Carbon.HIToolbox
+import CryptoKit
 import SwiftUI
 import XCTest
 @testable import KeeForge
@@ -240,6 +241,41 @@ final class MacQuickAccessControllerTests: XCTestCase {
         XCTAssertEqual(presenter.hideCalls, [false, true])
     }
 
+    func testAutoTypeClosesThePanelAndTypesIntoTheAppItWasOpenedOver() async throws {
+        SettingsService.macMenuBarQuickAccessEnabled = true
+        let keyboard = RecordingKeyboard()
+        var front: pid_t = 0
+        var panelWasVisible = false
+        let autoType = MacAutoTypeController(keyboard: keyboard, desktop: MacAutoTypeDesktop(
+            isInFront: { front == $0 },
+            activate: { [presenter] in
+                panelWasVisible = presenter?.isPanelVisible == true
+                front = $0
+            },
+            activateKeeForge: {}, appName: { _ in nil }, sleep: { _ in }
+        ))
+        let controller = MacQuickAccessController(presenter: presenter, hotKey: hotKey, autoType: autoType, activateApp: {})
+        controller.start()
+        let key = SymmetricKey(size: .bits256)
+        let root = KPGroup(name: "Root", entries: [KPEntry(title: "Mail", username: "me", password: try .encrypt("pw", using: key))])
+        let session = try await TestDatabaseSupport.makeUnlockedSession(
+            root: root, key: key, secretAccess: SecretAccessGate(isAuthenticationAvailable: { false }),
+            bundle: Bundle(for: Self.self))
+        defer { session.lockRequest(force: true) }
+        controller.sessionForDatabase = { $0 == session.databaseReference.id ? session : nil }
+        controller.focusedDatabaseID = session.databaseReference.id
+        presenter.previousAppProcessID = 77
+        controller.togglePanel()
+        controller.searchModel.query = "Mail"
+
+        controller.searchModel.perform(.autoType)
+        for _ in 0..<200 where keyboard.typed.hasSuffix("⏎") == false { await Task.yield() }
+
+        XCTAssertEqual(keyboard.typed, "me⇥pw⏎")
+        XCTAssertEqual(front, 77)
+        XCTAssertFalse(panelWasVisible, "The panel holds the keyboard until it is closed")
+    }
+
     func testHandingOffWithoutADatabaseOpensKeeForgeToChooseOne() {
         let controller = makeStartedController(menuBarEnabled: true)
         var listRequests = 0
@@ -350,6 +386,7 @@ final class MacQuickAccessControllerTests: XCTestCase {
         XCTAssertEqual(try command(keyCode: kVK_ANSI_B, modifiers: [.command, .shift], characters: "b"), .copy(.username))
         XCTAssertEqual(try command(keyCode: kVK_ANSI_C, modifiers: [.command, .shift], characters: "c"), .copy(.password))
         XCTAssertEqual(try command(keyCode: kVK_ANSI_T, modifiers: [.command, .shift], characters: "t"), .copy(.verificationCode))
+        XCTAssertEqual(try command(keyCode: kVK_ANSI_V, modifiers: [.command, .shift], characters: "v"), .autoType)
     }
 
     func testTypingAndTextEditingKeysReachTheSearchField() throws {
@@ -685,6 +722,7 @@ private struct ContentProbe: View {
 @MainActor
 private final class FakePresenter: MacQuickSearchPanelPresenting {
     var isPanelVisible = false
+    var previousAppProcessID: pid_t?
     var onToggleRequested: (() -> Void)?
     var onOpenAppRequested: (() -> Void)?
     var onQuitRequested: (() -> Void)?

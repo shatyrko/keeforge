@@ -1428,6 +1428,7 @@ private final class CoordinatorSheetWindow: NSWindow {
 @MainActor
 private final class QuickSearchPresenterStub: MacQuickSearchPanelPresenting {
     var isPanelVisible = false
+    var previousAppProcessID: pid_t?
     var onToggleRequested: (() -> Void)?
     var onOpenAppRequested: (() -> Void)?
     var onQuitRequested: (() -> Void)?

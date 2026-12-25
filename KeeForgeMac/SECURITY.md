@@ -578,6 +578,33 @@ until something replaces it. Mac locks do not use the iOS
 backgrounding exemption that keeps a copy available for pasting. A deferred lock
 has not yet performed that clear.
 
+## Auto-Type
+
+Auto-Type ([MacAutoTypeController](../KeeForge/Services/AutoType/MacAutoTypeController.swift))
+presses the keys of a login in another app: the one the quick search was opened over,
+or the one last in front before KeeForge, which the main window's menu item names. It
+runs only when the user chooses it, takes the same device-owner gate as Copy Password
+(no prompt inside the Authentication Grace Period), and never touches the clipboard.
+
+It needs the permission under Privacy & Security ▸ Accessibility, which KeeForge asks
+for on first use. macOS then lets KeeForge press keys in every app; KeeForge does so
+only for Auto-Type. It cannot read other apps' windows or keys. The permission is tied
+to the app's signature, so an ad-hoc signed build has to be given it again after each
+new build.
+
+The keys go to whatever field has the keyboard in that app: KeeForge cannot see which
+field or website that is, unlike AutoFill and the browser extension, which match the
+site. The user has to check that before starting. Before every key KeeForge
+checks that the app is still in front, that none of its own panels has the keyboard,
+that the database is unlocked and that Escape is not pressed, and stops
+otherwise. macOS delivers a key after that check, so one key can still land in an
+app that comes forward in that instant. With "lock when KeeForge deactivates" on and
+no delay, leaving KeeForge locks the database first and nothing is typed.
+
+The sequence comes from the file, so whoever can write to it chooses which of the
+entry's values are typed, and other entries' values through `{REF:…}`. It cannot run
+anything by itself, but keys such as Return act on what is typed before them.
+
 ## Menu bar quick search
 
 The optional menu bar item and its global shortcut

@@ -179,7 +179,9 @@ on the window presentation's `MacEntryHistorySession`, which closes on lock,
 content or selection changes. Database ▸ Password Generator (an `AppDelegate`
 action, enabled while the command-target database is unlocked) opens the app's
 one `MacPasswordGeneratorPanelController`, a utility `NSPanel` that closes when
-no database is unlocked. The sidebar renders
+no database is unlocked. Edit ▸ Auto-Type, the row
+menu's Auto-Type and ⇧⌘V in the quick search type the login into the app that was
+in front (`KeeForge/Services/AutoType/`). The sidebar renders
 `MacSidebarSnapshot` in a source-list `NSOutlineView` (Library, Groups, Tags and
 Recycle Bin headers, Tags keeping a caption row while there are none; the Recycle
 Bin section is a Deleted Entries row, which selects the bin group, then the

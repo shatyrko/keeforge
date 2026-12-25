@@ -162,10 +162,11 @@ struct KPEntry: Identifiable, Sendable {
     /// Whether this entry contains a passkey credential.
     var hasPasskey: Bool { passkeyCredential != nil }
 
-    /// Custom fields excluding internal KPEX passkey fields (for display purposes).
+    /// Custom fields excluding internal KPEX passkey and entry type fields (for display purposes).
     var displayCustomFields: [String: String] {
         customFields.filter {
             !PasskeyCredential.allFieldKeys.contains($0.key) && $0.key != totpConfig?.keeOTPSource?.fieldName
+                && !EntryType.isInternalField($0.key)
         }
     }
 

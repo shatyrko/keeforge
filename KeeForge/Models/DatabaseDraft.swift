@@ -86,6 +86,7 @@ struct DatabaseDraft: Sendable {
     init(rootGroup: KPGroup, meta: KPMeta, sessionKey: SymmetricKey, binaryPoolFields: [Data]? = nil) {
         let originalRootGroupStorage = rootGroup.deepCopy()
         originalRootGroupStorage.recycleBinUUID = meta.recycleBinUUID
+        originalRootGroupStorage.entryTemplatesGroupUUID = meta.entryTemplatesGroupUUID
 
         self.originalRootGroupStorage = originalRootGroupStorage
         self.currentRootGroupStorage = originalRootGroupStorage
@@ -120,6 +121,7 @@ struct DatabaseDraft: Sendable {
     var rootGroup: KPGroup {
         let rootGroup = currentRootGroupStorage.deepCopy()
         rootGroup.recycleBinUUID = currentMetaStorage.recycleBinUUID
+        rootGroup.entryTemplatesGroupUUID = currentMetaStorage.entryTemplatesGroupUUID
         return rootGroup
     }
 
@@ -128,6 +130,7 @@ struct DatabaseDraft: Sendable {
     func hasSameCurrentTree(as other: DatabaseDraft) -> Bool {
         currentRootGroupStorage === other.currentRootGroupStorage
             && currentMetaStorage.recycleBinUUID == other.currentMetaStorage.recycleBinUUID
+            && currentMetaStorage.entryTemplatesGroupUUID == other.currentMetaStorage.entryTemplatesGroupUUID
     }
 
     var meta: KPMeta {
@@ -190,15 +193,18 @@ struct DatabaseDraft: Sendable {
 
         switch edit {
         case .createEntry(let parentGroupID, let draft):
-            updatedState = try applyCreate(
+            let typed = try resolvingEntryType(of: draft)
+            updatedState = try typed.base.applyCreate(
                 parentGroupID: parentGroupID,
-                draft: draft,
+                draft: typed.draft,
+                type: typed.type,
                 binaryPoolFields: &binaryPoolFields
             )
         case .createGroup(let parentGroupID, let name):
             updatedState = try applyCreateGroup(parentGroupID: parentGroupID, name: name)
         case .updateEntry(let entryID, let draft):
-            updatedState = try applyUpdate(entryID: entryID, draft: draft, binaryPoolFields: &binaryPoolFields)
+            let typed = try resolvingEntryType(of: draft)
+            updatedState = try typed.base.applyUpdate(entryID: entryID, draft: typed.draft, binaryPoolFields: &binaryPoolFields)
         case .deleteEntry(let entryID, let sendToRecycleBin):
             updatedState = try applyDelete(entryID: entryID, sendToRecycleBin: sendToRecycleBin)
         case .deleteGroup(let groupID, let sendToRecycleBin):
@@ -221,6 +227,12 @@ struct DatabaseDraft: Sendable {
             updatedState = try applyCustomIconChange(uuid: uuid, name: nil)
         case .setEntryFavorite(let entryID, let isFavorite):
             updatedState = try applySetEntryFavorite(entryID: entryID, isFavorite: isFavorite)
+        case .setEntryType(let entryID, let type):
+            updatedState = try applyEntryTypeChange { try $0.setType(type, ofEntry: entryID) }
+        case .saveEntryType(let target, let draft):
+            updatedState = try applyEntryTypeChange { try $0.save(draft, as: target) }
+        case .setHiddenEntryTypes(let ids, let changed):
+            updatedState = try applyEntryTypeChange { try $0.setHiddenTypes(ids, changed: changed) }
         case .updateGroup(let groupID, let draft):
             updatedState = try applyUpdateGroup(groupID: groupID, draft: draft)
         case .restoreEntryVersion(let entryID, let historyIndex):
@@ -252,6 +264,7 @@ struct DatabaseDraft: Sendable {
         }
 
         updatedState.rootGroup.recycleBinUUID = updatedState.meta.recycleBinUUID
+        updatedState.rootGroup.entryTemplatesGroupUUID = updatedState.meta.entryTemplatesGroupUUID
 
         return DatabaseDraft(
             originalRootGroupStorage: originalRootGroupStorage,
@@ -270,6 +283,9 @@ struct DatabaseDraft: Sendable {
     /// log are copied once rather than once per entry, so a large import
     /// stays linear.
     func creatingEntries(_ drafts: [EntryDraftPayload], inGroup parentGroupID: UUID) throws -> DatabaseDraft {
+        if drafts.contains(where: { $0.entryType != nil }) {
+            return try drafts.reduce(self) { try $0.apply(.createEntry(parentGroupID: parentGroupID, draft: $1)) }
+        }
         guard let parentGroupPath = pathToGroup(withID: parentGroupID, in: currentRootGroupStorage) else {
             throw DraftError.groupNotFound(parentGroupID)
         }
@@ -280,6 +296,7 @@ struct DatabaseDraft: Sendable {
             copyGroup(group, entries: group.entries + newEntries)
         }
         updatedRootGroup.recycleBinUUID = currentMetaStorage.recycleBinUUID
+        updatedRootGroup.entryTemplatesGroupUUID = currentMetaStorage.entryTemplatesGroupUUID
 
         return DatabaseDraft(
             originalRootGroupStorage: originalRootGroupStorage,
@@ -324,6 +341,7 @@ struct DatabaseDraft: Sendable {
     private func applyCreate(
         parentGroupID: UUID,
         draft: EntryDraftPayload,
+        type: EntryType?,
         binaryPoolFields: inout [Data]?
     ) throws -> (rootGroup: KPGroup, meta: KPMeta) {
         guard let parentGroupPath = pathToGroup(withID: parentGroupID, in: currentRootGroupStorage) else {
@@ -332,6 +350,17 @@ struct DatabaseDraft: Sendable {
 
         let timestamp = Date.now
         var newEntry = try makeCreatedEntry(from: draft, timestamp: timestamp)
+        if let type {
+            newEntry.iconID = type.iconID
+            if let icon = type.customIconUUID, currentMetaStorage.customIcons[icon] != nil {
+                newEntry.customIconUUID = icon
+                var element = KDBXWriter.element(of: newEntry)
+                element.replaceOpaqueChildren(
+                    named: "CustomIconUUID", with: ["<CustomIconUUID>\(icon.kdbxBase64String)</CustomIconUUID>"]
+                )
+                newEntry.unknownXML = element.unknownXML
+            }
+        }
         if let attachments = draft.attachments {
             newEntry.attachments = try Self.resolvedAttachments(
                 attachments,
@@ -348,6 +377,39 @@ struct DatabaseDraft: Sendable {
         }
 
         return (updatedRootGroup, currentMetaStorage)
+    }
+
+    /// The draft with its type choice turned into the string that links to the type, and the tree
+    /// that then holds the type's definition.
+    private func resolvingEntryType(
+        of draft: EntryDraftPayload
+    ) throws -> (base: DatabaseDraft, draft: EntryDraftPayload, type: EntryType?) {
+        guard let selection = draft.entryType else { return (self, draft, nil) }
+        var editor = EntryTypeEditor(root: currentRootGroupStorage, meta: currentMetaStorage, sessionKey: sessionKey)
+        let type = try editor.definition(for: selection)
+        var linked = draft
+        linked.entryType = nil
+        linked.customFields[EntryType.kp2aLinkKey] = nil
+        linked.customFields[EntryType.linkKey] = type?.definitionID?.kdbxHexString
+        let base = DatabaseDraft(
+            originalRootGroupStorage: originalRootGroupStorage,
+            currentRootGroupStorage: editor.root,
+            originalMetaStorage: originalMetaStorage,
+            currentMetaStorage: editor.meta,
+            originalBinaryPoolFields: originalBinaryPoolFields,
+            currentBinaryPoolFields: currentBinaryPoolFields,
+            sessionKey: sessionKey,
+            pendingEdits: pendingEdits
+        )
+        return (base, linked, type)
+    }
+
+    private func applyEntryTypeChange(
+        _ change: (inout EntryTypeEditor) throws -> Void
+    ) throws -> (rootGroup: KPGroup, meta: KPMeta) {
+        var editor = EntryTypeEditor(root: currentRootGroupStorage, meta: currentMetaStorage, sessionKey: sessionKey)
+        try change(&editor)
+        return (editor.root, editor.meta)
     }
 
     private func applyCreateGroup(
@@ -416,6 +478,7 @@ struct DatabaseDraft: Sendable {
                 lastModificationTime: timestamp,
                 locationChanged: group.locationChanged,
                 recycleBinUUID: group.recycleBinUUID,
+                entryTemplatesGroupUUID: group.entryTemplatesGroupUUID,
                 unknownXML: unknownXML
             )
         }
@@ -455,6 +518,7 @@ struct DatabaseDraft: Sendable {
                 lastModificationTime: timestamp,
                 locationChanged: group.locationChanged,
                 recycleBinUUID: group.recycleBinUUID,
+                entryTemplatesGroupUUID: group.entryTemplatesGroupUUID,
                 unknownXML: unknownXML
             )
         }
@@ -689,6 +753,7 @@ struct DatabaseDraft: Sendable {
                 lastModificationTime: timestamp,
                 locationChanged: group.locationChanged,
                 recycleBinUUID: group.recycleBinUUID,
+                entryTemplatesGroupUUID: group.entryTemplatesGroupUUID,
                 unknownXML: unknownXML
             )
             if let storedIcon {
@@ -1741,6 +1806,7 @@ struct DatabaseDraft: Sendable {
             lastModificationTime: group.lastModificationTime,
             locationChanged: locationChanged ?? group.locationChanged,
             recycleBinUUID: recycleBinUUID,
+            entryTemplatesGroupUUID: group.entryTemplatesGroupUUID,
             unknownXML: group.unknownXML
         )
     }

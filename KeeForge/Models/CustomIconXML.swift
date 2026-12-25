@@ -125,7 +125,7 @@ enum CustomIconXML {
         return false
     }
 
-    private struct Span {
+    struct Span {
         let name: String
         let range: Range<String.Index>
         let content: Range<String.Index>
@@ -133,7 +133,7 @@ enum CustomIconXML {
 
     // KDBXParser's capture renders paired tags and escapes angle brackets in
     // text and attributes. Only that canonical form is editable here.
-    private static func children(in xml: String, root: String) -> [Span]? {
+    static func children(in xml: String, root: String) -> [Span]? {
         var stack: [(name: String, start: String.Index, content: String.Index)] = []
         var result: [Span] = []
         var cursor = xml.startIndex

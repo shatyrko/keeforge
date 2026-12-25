@@ -55,6 +55,8 @@ enum KDBXMerger {
         var tombstonesAdded = 0
         var customIconsSpliced = 0
         var customIconsUpdated = 0
+        /// Whether local took the remote's templates group or its hidden entry types.
+        var entryTypeSettingsUpdated = false
         /// Icon references the merge could not satisfy. Cosmetic only — KeePass
         /// and KeePassXC fall back to the default icon — so not a blocker, and
         /// deliberately not a change.
@@ -66,6 +68,7 @@ enum KDBXMerger {
                 || historyItemsAdded > 0 || deletionsApplied > 0
                 || tombstonesDropped > 0 || tombstonesAdded > 0
                 || customIconsSpliced > 0 || customIconsUpdated > 0
+                || entryTypeSettingsUpdated
         }
     }
 
@@ -97,7 +100,8 @@ enum KDBXMerger {
             local: pool.local,
             remote: pool.remote,
             attachmentContentIDs: pool.contentIDs,
-            sessionKey: sessionKey
+            sessionKey: sessionKey,
+            takesHiddenEntryTypes: areUnrelated(local, remote) == false
         ).run(mergedPool: pool)
     }
 
@@ -315,6 +319,7 @@ extension KDBXMerger {
         /// KeePass's `MergeInCustomIcons`, the later change wins and the
         /// tombstone is dropped.
         private let revivedIconUUIDs: Set<UUID>
+        private let takesHiddenEntryTypes: Bool
 
         private static func iconsModifiedAfterDeletion(local: KPMeta, remote: KPMeta) -> Set<UUID> {
             let deletions = Dictionary(
@@ -330,8 +335,9 @@ extension KDBXMerger {
             })
         }
 
-        init(local: Side, remote: Side, attachmentContentIDs: [Int], sessionKey: SymmetricKey) {
+        init(local: Side, remote: Side, attachmentContentIDs: [Int], sessionKey: SymmetricKey, takesHiddenEntryTypes: Bool) {
             self.attachmentContentIDs = attachmentContentIDs
+            self.takesHiddenEntryTypes = takesHiddenEntryTypes
             self.local = local
             self.remote = remote
             self.sessionKey = sessionKey
@@ -351,6 +357,7 @@ extension KDBXMerger {
             mergeMeta()
 
             root.recycleBinUUID = meta.recycleBinUUID
+            root.entryTemplatesGroupUUID = meta.entryTemplatesGroupUUID
             let written = mergedPool.compacted(root)
             return Merged(
                 rootGroup: written.rootGroup, meta: meta, binaryPoolFields: written.fields, summary: summary
@@ -689,15 +696,27 @@ extension KDBXMerger {
             remoteIconReferences.insert(uuid)
         }
 
-        /// Local Meta survives the merge except for the two things that would
-        /// otherwise leave merged content stranded: a recycle-bin UUID when
-        /// local has none (the bin group itself arrives through the tree walk,
-        /// and without the UUID nothing would recognize it as a bin), and the
-        /// custom icons that merged content points at, copied in through the
-        /// same splice the icon editor uses.
+        /// Local Meta survives the merge except for the things that would
+        /// otherwise leave merged content stranded: a recycle-bin or templates
+        /// group UUID when local has none (the group itself arrives through
+        /// the tree walk, and without the UUID nothing would recognize it),
+        /// and the custom icons that merged content points at, copied in
+        /// through the same splice the icon editor uses. Which entry types a
+        /// copy of the same database hides follows the newer choice.
         private func mergeMeta() {
             if meta.recycleBinUUID == nil, let remoteBin = remote.meta.recycleBinUUID {
                 meta.recycleBin = .group(remoteBin)
+            }
+            if meta.entryTemplatesGroupUUID.flatMap({ groupsByID[$0] }) == nil,
+               let remoteGroup = remote.meta.entryTemplatesGroupUUID, groupsByID[remoteGroup] != nil {
+                let changed = EntryTypeXML.templatesGroupChanged(in: remote.meta.unknownXML) ?? .now
+                EntryTypeXML.setTemplatesGroup(remoteGroup, at: changed, in: &meta)
+                summary.entryTypeSettingsUpdated = true
+            }
+            let remoteHidden = EntryTypeXML.hiddenTypes(in: remote.meta.unknownXML)
+            if takesHiddenEntryTypes, remoteHidden.changed > EntryTypeXML.hiddenTypes(in: meta.unknownXML).changed,
+               EntryTypeXML.setHiddenTypes(remoteHidden, in: &meta) {
+                summary.entryTypeSettingsUpdated = true
             }
 
             // Icon tombstones must survive a merge with a copy that still

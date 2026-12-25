@@ -61,6 +61,8 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
     /// keeps an updated entry's attachments as they are and gives a new entry
     /// none, so callers that never show attachments cannot drop them.
     var attachments: [EntryAttachmentPayload]?
+    /// The type the entry gets, its icon included when it is new. `nil` leaves an existing entry's type alone.
+    var entryType: EntryTypeSelection?
 
     init(
         title: String = "",
@@ -76,7 +78,8 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
         totpConfig: TOTPConfiguration? = nil,
         expiry: EntryExpiry? = nil,
         lastModificationTime: Date? = nil,
-        attachments: [EntryAttachmentPayload]? = nil
+        attachments: [EntryAttachmentPayload]? = nil,
+        entryType: EntryTypeSelection? = nil
     ) {
         self.title = title
         self.username = username
@@ -92,6 +95,7 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
         self.expiry = expiry
         self.lastModificationTime = lastModificationTime
         self.attachments = attachments
+        self.entryType = entryType
     }
 }
 
@@ -200,6 +204,12 @@ enum EntryEdit: Codable, Sendable, Equatable {
     /// Adds or removes the entry's `FavoriteTag`; changes nothing in an entry already in that state.
     case setEntryFavorite(entryID: UUID, isFavorite: Bool)
     case deleteCustomIcon(iconUUID: UUID)
+    /// Sets or clears what type of entry this is. Its fields stay as they are.
+    case setEntryType(entryID: UUID, type: EntryTypeSelection)
+    /// Creates a type (`target` `.none`) or rewrites its definition; no entry of the type changes.
+    case saveEntryType(target: EntryTypeSelection, draft: EntryTypeDraft)
+    /// Replaces the set of types this database hides (`EntryTypeXML.HiddenTypes`).
+    case setHiddenEntryTypes(ids: Set<String>, changed: Date)
     case updateGroup(groupID: UUID, draft: GroupDraftPayload)
     /// Bring a stored `<History>` version back as the entry's current state.
     /// `historyIndex` addresses `KPEntry.history` in storage order, which KDBX

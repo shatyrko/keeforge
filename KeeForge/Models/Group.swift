@@ -54,6 +54,8 @@ final class KPGroup: Identifiable, @unchecked Sendable {
     var locationChanged: Date?
     /// UUID of the Recycle Bin group (only meaningful on the root group)
     var recycleBinUUID: UUID?
+    /// UUID of the group holding the entry type definitions (only meaningful on the root group)
+    var entryTemplatesGroupUUID: UUID?
     var unknownXML: OpaqueXMLNodes
 
     init(
@@ -73,6 +75,7 @@ final class KPGroup: Identifiable, @unchecked Sendable {
         lastModificationTime: Date? = nil,
         locationChanged: Date? = nil,
         recycleBinUUID: UUID? = nil,
+        entryTemplatesGroupUUID: UUID? = nil,
         unknownXML: OpaqueXMLNodes = .empty
     ) {
         self.id = id
@@ -91,6 +94,7 @@ final class KPGroup: Identifiable, @unchecked Sendable {
         self.lastModificationTime = lastModificationTime
         self.locationChanged = locationChanged
         self.recycleBinUUID = recycleBinUUID
+        self.entryTemplatesGroupUUID = entryTemplatesGroupUUID
         self.unknownXML = unknownXML
     }
 
@@ -120,6 +124,7 @@ final class KPGroup: Identifiable, @unchecked Sendable {
             lastModificationTime: lastModificationTime,
             locationChanged: locationChanged,
             recycleBinUUID: recycleBinUUID,
+            entryTemplatesGroupUUID: entryTemplatesGroupUUID,
             unknownXML: unknownXML
         )
     }
@@ -142,6 +147,7 @@ final class KPGroup: Identifiable, @unchecked Sendable {
     /// that unless they override it with an explicit `.enabled` — matching how
     /// KeePass resolves the flag. Groups without the element (or with
     /// `.inherit`) take the parent's answer; the root defaults to enabled.
+    /// Entries that define a type (`EntryType`) are never offered.
     ///
     /// The in-app search applies the same exclusion, resolved independently in
     /// `DatabaseViewModel.rebuildDerivedState` (keep the inheritance order of
@@ -156,6 +162,8 @@ final class KPGroup: Identifiable, @unchecked Sendable {
         appendAutoFillEntries(
             to: &result,
             excludingGroupID: excludedGroupID,
+            templatesGroupID: entryTemplatesGroupUUID,
+            inTemplatesGroup: false,
             inheritedSearchingEnabled: inheritedSearchingEnabled
         )
         return result
@@ -167,17 +175,24 @@ final class KPGroup: Identifiable, @unchecked Sendable {
     private func appendAutoFillEntries(
         to result: inout [KPEntry],
         excludingGroupID excludedGroupID: UUID?,
+        templatesGroupID: UUID?,
+        inTemplatesGroup: Bool,
         inheritedSearchingEnabled: Bool
     ) {
         guard id != excludedGroupID else { return }
 
+        let inTemplatesGroup = inTemplatesGroup || id == templatesGroupID
         let isSearchable = searchingEnabled?.boolValue ?? inheritedSearchingEnabled
-        if isSearchable { result.append(contentsOf: entries) }
+        if isSearchable {
+            result.append(contentsOf: entries.lazy.filter { $0.definesType(inTemplatesGroup: inTemplatesGroup) == false })
+        }
 
         for group in groups {
             group.appendAutoFillEntries(
                 to: &result,
                 excludingGroupID: excludedGroupID,
+                templatesGroupID: templatesGroupID,
+                inTemplatesGroup: inTemplatesGroup,
                 inheritedSearchingEnabled: isSearchable
             )
         }
@@ -209,6 +224,7 @@ final class KPGroup: Identifiable, @unchecked Sendable {
             lastModificationTime: lastModificationTime,
             locationChanged: locationChanged,
             recycleBinUUID: recycleBinUUID,
+            entryTemplatesGroupUUID: entryTemplatesGroupUUID,
             unknownXML: unknownXML
         )
     }

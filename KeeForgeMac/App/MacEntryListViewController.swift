@@ -16,6 +16,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     let scrollView = NSScrollView()
     let emptyView = MacEntryListEmptyView()
     let header = MacEntryListHeaderView()
+    let reportBar = MacPasswordReportBar()
     let notices = MacWorkspaceNoticesView()
     let resultCountField = NSTextField(labelWithString: "")
     let footerField = NSTextField(wrappingLabelWithString: "")
@@ -164,16 +165,20 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         header.onSortOrder = { [weak self] in self?.selectSortOrder($0) }
         header.onSortDirection = { [weak self] in self?.selectSortDirection($0) }
 
-        let stack = NSStackView(views: [content, footer])
+        reportBar.isHidden = true
+        reportBar.onScope = { [weak self] in self?.session.passwordReport.scope = $0 }
+
+        let stack = NSStackView(views: [reportBar, content, footer])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 0
         stack.detachesHiddenViews = true
-        for view in [content, footer] {
+        for view in [reportBar, content, footer] {
             view.translatesAutoresizingMaskIntoConstraints = false
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         content.setContentHuggingPriority(.defaultLow, for: .vertical)
+        reportBar.setContentHuggingPriority(.required, for: .vertical)
         footer.setContentHuggingPriority(.required, for: .vertical)
 
         // The notices and header sit under the toolbar, so the rows below need no titlebar inset.
@@ -264,6 +269,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     private func apply(_ state: State) {
         var state = state
         if MacEntryListSelection.dropHiddenPicks(session: session) { state = readState() }
+        if state.snapshot.mode == .collection(.passwordReport) { session.passwordReport.refresh(session) }
         isApplyingModel = true
         defer { isApplyingModel = false }
         let old = snapshot
@@ -447,7 +453,10 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         footerField.setAccessibilityIdentifier(snapshot.footer?.accessibilityIdentifier)
         footerField.superview?.isHidden = snapshot.footer == nil
         header.update(snapshot.header, sortOrder: state.sortOrder, sortAscending: state.sortAscending,
-                      canSort: snapshot.rows.isEmpty == false && state.isFrozen == false)
+                      canSort: snapshot.rows.isEmpty == false && state.isFrozen == false
+                          && snapshot.mode != .collection(.passwordReport))
+        reportBar.isHidden = snapshot.mode != .collection(.passwordReport)
+        if reportBar.isHidden == false { reportBar.update(session.passwordReport, session: session, isEnabled: state.isFrozen == false) }
     }
 
     /// Sort applies to the window's whole list, as View ▸ Sort By does.
@@ -652,7 +661,22 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
                 items.append(item)
             }
         }
-        return items + [favorite, .separator(), delete]
+        items.append(favorite)
+        if snapshot?.mode == .collection(.passwordReport) {
+            items.append(reportExclusionItem(for: picked, representing: nil))
+        }
+        return items + [.separator(), delete]
+    }
+
+    /// Only the report's own list offers this, where its effect shows.
+    private func reportExclusionItem(for entryIDs: Set<UUID>, representing entryID: UUID?) -> NSMenuItem {
+        let isExcluded = EntryRowActions.areExcludedFromReports(entryIDs, session: session)
+        let item = NSMenuItem(title: EntryRowActions.reportExclusionTitle(isExcluded: isExcluded),
+                              action: #selector(toggleReportExclusion(_:)), keyEquivalent: "")
+        item.target = self
+        item.identifier = NSUserInterfaceItemIdentifier(EntryRowActions.reportExclusionIdentifier)
+        item.representedObject = entryID
+        return item
     }
 
     /// Copies, then the edits, then Delete, each group after a separator. The
@@ -708,6 +732,9 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             add(1, actions.favoriteTitle, EntryRowActions.favoriteIdentifier, #selector(toggleRowFavorite(_:)),
                 key: "f", modifiers: [.command, .shift])
         }
+        if actions.canMove, snapshot?.mode == .collection(.passwordReport) {
+            groups[1].append(reportExclusionItem(for: [entryID], representing: entryID))
+        }
         if actions.canDelete {
             add(2, actions.deleteTitle, actions.deleteAccessibilityIdentifier, #selector(deleteEntry(_:)), key: "\u{8}")
         }
@@ -725,7 +752,8 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             menuItem.toolTip = MacManualOrder.hint(for: session.sortOrder)
             return manualOrder.placement(ofEntries: movedEntryIDs(menuItem), moving: direction) != nil
         }
-        if menuItem.action == #selector(moveSelection(_:)) || menuItem.action == #selector(toggleSelectionFavorite(_:)) {
+        if menuItem.action == #selector(moveSelection(_:)) || menuItem.action == #selector(toggleSelectionFavorite(_:))
+            || (menuItem.action == #selector(toggleReportExclusion(_:)) && menuItem.representedObject == nil) {
             return session.isReadOnly == false && session.workspace.entrySelection?.isEmpty == false
         }
         if menuItem.action == #selector(deleteSelectedRows(_:)) {
@@ -748,6 +776,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         case #selector(restoreEntryToChosenGroup(_:)): return actions.canRestoreToGroup
         case #selector(moveEntry(_:)): return actions.canMove
         case #selector(toggleRowFavorite(_:)): return actions.canFavorite
+        case #selector(toggleReportExclusion(_:)): return actions.canMove
         case #selector(deleteEntry(_:)): return actions.canDelete
         default: return false
         }
@@ -849,6 +878,12 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     @objc private func toggleRowFavorite(_ sender: NSMenuItem) {
         guard let entryID = validatedEntryID(sender) else { return }
         EntryRowActions(entryID: entryID, session: session).toggleFavorite()
+    }
+
+    @objc private func toggleReportExclusion(_ sender: NSMenuItem) {
+        guard validateMenuItem(sender) else { return }
+        MacEntryListSelection.dropHiddenPicks(session: session)
+        EntryRowActions.toggleReportExclusion(movedEntryIDs(sender), session: session)
     }
 
     @objc private func toggleSelectionFavorite(_ sender: NSMenuItem) {
@@ -1013,15 +1048,16 @@ class MacEntryCellView: NSTableCellView {
         textField?.stringValue = row.title
         usernameField.stringValue = username
         usernameField.isHidden = username.isEmpty
-        folderField.stringValue = row.folderPath ?? ""
-        folderRow.isHidden = (row.folderPath ?? "").isEmpty
+        let caption = row.problem ?? row.folderPath ?? ""
+        folderField.stringValue = caption
+        folderRow.isHidden = caption.isEmpty
         expiredGlyph.isHidden = row.isExpired == false
         favoriteGlyph.isHidden = row.isFavorite == false
         passkeyGlyph.isHidden = row.hasPasskey == false
         verificationCodeGlyph.isHidden = row.hasVerificationCode == false
         sshGlyph.isHidden = row.hasSSHKey == false
         strengthMeter.level = passwordStrength
-        toolTip = row.title
+        toolTip = [row.title, row.problem].compactMap(\.self).joined(separator: "\n")
         // XCUITest drops a table cell's own identifier, so the title carries it.
         textField?.setAccessibilityIdentifier(rowIdentifier)
         setAccessibilityLabel(row.title)
@@ -1451,7 +1487,7 @@ final class MacEntryListEmptyView: NSView {
         case .noVerificationCodes, .noPasskeys, .noFavorites, .noDatabaseEntries, .noGroupEntries: 45
         case .noTagEntries, .recycleBinEmpty: 25
         case .searchPrompt, .noResults: 8
-        case .noGroupSelected, nil: 0
+        case .noGroupSelected, .checkingPasswords, .nothingReported, nil: 0
         }
     }
 

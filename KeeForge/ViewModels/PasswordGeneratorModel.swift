@@ -58,13 +58,13 @@ final class PasswordGeneratorModel {
         PasswordGenerator.hasCharacters(options: options)
     }
 
-    /// The most the suggestion can be worth given how it was generated; caps the estimate.
-    var maximumEntropyBits: Double {
+    /// What the suggestion is worth given how it was generated, whatever it happens to look like.
+    var generatedEntropyBits: Double {
         PasswordGenerator.minimumEntropyBits(options: options)
     }
 
     var strength: PasswordStrengthEstimate? {
-        PasswordStrengthEstimator.estimate(suggestion, maximumEntropyBits: maximumEntropyBits)
+        PasswordStrengthEstimator.estimate(suggestion, generatedEntropyBits: generatedEntropyBits)
     }
 
     func copySuggestion() {

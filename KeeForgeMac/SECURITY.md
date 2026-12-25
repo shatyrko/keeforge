@@ -515,6 +515,15 @@ protected value
 Anyone who can see the screen sees the levels, which tell an onlooker which
 entries have weak passwords.
 
+The Password Report ([PasswordReport](../KeeForge/ViewModels/PasswordReport.swift))
+reads every live password once when it is opened, and again only those that
+change, off the main actor and with no reveal gate. The plaintext goes right after
+its rating; what stays until the lock is the estimated bits and an HMAC-SHA256
+digest under a random key that the lock replaces, which only says which passwords
+are equal. The rows name weak passwords with their bits and the entries that share
+one, never a password. Anyone who can see the screen of an open database learns
+which entries those are.
+
 The History sheet ([MacEntryHistorySession](../KeeForge/ViewModels/MacEntryHistorySession.swift))
 compares the selected stored version with the current entry. Protected values
 (and values reached through a protected field reference) are decrypted in memory

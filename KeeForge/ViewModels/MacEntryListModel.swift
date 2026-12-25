@@ -49,6 +49,8 @@ struct MacEntryListSnapshot: Equatable {
         /// Read from the attachment names alone: KeeAgent's settings attachment marks an SSH key entry.
         let hasSSHKey: Bool
         let isMovable: Bool
+        /// What the password report found, shown in place of the folder.
+        var problem: String?
     }
 
     enum EmptyState: Equatable {
@@ -62,6 +64,8 @@ struct MacEntryListSnapshot: Equatable {
         case noGroupEntries
         case recycleBinEmpty
         case noGroupSelected
+        case checkingPasswords
+        case nothingReported(PasswordReport.Scope)
 
         var title: String {
             switch self {
@@ -73,6 +77,12 @@ struct MacEntryListSnapshot: Equatable {
             case .noFavorites: String(localized: "No Favorites")
             case .recycleBinEmpty: String(localized: "Recycle Bin Is Empty")
             case .noGroupSelected: String(localized: "Select a Group")
+            case .checkingPasswords: String(localized: "Checking Passwords…")
+            case .nothingReported(.all): String(localized: "No Problems Found")
+            case .nothingReported(.weak): String(localized: "No Weak Passwords")
+            case .nothingReported(.reused): String(localized: "No Reused Passwords")
+            case .nothingReported(.expiring): String(localized: "No Expiring Passwords")
+            case .nothingReported(.excluded): String(localized: "No Excluded Entries")
             }
         }
 
@@ -88,6 +98,12 @@ struct MacEntryListSnapshot: Equatable {
             case .noGroupEntries: String(localized: "This group has no entries.")
             case .recycleBinEmpty: String(localized: "Deleted entries and groups appear here.")
             case .noGroupSelected: String(localized: "Choose a group to view its entries.")
+            case .checkingPasswords: String(localized: "Everything is checked on this Mac.")
+            case .nothingReported(.all): String(localized: "Weak, reused, expired and soon expiring passwords appear here.")
+            case .nothingReported(.weak): String(localized: "Passwords that are easy to guess appear here.")
+            case .nothingReported(.reused): String(localized: "Entries that share a password appear here.")
+            case .nothingReported(.expiring): String(localized: "Entries that have expired or expire within 30 days appear here.")
+            case .nothingReported(.excluded): String(localized: "Entries you exclude from the password report appear here.")
             }
         }
 
@@ -102,6 +118,8 @@ struct MacEntryListSnapshot: Equatable {
             case .noDatabaseEntries, .noGroupEntries: "tray"
             case .recycleBinEmpty: "trash"
             case .noGroupSelected: "folder"
+            case .checkingPasswords, .nothingReported(.excluded): DatabaseCollection.passwordReport.systemImage
+            case .nothingReported: "checkmark.shield"
             }
         }
 
@@ -123,12 +141,14 @@ struct MacEntryListSnapshot: Equatable {
         case verificationCodes
         case search
         case multipleSelection
+        case passwordReport
 
         var text: String {
             switch self {
             case .verificationCodes: String(localized: "Click a code to copy it · ⇧⌘T copies the selected entry's code")
             case .search: String(localized: "Search covers titles, usernames, URLs, notes and tags in every group.")
             case .multipleSelection: String(localized: "Command-click or Shift-click to select several entries.")
+            case .passwordReport: String(localized: "Checked on this Mac. The recycle bin, templates and passwords that refer to another entry are left out.")
             }
         }
 
@@ -137,6 +157,7 @@ struct MacEntryListSnapshot: Equatable {
             case .verificationCodes: "verification-codes.hint"
             case .search: "search.hint"
             case .multipleSelection: "entry-selection.hint"
+            case .passwordReport: "password-report.hint"
             }
         }
     }
@@ -238,6 +259,8 @@ struct MacEntryListSnapshot: Equatable {
             case .verificationCodes: .noVerificationCodes
             case .passkeys: .noPasskeys
             case .favorites: .noFavorites
+            case .passwordReport:
+                session.passwordReport.isChecking(session) ? .checkingPasswords : .nothingReported(session.passwordReport.scope)
             case .allEntries, .tags, .recycleBin: .noDatabaseEntries
             }
             emptyState = entries.isEmpty ? empty : nil
@@ -248,6 +271,7 @@ struct MacEntryListSnapshot: Equatable {
             emptyState = .noGroupSelected
         }
         let folderPaths = mode.spansGroups ? Self.folderPaths(session: session) : [:]
+        let problems = mode == .collection(.passwordReport) ? Self.problems(session: session, now: now) : [:]
 
         let customIcons = session.currentMeta?.customIcons ?? [:]
         let rows = entries.map { entry in
@@ -265,7 +289,8 @@ struct MacEntryListSnapshot: Equatable {
                 hasPasskey: entry.hasPasskey,
                 hasVerificationCode: entry.totpConfig != nil,
                 hasSSHKey: entry.attachments.contains { $0.name == KeeAgentSettings.attachmentName },
-                isMovable: EntryRowActions(entryID: entry.id, session: session).canMove
+                isMovable: EntryRowActions(entryID: entry.id, session: session).canMove,
+                problem: problems[entry.id]
             )
         }
         let showsVerificationCodes = session.sessionKey != nil && Self.listsLiveCodes(mode: mode, session: session)
@@ -275,6 +300,8 @@ struct MacEntryListSnapshot: Equatable {
             nil
         } else if showsVerificationCodes, mode == .collection(.verificationCodes) {
             .verificationCodes
+        } else if mode == .collection(.passwordReport) {
+            .passwordReport
         } else if case .search = mode {
             .search
         } else {
@@ -295,6 +322,27 @@ struct MacEntryListSnapshot: Equatable {
             footer: footer,
             offersNewEntry: offersNewEntry
         )
+    }
+
+    /// What the report says about each entry it lists: "Weak (~52 bits) · Same password as GitHub".
+    @MainActor
+    private static func problems(session: DatabaseViewModel, now: Date) -> [UUID: String] {
+        let findings = session.passwordReport.listedFindings(in: session, now: now)
+        return Dictionary(findings.map { ($0.entry.id, problem($0, now: now)) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    static func problem(_ finding: PasswordReport.Finding, now: Date) -> String {
+        var parts: [String] = []
+        if finding.isWeak { parts.append(finding.estimate.summary) }
+        if finding.isReused {
+            let titles = finding.sharedWith.map { $0.title.isEmpty ? String(localized: "(untitled)") : $0.title }
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            var shown = titles
+            if titles.count > 3 { shown = titles.prefix(2) + [String(localized: "\(titles.count - 2) more")] }
+            parts.append(String(localized: "Same password as \(ListFormatter.localizedString(byJoining: shown))"))
+        }
+        if let expiry = finding.expiry { parts.append(MacEntryFormatting.expiry(expiry, now: now)) }
+        return parts.isEmpty ? String(localized: "No problems") : parts.joined(separator: headerSeparator)
     }
 
     @MainActor

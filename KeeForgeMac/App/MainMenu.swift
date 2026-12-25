@@ -79,6 +79,7 @@ enum MainMenu {
         add(DatabaseCollection.verificationCodes.title, #selector(DatabaseWindowController.showVerificationCodes), key: "2", to: view)
         add(DatabaseCollection.passkeys.title, #selector(DatabaseWindowController.showPasskeys), key: "3", to: view)
         add(DatabaseCollection.favorites.title, #selector(DatabaseWindowController.showFavorites), key: "4", to: view)
+        add(DatabaseCollection.passwordReport.title, #selector(DatabaseWindowController.showPasswordReport), key: "5", to: view)
         view.addItem(.separator())
         view.addItem(.sectionHeader(title: String(localized: "Sort By")))
         for order in DatabaseViewModel.SortOrder.allCases {

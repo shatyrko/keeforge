@@ -94,8 +94,7 @@ final class MacFavoritesTests: XCTestCase {
         XCTAssertEqual(session.favoriteEntries.map(\.id), [tree.second.id], "The bin's favorite is left out")
         XCTAssertEqual(session.collectionCounts[.favorites], 1)
         let snapshot = MacSidebarSnapshot.make(session: session)
-        XCTAssertEqual(snapshot.section(.library)?.nodes.last?.id, .collection(.favorites))
-        XCTAssertEqual(snapshot.section(.library)?.nodes.last?.count, 1)
+        XCTAssertEqual(snapshot.section(.library)?.nodes.first { $0.id == .collection(.favorites) }?.count, 1)
         XCTAssertEqual(snapshot.section(.tags)?.nodes.map(\.title), ["Work"])
         XCTAssertEqual(session.allTags.sorted(), ["Work", "favorite"], "Still an ordinary tag elsewhere")
 

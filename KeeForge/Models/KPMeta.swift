@@ -56,6 +56,16 @@ struct KPMeta: Sendable, Hashable {
         if case .group(let uuid)? = recycleBin { uuid } else { nil }
     }
 
+    /// The group that holds entry templates, if the database names one.
+    var templatesGroupUUID: UUID? {
+        guard let xml = unknownXML.nodes.last(where: { $0.path.isEmpty && $0.elementName == "EntryTemplatesGroup" })?.xml,
+              let start = xml.firstIndex(of: ">"), let end = xml.range(of: "</", options: .backwards)?.lowerBound,
+              start < end,
+              let data = Data(base64Encoded: xml[xml.index(after: start)..<end].trimmingCharacters(in: .whitespacesAndNewlines)),
+              data.count == 16 else { return nil }
+        return data.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+    }
+
     var resolvedHistoryMaxItems: Int {
         historyMaxItems ?? Self.defaultHistoryMaxItems
     }

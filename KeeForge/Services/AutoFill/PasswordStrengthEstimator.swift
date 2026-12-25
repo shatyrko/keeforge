@@ -47,23 +47,15 @@ struct PasswordStrengthEstimate: Equatable, Sendable {
 }
 
 enum PasswordStrengthEstimator {
-    /// `maximumEntropyBits` caps the estimate when the caller knows how the
-    /// value was generated, such as a passphrase with a letter separator.
+    /// `generatedEntropyBits` is the rating when the caller generated the value
+    /// and so knows what it is worth.
     static func estimate(
         _ password: String,
-        maximumEntropyBits: Double = .infinity
+        generatedEntropyBits: Double? = nil
     ) -> PasswordStrengthEstimate? {
         guard password.isEmpty == false else { return nil }
 
-        let poolSize = characterPoolSize(for: password)
-        guard poolSize > 0 else { return nil }
-
-        let rawEntropy = Double(password.count) * log2(Double(poolSize))
-        let entropy = min(
-            max(0, rawEntropy - repetitionPenalty(for: password)),
-            passphraseEntropy(for: password) ?? .infinity,
-            maximumEntropyBits
-        )
+        let entropy = generatedEntropyBits ?? entropyBits(of: password)
 
         return PasswordStrengthEstimate(
             entropyBits: entropy,
@@ -73,9 +65,17 @@ enum PasswordStrengthEstimator {
 
     private static let passphraseWords = Set(PasswordGenerator.passphraseWords)
 
-    /// Rates EFF words joined by one repeated separator by their word count,
-    /// since the character pool would credit each letter as random.
-    private static func passphraseEntropy(for password: String) -> Double? {
+    /// Three or more different EFF words look like the generator's work, which
+    /// picks each at random, so how common a word is elsewhere does not matter.
+    /// Two may as well be anyone's `monkey-dragon`.
+    private static func entropyBits(of password: String) -> Double {
+        guard let phrase = passphrase(password) else { return PasswordPatterns.bits(of: password) }
+        return phrase.wordCount >= 3 ? phrase.bits : min(phrase.bits, PasswordPatterns.bits(of: password))
+    }
+
+    /// The different EFF words of a password that joins such words by one
+    /// repeated separator, and the bits for picking them at random.
+    private static func passphrase(_ password: String) -> (wordCount: Int, bits: Double)? {
         var words: [Substring] = []
         var separators: Set<Substring> = []
         var index = password.startIndex
@@ -98,41 +98,8 @@ enum PasswordStrengthEstimator {
               words.allSatisfy({ passphraseWords.contains(String($0)) }) else {
             return nil
         }
-        return Double(words.count) * log2(Double(passphraseWords.count))
-    }
-
-    private static func characterPoolSize(for password: String) -> Int {
-        var poolSize = 0
-        if password.contains(where: \.isLowercase) {
-            poolSize += 26
-        }
-        if password.contains(where: \.isUppercase) {
-            poolSize += 26
-        }
-        if password.contains(where: \.isNumber) {
-            poolSize += 10
-        }
-        if password.contains(where: { $0.isWhitespace }) {
-            poolSize += 1
-        }
-        if password.contains(where: { $0.isSymbolLike }) {
-            poolSize += 33
-        }
-        if password.contains(where: { $0.isExtendedScalar }) {
-            poolSize += 128
-        }
-        return poolSize
-    }
-
-    private static func repetitionPenalty(for password: String) -> Double {
-        let totalCount = password.count
-        guard totalCount > 1 else { return 0 }
-
-        let uniqueCount = Set(password).count
-        let repeatedCount = totalCount - uniqueCount
-        guard repeatedCount > 0 else { return 0 }
-
-        return Double(repeatedCount) * 1.5
+        let wordCount = Set(words).count
+        return (wordCount, Double(wordCount) * log2(Double(passphraseWords.count)))
     }
 
     private static func level(forEntropyBits bits: Double) -> PasswordStrengthEstimate.Level {
@@ -145,15 +112,5 @@ enum PasswordStrengthEstimator {
         } else {
             .veryGood
         }
-    }
-}
-
-private extension Character {
-    var isSymbolLike: Bool {
-        isLetter == false && isNumber == false && isWhitespace == false && isExtendedScalar == false
-    }
-
-    var isExtendedScalar: Bool {
-        unicodeScalars.contains { $0.value > 127 }
     }
 }

@@ -318,6 +318,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
     @objc func showVerificationCodes(_ sender: Any?) { workspaceCommands.show(.verificationCodes) }
     @objc func showPasskeys(_ sender: Any?) { workspaceCommands.show(.passkeys) }
     @objc func showFavorites(_ sender: Any?) { workspaceCommands.show(.favorites) }
+    @objc func showPasswordReport(_ sender: Any?) { workspaceCommands.show(.passwordReport) }
     @objc func moveSelectionUp(_ sender: Any?) { workspaceCommands.move(.up) }
     @objc func moveSelectionDown(_ sender: Any?) { workspaceCommands.move(.down) }
     @objc func toggleFavorite(_ sender: Any?) { workspaceCommands.toggleFavorite() }
@@ -414,6 +415,9 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
             return workspaceCommands.canShowCollection
         case #selector(showFavorites):
             item.state = workspaceCommands.isShowing(.favorites) ? .on : .off
+            return workspaceCommands.canShowCollection
+        case #selector(showPasswordReport):
+            item.state = workspaceCommands.isShowing(.passwordReport) ? .on : .off
             return workspaceCommands.canShowCollection
         case #selector(moveSelectionUp):
             item.toolTip = workspaceCommands.manualOrderHint

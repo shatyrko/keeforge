@@ -221,6 +221,8 @@ struct DatabaseDraft: Sendable {
             updatedState = try applyCustomIconChange(uuid: uuid, name: nil)
         case .setEntryFavorite(let entryID, let isFavorite):
             updatedState = try applySetEntryFavorite(entryID: entryID, isFavorite: isFavorite)
+        case .setEntryExcludedFromReports(let entryID, let isExcluded):
+            updatedState = try applySetEntryExcludedFromReports(entryID: entryID, isExcluded: isExcluded)
         case .updateGroup(let groupID, let draft):
             updatedState = try applyUpdateGroup(groupID: groupID, draft: draft)
         case .restoreEntryVersion(let entryID, let historyIndex):
@@ -539,6 +541,20 @@ struct DatabaseDraft: Sendable {
         var updated = entry
         updated.tags = FavoriteTag.tags(entry.tags, favorite: isFavorite)
         updated.hasTagsElement = entry.hasTagsElement || updated.tags.isEmpty == false
+        updated.history = trimmedHistory(appending: entry.cloneForHistory(), existing: entry.history, meta: currentMetaStorage)
+        updated.lastModificationTime = Date.now
+        return (try replacingEntry(at: location, with: updated), currentMetaStorage)
+    }
+
+    private func applySetEntryExcludedFromReports(entryID: UUID, isExcluded: Bool) throws -> (rootGroup: KPGroup, meta: KPMeta) {
+        guard let location = findEntryLocation(entryID: entryID, in: currentRootGroupStorage) else {
+            throw DraftError.entryNotFound(entryID)
+        }
+        let entry = location.entry
+        guard entry.isExcludedFromReports != isExcluded else { return (currentRootGroupStorage, currentMetaStorage) }
+
+        var updated = entry
+        updated.unknownXML = ReportExclusionXML.setting(isExcluded, on: entry)
         updated.history = trimmedHistory(appending: entry.cloneForHistory(), existing: entry.history, meta: currentMetaStorage)
         updated.lastModificationTime = Date.now
         return (try replacingEntry(at: location, with: updated), currentMetaStorage)

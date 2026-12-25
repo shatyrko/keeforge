@@ -186,7 +186,8 @@ struct MacWorkspaceCommands {
     // MARK: - Sort
 
     var canSort: Bool {
-        guard let session = unlocked else { return false }
+        guard let session = unlocked,
+              MacEntryListSnapshot.mode(session: session) != .collection(.passwordReport) else { return false }
         return MacEntryListSnapshot.listIsEmpty(session: session) == false
     }
 

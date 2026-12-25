@@ -286,6 +286,8 @@ extension KDBXMerger {
         let remote: Side
         let sessionKey: SymmetricKey
         private let attachmentContentIDs: [Int]
+        /// SHA-256 of a pool file, made when an entry first needs it.
+        private var attachmentDigests: [Int: Data] = [:]
         private let deletedIconUUIDs: Set<UUID>
 
         private let root: KPGroup
@@ -495,38 +497,25 @@ extension KDBXMerger {
             }
 
             let localEntry = owner.entries[index]
-            let remoteWins = KDBXMerger.isNewer(remoteEntry.lastModificationTime, than: localEntry.lastModificationTime)
-            let localWins = KDBXMerger.isNewer(localEntry.lastModificationTime, than: remoteEntry.lastModificationTime)
-            let sameContent = try hasEqualContent(localEntry, remoteEntry)
-
-            // Entry granularity is deliberate: KeePass rejects field-level
-            // merge, so the newer side wins every field at once and the loser's
-            // current state is preserved as a history version instead.
-            var merged = remoteWins ? remoteEntry : localEntry
+            let resolved = try hasEqualContent(localEntry, remoteEntry)
+                ? EntryVersionMerge.Result(entry: newest(localEntry, remoteEntry), retained: [])
+                : versions.merge(local: localEntry, remote: remoteEntry)
+            var merged = resolved.entry
             merged.id = localEntry.id
-            merged.history = try mergedHistory(
-                local: localEntry,
-                remote: remoteEntry,
-                remoteWins: remoteWins,
-                localWins: localWins,
-                sameContent: sameContent
-            )
+            let history = try mergedHistory(local: localEntry, remote: remoteEntry, retained: resolved.retained)
+            merged.history = history.versions
+            summary.historyItemsAdded += history.addedCount
 
-            if remoteWins {
-                noteRemoteIconReference(merged.customIconUUID)
-                if !sameContent { summary.entriesUpdated += 1 }
-            }
-            summary.historyItemsAdded += addedHistoryCount(
-                from: localEntry.history,
-                to: merged.history
-            )
+            if merged.customIconUUID != localEntry.customIconUUID { noteRemoteIconReference(merged.customIconUUID) }
+            let updatesContent = try !hasEqualContent(localEntry, merged)
+            if updatesContent { summary.entriesUpdated += 1 }
 
             let adoptsRemoteLocation = KDBXMerger.isNewer(remoteEntry.locationChanged, than: localEntry.locationChanged)
             merged.locationChanged = adoptsRemoteLocation ? remoteEntry.locationChanged : localEntry.locationChanged
             let locationXML = adoptsRemoteLocation ? remoteEntry.unknownXML : localEntry.unknownXML
             let referenceChanged = PreviousParentGroupXML.copying(from: locationXML, into: localEntry.unknownXML) != localEntry.unknownXML
             merged.unknownXML = PreviousParentGroupXML.copying(from: locationXML, into: merged.unknownXML)
-            if referenceChanged, targetParent === owner, !(remoteWins && !sameContent) {
+            if referenceChanged, targetParent === owner, !updatesContent {
                 summary.entriesUpdated += 1
             }
 
@@ -540,44 +529,49 @@ extension KDBXMerger {
             }
         }
 
-        /// Both sides' versions, one per `LastModificationTime`, oldest first,
-        /// plus the losing current state — then the database's history limits.
+        private func newest(_ localEntry: KPEntry, _ remoteEntry: KPEntry) -> KPEntry {
+            KDBXMerger.isNewer(remoteEntry.lastModificationTime, than: localEntry.lastModificationTime)
+                ? remoteEntry : localEntry
+        }
+
+        private var versions: EntryVersionMerge {
+            EntryVersionMerge(sessionKey: sessionKey, deletedIcons: deletedIconUUIDs) { [self] ref in
+                guard local.binaryPoolFields.indices.contains(ref) else { return nil }
+                let id = attachmentContentIDs[ref]
+                if let digest = attachmentDigests[id] { return digest }
+                let digest = Data(SHA256.hash(data: local.binaryPoolFields[id].dropFirst()))
+                attachmentDigests[id] = digest
+                return digest
+            }
+        }
+
+        /// Both sides' versions and the `retained` current ones, oldest first,
+        /// within the database's history limits. Versions of the same second
+        /// are both kept when they hold different things.
         ///
         /// Local's array order is kept verbatim when the union adds nothing, so
         /// a merge that touches no history does not rewrite a foreign file's
-        /// `<History>` bytes.
+        /// `<History>` bytes. `addedCount` is counted after trimming: a version
+        /// the limits discard again on every merge is not a change.
         private func mergedHistory(
-            local localEntry: KPEntry,
-            remote remoteEntry: KPEntry,
-            remoteWins: Bool,
-            localWins: Bool,
-            sameContent: Bool
-        ) throws -> [KPEntry] {
-            var keys = Set(localEntry.history.map(historyKey))
+            local localEntry: KPEntry, remote remoteEntry: KPEntry, retained: [KPEntry]
+        ) throws -> (versions: [KPEntry], addedCount: Int) {
+            var stored = Dictionary(grouping: localEntry.history, by: historyKey)
             var additions: [KPEntry] = []
-
-            for version in remoteEntry.history where !keys.contains(historyKey(of: version)) {
-                keys.insert(historyKey(of: version))
+            let versions = versions
+            for version in remoteEntry.history + retained {
+                let key = historyKey(of: version)
+                if let sameSecond = stored[key] {
+                    let content = try versions.version(version)
+                    guard try !sameSecond.contains(where: { try versions.version($0).isSameVersion(as: content) }) else {
+                        continue
+                    }
+                }
+                stored[key, default: []].append(version)
                 additions.append(version.cloneForHistory())
             }
 
-            if !sameContent, remoteWins || localWins {
-                let loser = (remoteWins ? localEntry : remoteEntry).cloneForHistory()
-                var alreadyStored = keys.contains(historyKey(of: loser))
-                if !alreadyStored {
-                    // Re-merging the same remote must not stack a second copy
-                    // of a version the history already holds under another
-                    // timestamp.
-                    for stored in localEntry.history + additions {
-                        guard try hasEqualContent(stored, loser) else { continue }
-                        alreadyStored = true
-                        break
-                    }
-                }
-                if !alreadyStored { additions.append(loser) }
-            }
-
-            guard !additions.isEmpty else { return localEntry.history }
+            guard !additions.isEmpty else { return (localEntry.history, 0) }
 
             // KeePassXC keys its union by timestamp and emits it ascending; the
             // oracle tests compare history order, so match it once history
@@ -585,26 +579,16 @@ extension KDBXMerger {
             let union = (localEntry.history.map { $0.cloneForHistory() } + additions)
                 .enumerated()
                 .sorted { lhs, rhs in
-                    switch (lhs.element.lastModificationTime, rhs.element.lastModificationTime) {
-                    case let (left?, right?):
-                        let leftKey = KDBXMerger.truncatedToSeconds(left)
-                        let rightKey = KDBXMerger.truncatedToSeconds(right)
-                        return leftKey == rightKey ? lhs.offset < rhs.offset : leftKey < rightKey
-                    case (nil, _?): return true
-                    case (_?, nil): return false
-                    case (nil, nil): return lhs.offset < rhs.offset
+                    switch (historyKey(of: lhs.element), historyKey(of: rhs.element)) {
+                    case let (left?, right?): left == right ? lhs.offset < rhs.offset : left < right
+                    case (nil, _?): true
+                    case (_?, nil): false
+                    case (nil, nil): lhs.offset < rhs.offset
                     }
                 }
-                .map(\.element)
-
-            return EntryHistoryTrimmer.trimmed(union, meta: meta, sessionKey: sessionKey)
-        }
-
-        /// Counted after trimming: a version the limits discard again on every
-        /// merge is not a change.
-        private func addedHistoryCount(from existing: [KPEntry], to merged: [KPEntry]) -> Int {
-            let existingKeys = Set(existing.map(historyKey))
-            return merged.filter { !existingKeys.contains(historyKey(of: $0)) }.count
+            let survivors = EntryHistoryTrimmer.survivingIndices(of: union.map(\.element), meta: meta, sessionKey: sessionKey)
+            let kept = union.indices.filter(survivors.contains).map { union[$0] }
+            return (kept.map(\.element), kept.count { $0.offset >= localEntry.history.count })
         }
 
         private func historyKey(of entry: KPEntry) -> Date? {

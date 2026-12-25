@@ -72,6 +72,18 @@ final class KDBXMergerOracleTests: XCTestCase {
             deletedObjects: ["/Work/Alpha"],
             tombstonedObjects: ["/Work/Alpha"]
         ),
+        // Two edits in one second: the reference drops one of them.
+        // `testTwoVersionsOfOneSecondAreBothKept` pins what KeeForge does.
+        "same-timestamp-diverged": SpecOutcome(
+            excludedObjects: ["/Work/Alpha"],
+            aliveObjects: ["/Work/Alpha"]
+        ),
+        // Notes changed here, a file attached there: the reference keeps only
+        // the newer side. `test_changesToDifferentFields_areCombined` checks Gamma.
+        "attachment-divergence": SpecOutcome(
+            excludedObjects: ["/Personal/Gamma"],
+            aliveObjects: ["/Personal/Gamma"]
+        ),
         "recycle-vs-edit": SpecOutcome(adoptsRemoteRecycleBinUUID: true),
     ]
 
@@ -138,6 +150,31 @@ final class KDBXMergerOracleTests: XCTestCase {
             } catch {
                 XCTFail("\(scenario.id): \(error)")
             }
+        }
+    }
+
+    /// Where KeeForge goes further than KeePassXC: real files, one with new
+    /// notes and one with a new attachment.
+    func test_changesToDifferentFields_areCombined() throws {
+        let manifest = try loadManifest()
+        let key = SymmetricKey(size: .bits256)
+        let directory = try mergeFixtureDirectory().appendingPathComponent("attachment-divergence", isDirectory: true)
+        func side(_ name: String) throws -> KDBXMerger.Side {
+            let parsed = try KDBXParser.parseWithMetaAndHeader(
+                data: Data(contentsOf: directory.appendingPathComponent("\(name).kdbx")), password: manifest.password, sessionKey: key
+            )
+            return .init(rootGroup: parsed.rootGroup, meta: parsed.meta, binaryPoolFields: parsed.header.innerHeaderBinaryFields)
+        }
+        let id = try objectID(for: "/Personal/Gamma", manifest: manifest)
+        for (local, remote) in [("local", "remote"), ("remote", "local")] {
+            let merged = try KDBXMerger.merge(local: side(local), remote: side(remote), sessionKey: key)
+            let gamma = try XCTUnwrap(merged.rootGroup.allEntries.first { $0.id == id })
+            XCTAssertEqual(gamma.notes, "local edit, no attachment")
+            let attachment = try XCTUnwrap(gamma.attachments.first)
+            XCTAssertEqual(attachment.name, "merge-note.txt")
+            let original = try XCTUnwrap(side("remote").rootGroup.allEntries.first { $0.id == id }?.attachments.first)
+            XCTAssertEqual(merged.binaryPoolFields[attachment.ref], try side("remote").binaryPoolFields[original.ref])
+            XCTAssertEqual(gamma.history.count { $0.notes == gamma.notes || !$0.attachments.isEmpty }, 2)
         }
     }
 

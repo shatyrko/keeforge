@@ -74,7 +74,9 @@ The root `AGENTS.md` lists the stable-core files and when they may change. Most 
 
 ### Merge
 
-- `KDBXMerger` mirrors KeePass 2.x Synchronize / KeePassXC: UUID matching across the tree, newest `LastModificationTime` wins per entry with the loser pushed to history, `LocationChanged` decides moves, tombstones are unioned with timestamp-gated deletion and edit-after-delete resurrection.
+- `KDBXMerger` mirrors KeePass 2.x Synchronize / KeePassXC: UUID matching across the tree, an entry changed on both sides goes through `EntryVersionMerge` with the losing versions pushed to history, `LocationChanged` decides moves, tombstones are unioned with timestamp-gated deletion and edit-after-delete resurrection.
+- `EntryVersionMerge` compares each side with its own copy of the latest version both hold (`base`): what one side changed is taken from it, what both changed follows the newer side, and without a base the newer version wins whole. `EntryVersionMerge.Unit` is the smallest piece taken from one side; user name and password are one. A side whose history holds the other's current version was made from it and is taken whole, whatever the dates say.
+- The result must not depend on which side is local, or two devices would never agree. A result that is not simply the newer version is dated one second after both and both versions go to history, so KeePassXC, which compares only dates, takes it. Versions are the same only with the same second and the same user-visible content; two different versions of one second are both kept.
 - Databases whose root groups differ were never the same file. The merger puts the other root group's and recycle bin's content into local's, because `<Root>` holds exactly one group. The merged tree reaches a session as `DatabaseDraft.merging`, whose `.mergeDatabase` edit only marks the draft dirty and cannot be replayed.
 - Both sides must be parsed with the same session key. The result aliases neither input.
 - `PreviousParentGroup` follows the `LocationChanged` winner independently of content/scalars, including an absent or malformed reference. It is location metadata, so differences alone do not create entry history.

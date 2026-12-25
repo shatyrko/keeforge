@@ -11,7 +11,11 @@
 - On Mac, an open database shows another program's save at once, for example when a sync tool brings in a new version. Your selection, search and scroll position stay. With unsaved changes or an editor open, KeeForge waits until you are done. If the master key was changed elsewhere, KeeForge keeps showing the version you have and asks you to lock and unlock.
 - "Merge Changes" now also works when the two copies hold different attachments, for example after another KeePass app attached a file. Every attachment keeps its own contents, including files in entry history and files you just added. Before, such a merge was refused.
 
+- When the same entry was changed on two devices, merging now combines the changes: a new password from one and a new note from the other are both in the entry afterwards. If both changed the same field, the newer change is used. A user name and its password always come from the same device. Both versions stay in the entry's history. This needs an earlier version that both copies still have in their history; without one the newer version is used whole, as before.
+
 ### Fixes
+
+- Merging two versions of an entry that were saved in the same second no longer drops one of them. Both are kept in the entry's history.
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 

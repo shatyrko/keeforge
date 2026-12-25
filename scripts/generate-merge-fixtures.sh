@@ -624,10 +624,14 @@ scenarios = [
             "remote: password = RemoteSameSecond at the same T",
         ],
         "assertions": [
-            "equal timestamps are treated as the same version: the merged entry keeps the "
-            "local (target) password and no history item is pushed",
+            "both versions of the same second are kept in history, and one of them, the same on "
+            "every device, stays on top one second later",
         ],
-        "oracleMatchesSpec": True,
+        "specNote": (
+            "The reference DISAGREES with the spec: KeePassXC treats equal timestamps as the same "
+            "version and drops the remote password without a trace."
+        ),
+        "oracleMatchesSpec": False,
     },
     {
         "id": "move-vs-edit",
@@ -834,10 +838,15 @@ scenarios = [
             "local: edit /Personal/Gamma notes",
         ],
         "assertions": [
-            "Gamma keeps the local notes; the remote version lands in its history with merge-note.txt",
+            "Gamma has the local notes and the remote's merge-note.txt; both versions land in its history",
             "that attachment still resolves to the remote's bytes in the merged pool",
         ],
-        "oracleMatchesSpec": True,
+        "specNote": (
+            "The reference DISAGREES with the spec: KeePassXC keeps the newer version whole, so "
+            "Gamma loses the attachment and holds it only in history. KeeForge merges changes to "
+            "different fields."
+        ),
+        "oracleMatchesSpec": False,
     },
     {
         "id": "identical-no-changes",

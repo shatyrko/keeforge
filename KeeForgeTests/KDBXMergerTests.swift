@@ -124,16 +124,17 @@ final class KDBXMergerTests: XCTestCase {
         XCTAssertEqual(merged.summary.historyItemsAdded, 1)
     }
 
-    func test_merge_equalTimestampsWithDifferentContent_keepsLocalAndPushesNothing() throws {
+    func test_merge_equalTimestampsWithDifferentContent_keepsBothVersions() throws {
         let local = try makeSide(work: [makeEntry(id: alphaID, title: "Local Alpha", modified: time(20))])
         let remote = try makeSide(work: [makeEntry(id: alphaID, title: "Remote Alpha", modified: time(20))])
 
         let merged = try mergedResult(local: local, remote: remote)
 
         let alpha = try XCTUnwrap(findEntry(alphaID, in: merged.rootGroup))
-        XCTAssertEqual(alpha.title, "Local Alpha")
-        XCTAssertTrue(alpha.history.isEmpty)
-        XCTAssertFalse(merged.summary.hasChanges)
+        XCTAssertEqual(Set(alpha.history.map(\.title)), ["Local Alpha", "Remote Alpha"])
+        XCTAssertEqual(alpha.lastModificationTime, time(21), "One wins, dated after both")
+        let mirrored = try mergedResult(local: remote, remote: local)
+        XCTAssertEqual(findEntry(alphaID, in: mirrored.rootGroup)?.title, alpha.title, "The same one on every device")
     }
 
     func test_merge_subSecondTimestampDifferenceCountsAsEqual() throws {
@@ -145,8 +146,8 @@ final class KDBXMergerTests: XCTestCase {
         let merged = try mergedResult(local: local, remote: remote)
 
         let alpha = try XCTUnwrap(findEntry(alphaID, in: merged.rootGroup))
-        XCTAssertEqual(alpha.title, "Local Alpha")
-        XCTAssertFalse(merged.summary.hasChanges)
+        XCTAssertEqual(Set(alpha.history.map(\.title)), ["Local Alpha", "Remote Alpha"])
+        XCTAssertEqual(alpha.lastModificationTime, time(21))
     }
 
     func test_merge_equalProtectedValuesUnderDifferentCiphertextAreNotAConflict() throws {

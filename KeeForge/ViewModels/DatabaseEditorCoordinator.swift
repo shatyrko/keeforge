@@ -85,6 +85,7 @@ final class DatabaseEditorCoordinator {
         }
         isActive = true
         activatedLockCycle = database.lockCycleID
+        database.setEditorOpen(true, editorID: editorID)
         synchronizeUnsavedChanges()
     }
 
@@ -99,6 +100,7 @@ final class DatabaseEditorCoordinator {
         completionGate = EntryEditCompletionGate()
         submittedForm = nil
         database.setEditorHasUnsavedChanges(false, editorID: editorID)
+        database.setEditorOpen(false, editorID: editorID)
     }
 
     func discard(

@@ -101,7 +101,7 @@ enum KDBXParser {
         )
     }
 
-    private static func entry(_ source: KDBXDocument.Entry, sessionKey: SymmetricKey) -> KPEntry {
+    static func entry(_ source: KDBXDocument.Entry, sessionKey: SymmetricKey) -> KPEntry {
         var fields = EntryStrings()
         var protectedStringKeys: Set<String> = []
         for field in source.strings where !field.key.isEmpty {

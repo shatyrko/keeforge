@@ -80,10 +80,10 @@ final class ManualOrderDraftTests: XCTestCase {
         let local = DatabaseDraft(rootGroup: KPGroup(name: "Root", entries: entries), meta: KPMeta(), sessionKey: sessionKey)
         let remote = try local.apply(.createEntry(parentGroupID: local.rootGroup.id, draft: EntryDraftPayload(title: "new")))
         let mine = try local.apply(.reorderEntries(entryIDs: [entries[2].id], placement: .before(entries[0].id)))
-        guard case .merged(let merged) = try KDBXMerger.merge(
+        let merged = try KDBXMerger.merge(
             local: .init(rootGroup: mine.rootGroup, meta: mine.meta), remote: .init(rootGroup: remote.rootGroup, meta: remote.meta),
             sessionKey: sessionKey
-        ) else { return XCTFail("Declined") }
+        )
         XCTAssertEqual(merged.rootGroup.entries.map(\.title), ["c", "a", "b", "new"])
     }
 

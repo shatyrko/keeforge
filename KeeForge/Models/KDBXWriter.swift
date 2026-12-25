@@ -100,7 +100,7 @@ enum KDBXWriter {
         return document
     }
 
-    private static func entry(_ entry: KPEntry, sessionKey: SymmetricKey) throws -> KDBXDocument.Entry {
+    static func entry(_ entry: KPEntry, sessionKey: SymmetricKey) throws -> KDBXDocument.Entry {
         var document = element(of: entry)
         document.strings = try strings(of: entry, sessionKey: sessionKey)
         document.history = try entry.history.map { try self.entry($0, sessionKey: sessionKey) }

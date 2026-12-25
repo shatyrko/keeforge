@@ -137,9 +137,10 @@
         "remote: password = RemoteSameSecond at the same T"
       ],
       "assertions": [
-        "equal timestamps are treated as the same version: the merged entry keeps the local (target) password and no history item is pushed"
+        "both versions of the same second are kept in history, and one of them, the same on every device, stays on top one second later"
       ],
-      "oracleMatchesSpec": true,
+      "oracleMatchesSpec": false,
+      "specNote": "The reference DISAGREES with the spec: KeePassXC treats equal timestamps as the same version and drops the remote password without a trace.",
       "files": {
         "local": "same-timestamp-diverged/local.kdbx",
         "remote": "same-timestamp-diverged/remote.kdbx",
@@ -351,11 +352,11 @@
         "local: edit /Personal/Gamma notes"
       ],
       "assertions": [
-        "KeeForge must DECLINE this merge: the binary pools differ and an entry references an attachment, so grafted references could dangle",
-        "the merged reference is generated for completeness only and is not an expected KeeForge output"
+        "Gamma has the local notes and the remote's merge-note.txt; both versions land in its history",
+        "that attachment still resolves to the remote's bytes in the merged pool"
       ],
-      "oracleLimitation": "In the reference the local edit is newer, so the attachment-carrying remote version lands in history: the merged file keeps a binary in its pool that only a history item references. That is exactly the dangling-reference risk KeeForge declines on.",
-      "oracleMatchesSpec": true,
+      "oracleMatchesSpec": false,
+      "specNote": "The reference DISAGREES with the spec: KeePassXC keeps the newer version whole, so Gamma loses the attachment and holds it only in history. KeeForge merges changes to different fields.",
       "files": {
         "local": "attachment-divergence/local.kdbx",
         "remote": "attachment-divergence/remote.kdbx",

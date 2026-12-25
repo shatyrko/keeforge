@@ -120,10 +120,10 @@ final class EntryVersionDeletionTests: XCTestCase {
         entry.history = [version("v1", at: 1)]
         let before = DatabaseDraft(rootGroup: KPGroup(name: "Root", entries: [entry]), meta: KPMeta(), sessionKey: sessionKey)
         let after = try before.apply(.deleteAllEntryVersions)
-        guard case .merged(let merged) = try KDBXMerger.merge(
+        let merged = try KDBXMerger.merge(
             local: .init(rootGroup: after.rootGroup, meta: after.meta), remote: .init(rootGroup: before.rootGroup, meta: before.meta),
             sessionKey: sessionKey
-        ) else { return XCTFail("Declined") }
+        )
         XCTAssertEqual(merged.rootGroup.entries.first?.history.map(\.title), ["v1"])
         XCTAssertEqual(merged.rootGroup.entries.first?.title, "Now")
     }

@@ -14,10 +14,18 @@
 - On Mac, show an entry's verification code setup as a QR code, to add the code to a phone: the QR button beside the code in the entry details. It holds the code's secret, so it asks for Touch ID or your password like revealing a password, and closes when you click, press a key or the database locks.
 - KeePass placeholders work beyond `{REF:…}`: `{TITLE}`, `{USERNAME}`, `{PASSWORD}`, `{NOTES}`, `{URL}` and its parts such as `{URL:HOST}`, `{TOTP}`, `{UUID}`, `{S:Field}`, dates such as `{DT_SIMPLE}`, `{DB_DIR}`, `{T-CONV:…}` and `{T-REPLACE-RX:…}` show, copy, fill and open as their values, as in KeePassXC. One that reaches a password or protected field stays hidden until you authenticate. Editing still shows the placeholder, and imports and logins from websites that contain one are refused.
 - On Mac, Auto-Type types a login into another app, for the places AutoFill does not reach. In the menu bar quick search press ⇧⌘V on a result to type it into the app you came from; in the main window use Edit → Auto-Type or the entry's context menu. It follows the Auto-Type sequence stored with the entry or its group by KeePass or KeePassXC, stops as soon as another app comes forward or you press Escape, and needs macOS's Accessibility permission once. Sequences tied to a window title are not used.
+- On Mac, merge another database file into the open one with File ▸ Merge From File…, for example a copy a sync tool set aside as a conflict. KeeForge tries the open database's master key first and asks for the file's own password or key file if that doesn't open it, then shows what would change before anything is written. KDBX 3.1 files can be merged too. The other file is never changed.
+
+### Changes
+
+- On Mac, an open database shows another program's save at once, for example when a sync tool brings in a new version. Your selection, search and scroll position stay. With unsaved changes or an editor open, KeeForge waits until you are done. If the master key was changed elsewhere, KeeForge keeps showing the version you have and asks you to lock and unlock.
+- "Merge Changes" now also works when the two copies hold different attachments, for example after another KeePass app attached a file. Every attachment keeps its own contents, including files in entry history and files you just added. Before, such a merge was refused.
+- When the same entry was changed on two devices, merging now combines the changes: a new password from one and a new note from the other are both in the entry afterwards. If both changed the same field, the newer change is used. A user name and its password always come from the same device. Both versions stay in the entry's history. This needs an earlier version that both copies still have in their history; without one the newer version is used whole, as before.
 
 ### Fixes
 
 - Sign in with passkeys that KeePassXC created with an Ed25519 (EdDSA) or RSA (RS256) key. Ed25519 keys were taken for another type, so the site refused the sign-in. These passkeys can also be imported and exported now.
+- Merging two versions of an entry that were saved in the same second no longer drops one of them. Both are kept in the entry's history.
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 
 ## v1.24.0 (2026-12-08)

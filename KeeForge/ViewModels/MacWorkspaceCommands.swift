@@ -49,6 +49,20 @@ struct MacWorkspaceCommands {
         presentation.passwordImport = true
     }
 
+    /// Waits for a quiet window like Import does.
+    var canMergeFromFile: Bool { !presentation.fileMerge && canRunFileMerge }
+
+    /// The open Merge sheet's own check: what File ▸ Merge From File… needs, apart from its own request.
+    var canRunFileMerge: Bool {
+        guard let session = unfrozen, !presentation.hasSheetOtherThanFileMerge else { return false }
+        return !session.isReadOnly && !session.isSaving
+    }
+
+    func mergeFromFile() {
+        guard canMergeFromFile else { return }
+        presentation.fileMerge = true
+    }
+
     /// The private keys leave the app, so the export waits for a quiet window like Import does.
     var canExportPasskeys: Bool {
         guard PasskeyExportViewModel.isAvailable, let session = unfrozen, !presentation.hasWorkspaceSheet else { return false }

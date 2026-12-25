@@ -15,8 +15,11 @@ For the official app, use the App Store or the upstream releases.
 - An automatic lock that finds an entry or group half edited saves it and locks
   after 60 seconds without an answer.
 - An open menu no longer holds back the inactivity lock.
-- A local database is reloaded when another program changed its file, on
-  returning to the app and with nothing unsaved.
+- A local database is reloaded as soon as another program changed its file, with
+  nothing unsaved and no editor open, keeping selection, search and scroll position.
+- Two copies of a database with different attachments can be merged.
+- An entry changed in both copies is merged field by field, not taken whole from one.
+- File ▸ Merge From File… merges another database file into the open one (Mac).
 - A file moved into Syncthing's `.stversions` counts as deleted.
 - A write-protected database file is refused before a save starts.
 - Large list changes reload the list instead of animating row by row.

@@ -148,6 +148,7 @@ final class DatabaseSessionStore {
             session.pendingUploadDrain = pendingUploadDrain
             sessionsByID[id] = session
             openingOrder.append(id)
+            session.watchLocalFile()
         }
         return session
     }

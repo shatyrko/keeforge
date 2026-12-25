@@ -106,9 +106,6 @@ enum DatabaseMergeFailure: String, Error, Identifiable, Equatable, Sendable {
     /// The other copy would not open with this database's master key, or is a
     /// KDBX 3.1 file the writer cannot produce.
     case remoteUnreadable
-    /// The two files store attachments differently and something points into
-    /// the pool, so grafted references could resolve to other bytes.
-    case attachmentsDiverged
     /// State the merge needs is missing — no unlocked session, no conflict to
     /// merge, or a save already in flight.
     case sessionUnavailable
@@ -119,8 +116,6 @@ enum DatabaseMergeFailure: String, Error, Identifiable, Equatable, Sendable {
         switch self {
         case .remoteUnreadable:
             String(localized: "The other copy of this database could not be opened. It may use a different master key, or be an older KDBX 3.1 file. Reload the database or save your changes as a conflict copy instead.")
-        case .attachmentsDiverged:
-            String(localized: "The two copies store their attachments differently, so merging them could point an attachment at the wrong file. Reload the database or save your changes as a conflict copy instead.")
         case .sessionUnavailable:
             String(localized: "This database is not ready to merge right now. Reload it or save your changes as a conflict copy instead.")
         }
@@ -143,11 +138,6 @@ enum PendingUploadMergeFailure: Error, Equatable, Sendable {
     case changeUnidentified
     /// The change would not open with this database's master key.
     case changeUnreadable(PendingUploadRecovery.Location)
-    /// See `DatabaseMergeFailure.attachmentsDiverged`.
-    case attachmentsDiverged(PendingUploadRecovery.Location)
-    /// A pending local save and the database file store their attachments
-    /// differently; the save is in the backup at this URL.
-    case attachmentsDivergedFromFile(backup: URL)
     /// The cloud copy moved on since the session's copy was synced: between
     /// opening and uploading the merge, or before a manual-policy open that
     /// did not check. Reopening is no way out under the manual policy, so the
@@ -200,24 +190,6 @@ enum PendingUploadMergeFailure: Error, Equatable, Sendable {
             String(localized: "The change saved through AutoFill could not be opened with this database's master key. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Settings. Export that backup to merge it in another KeePass app.")
             #else
             String(localized: "The change saved through AutoFill could not be opened with this database's master key. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Details. Export that backup to merge it in another KeePass app.")
-            #endif
-        case .attachmentsDiverged(.cache):
-            #if os(macOS)
-            String(localized: "The change saved through AutoFill and the cloud copy store their attachments differently, so merging them could point an attachment at the wrong file. To merge it in another KeePass app, use Export Copy in the database list.")
-            #else
-            String(localized: "The change saved through AutoFill and the cloud copy store their attachments differently, so merging them could point an attachment at the wrong file. To merge it in another KeePass app, use Share in the database list.")
-            #endif
-        case .attachmentsDiverged(.backup(let url)):
-            #if os(macOS)
-            String(localized: "The change saved through AutoFill and the cloud copy store their attachments differently, so merging them could point an attachment at the wrong file. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Settings. Export that backup to merge it in another KeePass app.")
-            #else
-            String(localized: "The change saved through AutoFill and the cloud copy store their attachments differently, so merging them could point an attachment at the wrong file. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Details. Export that backup to merge it in another KeePass app.")
-            #endif
-        case .attachmentsDivergedFromFile(let url):
-            #if os(macOS)
-            String(localized: "The change saved through AutoFill and this database store their attachments differently, so merging them could point an attachment at the wrong file. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Settings. Export that backup to merge it in another KeePass app.")
-            #else
-            String(localized: "The change saved through AutoFill and this database store their attachments differently, so merging them could point an attachment at the wrong file. It is kept in the backup from \(Self.backupLabel(for: url)) in Database Details. Export that backup to merge it in another KeePass app.")
             #endif
         case .cloudChanged:
             #if os(macOS)
@@ -738,6 +710,7 @@ final class DatabaseViewModel {
             let waiters = saveCompletionWaiters
             saveCompletionWaiters.removeAll()
             waiters.forEach { $0.resume() }
+            adoptWaitingLocalFileChange()
         }
     }
     /// The last save attempt failed or hit a conflict; a dismissed alert
@@ -756,6 +729,8 @@ final class DatabaseViewModel {
     /// Open editors holding fields the draft has not seen. Without this a lock
     /// trigger tears the editor down and drops the typing with no prompt.
     private var unsavedEditorIDs: Set<UUID> = []
+    /// Open editors, changed or not. The tree is not replaced under one.
+    @ObservationIgnored private var openEditorIDs: Set<UUID> = []
     private(set) var cloudSyncProgress: Double?
     /// The open sync whose progress may reach `cloudSyncProgress`. A callback
     /// from a sync running behind an unfinished prompt, or queued after its
@@ -797,6 +772,17 @@ final class DatabaseViewModel {
     @ObservationIgnored var pendingUploadDrain: (@MainActor (DatabaseReference) async -> Void)?
     @ObservationIgnored private var isAdoptingChangedCloudCache = false
     @ObservationIgnored private var isAdoptingChangedLocalFile = false
+    /// The local file may have changed while something kept it from being
+    /// shown; looked at again once that ends.
+    @ObservationIgnored private var hasWaitingLocalFileChange = false
+    #if os(macOS)
+    @ObservationIgnored private var localFileWatcher: LocalFileWatcher?
+    #endif
+    @ObservationIgnored private var watchesLocalFile = false
+    /// Another program saved the local file with another master key, or the
+    /// YubiKey has to answer again, so only a new unlock can show it. The data
+    /// from the last readable version stays.
+    private(set) var localFileNeedsUnlock = false
     private(set) var unlockStatusMessage: String
     private var entryIndex: [UUID: KPEntry] = [:]
     /// Built on first use over `currentRootGroup` + `sessionKey`; dropped with
@@ -2159,19 +2145,105 @@ final class DatabaseViewModel {
         guard isSaving == false else {
             throw PasswordImportFailure.saveInProgress
         }
+        return await stageAndSave(staged)
+    }
+
+    /// Stages a change built off the main actor and saves it. Once it is
+    /// staged, a failed write must not read as a failed operation: a retry
+    /// would stage it a second time.
+    private func stageAndSave(_ staged: DatabaseDraft) async -> PasswordImportOutcome {
         draft = staged
         saveConflict = nil
         refreshCredentialStoreForCurrentTreeIfNeeded()
         resetInactivityTimer()
-
-        // Once the entries are staged, a failed write must not read as a
-        // failed import: retrying would stage them a second time.
         do {
             try await save()
         } catch {
             return .saveFailed(message: DatabaseSaveError(error).localizedDescription)
         }
         return saveConflict == nil ? .saved : .awaitingConflictResolution
+    }
+
+    /// Why another database could not be merged into this one. Nothing was
+    /// changed.
+    enum FileMergeFailure: Error, Equatable {
+        /// The file does not open with the key it was tried with.
+        case keyRequired
+        /// The file is damaged or of a kind KeeForge cannot read.
+        case unreadable(message: String)
+        case attachmentsUnreadable
+        case sessionUnavailable
+        case saveInProgress
+        /// The open database changed after the merge was prepared.
+        case databaseChanged
+    }
+
+    /// A merge worked out but not applied. It fits only the exact state of the
+    /// database it was made from.
+    struct PreparedFileMerge: Sendable {
+        /// The other file's encrypted bytes and its key, to prepare again.
+        let encryptedData: Data
+        let compositeKey: SymmetricKey
+        let summary: KDBXMerger.Summary
+        /// The two files were never the same database.
+        let isUnrelated: Bool
+        fileprivate let draft: DatabaseDraft
+        fileprivate let lockCycleID: Int
+        fileprivate let contentRevision: Int
+    }
+
+    /// Works out what merging another database file into this one would change.
+    /// Without a key the file is tried with this database's own.
+    func prepareFileMerge(encryptedData: Data, compositeKey fileKey: SymmetricKey? = nil) async throws -> PreparedFileMerge {
+        guard case .unlocked = state, let sessionKey, let key = fileKey ?? compositeKey else {
+            throw FileMergeFailure.sessionUnavailable
+        }
+        if isReadOnly { throw SaveError.databaseIsReadOnly }
+        let base = try makeWorkingDraft()
+        guard let pool = base.binaryPoolFields else { throw FileMergeFailure.sessionUnavailable }
+        let expectedLockCycleID = lockCycleID
+        let expectedContentRevision = contentRevision
+
+        let (merged, isUnrelated) = try await Task.detached(priority: .userInitiated) {
+            let opened: KDBXParser.Opened
+            do {
+                opened = try KDBXParser.parse(data: encryptedData, compositeKey: key, sessionKey: sessionKey, kdfPolicy: .mainApp)
+            } catch {
+                let failure = DatabaseOpenFailure.classify(error, isCloudBacked: false)
+                throw failure.isAuthenticationFailure
+                    ? FileMergeFailure.keyRequired : FileMergeFailure.unreadable(message: failure.summary)
+            }
+            let remote: KDBXMerger.Side
+            do { remote = try KDBX3Attachments.mergeSide(of: opened) } catch { throw FileMergeFailure.attachmentsUnreadable }
+            let local = KDBXMerger.Side(rootGroup: base.rootGroup, meta: base.meta, binaryPoolFields: pool)
+            return (try KDBXMerger.merge(local: local, remote: remote, sessionKey: sessionKey),
+                    KDBXMerger.areUnrelated(local, remote))
+        }.value
+
+        guard expectedLockCycleID == lockCycleID, case .unlocked = state else { throw FileMergeFailure.sessionUnavailable }
+        guard expectedContentRevision == contentRevision else { throw FileMergeFailure.databaseChanged }
+        return PreparedFileMerge(
+            encryptedData: encryptedData, compositeKey: key, summary: merged.summary, isUnrelated: isUnrelated,
+            draft: base.merging(merged), lockCycleID: expectedLockCycleID, contentRevision: expectedContentRevision
+        )
+    }
+
+    /// Applies a prepared merge and saves it, together with any unsaved edits
+    /// it was built on. The other file is not touched.
+    func commitFileMerge(_ prepared: PreparedFileMerge) async throws -> PasswordImportOutcome {
+        guard case .unlocked = state, prepared.lockCycleID == lockCycleID else { throw FileMergeFailure.sessionUnavailable }
+        if isReadOnly { throw SaveError.databaseIsReadOnly }
+        guard isSaving == false else { throw FileMergeFailure.saveInProgress }
+        // Every change to the tree bumps the revision.
+        guard prepared.contentRevision == contentRevision else { throw FileMergeFailure.databaseChanged }
+        return await stageAndSave(prepared.draft)
+    }
+
+    /// Where a database in a local file is, for a file panel to start from.
+    var localFileURL: URL? {
+        guard !databaseReference.isCloudBacked,
+              case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: databaseReference, renewBookmark: false) else { return nil }
+        return url
     }
 
     func deleteEntry(_ entryID: UUID, sendToRecycleBin: Bool) throws {
@@ -2930,6 +3002,7 @@ final class DatabaseViewModel {
         pendingUploadMergeFailure = nil
         pendingLockRequest = nil
         unsavedEditorIDs.removeAll()
+        openEditorIDs.removeAll()
         visibleCloudSyncProgressID = nil
         cloudSyncProgress = nil
         cloudSyncBannerText = nil
@@ -3009,6 +3082,17 @@ final class DatabaseViewModel {
             unsavedEditorIDs.insert(editorID)
         } else {
             unsavedEditorIDs.remove(editorID)
+            adoptWaitingLocalFileChange()
+        }
+    }
+
+    /// Called by editors as they appear and go away.
+    func setEditorOpen(_ isOpen: Bool, editorID: UUID) {
+        if isOpen {
+            openEditorIDs.insert(editorID)
+        } else {
+            openEditorIDs.remove(editorID)
+            adoptWaitingLocalFileChange()
         }
     }
 
@@ -3110,6 +3194,7 @@ final class DatabaseViewModel {
     func cancelWindowClose() {
         onWindowCloseGranted = nil
         isWindowClosePending = false
+        adoptWaitingLocalFileChange()
     }
 
     /// A quit asking about this session's unsaved work holds it as a window
@@ -3122,6 +3207,7 @@ final class DatabaseViewModel {
     func releaseQuitHold() {
         guard onWindowCloseGranted == nil else { return }
         isWindowClosePending = false
+        adoptWaitingLocalFileChange()
     }
 
     private func grantPendingWindowCloseIfNeeded() {
@@ -3167,6 +3253,7 @@ final class DatabaseViewModel {
         // prompt: the window stays open.
         cancelWindowClose()
         #endif
+        adoptWaitingLocalFileChange()
         resetInactivityTimer()
     }
 
@@ -3198,6 +3285,7 @@ final class DatabaseViewModel {
         saveConflict = nil
         mergeFailure = nil
         refreshCredentialStoreForCurrentTreeIfNeeded()
+        adoptWaitingLocalFileChange()
     }
 
     func save() async throws {
@@ -4155,9 +4243,12 @@ final class DatabaseViewModel {
         // The draft's tree is the local side, so unsaved edits take part in the
         // merge rather than being written over it.
         let localDraft = try makeWorkingDraft()
-        // The pool the merged draft writes, files the unsaved edits added
-        // included; the merger checks the remote's refs against it.
-        let localBinaryPoolFields = localDraft.binaryPoolFields
+        // The pool the draft's refs point into, files the unsaved edits added
+        // included; the merge adds the remote's files behind it.
+        guard let localBinaryPoolFields = localDraft.binaryPoolFields else {
+            mergeFailure = .sessionUnavailable
+            return
+        }
         let expectedLockCycleID = lockCycleID
 
         let cloudKeyAction = databaseReference.isCloudBacked ? UUID() : nil
@@ -4197,7 +4288,7 @@ final class DatabaseViewModel {
             } else {
                 merged = try await Self.mergeRemoteOffMain(remoteData: conflict.remoteData, compositeKey: compositeKey,
                     sessionKey: sessionKey, localRootGroup: localDraft.rootGroup, localMeta: localDraft.meta,
-                    localBinaryPoolFields: localBinaryPoolFields ?? [])
+                    localBinaryPoolFields: localBinaryPoolFields)
             }
         } catch let source as CloudMergeAuthentication.SourceFailure {
             mergeFailure = source.failure
@@ -4221,7 +4312,7 @@ final class DatabaseViewModel {
             rootGroup: merged.rootGroup,
             meta: merged.meta,
             sessionKey: sessionKey,
-            binaryPoolFields: localBinaryPoolFields
+            binaryPoolFields: merged.binaryPoolFields
         )
 
         // A merge that adds nothing still has to write: the remote holding no
@@ -4268,7 +4359,7 @@ final class DatabaseViewModel {
             rememberCommittedCiphertext(localCommit)
             rootGroup = mergedDraft.rootGroup
             unlockedMeta = mergedDraft.meta
-            binaryPool = localBinaryPoolFields.map(BinaryPool.init(rawFields:)) ?? binaryPool
+            binaryPool = BinaryPool(rawFields: merged.binaryPoolFields)
             self.openTimeSHA512 = newSHA512
             saveConflict = nil
             saveError = nil
@@ -4367,7 +4458,6 @@ final class DatabaseViewModel {
         // Unsaved edits take part, as in `mergeAndSave`: the upload below
         // writes the whole tree, so leaving them out would drop them.
         let localDraft = try makeWorkingDraft()
-        let localBinaryPoolFields = localDraft.binaryPoolFields
         let sources = try await Task.detached { try PendingUploadQueue.readJournal(for: reference.id) }.value
         let remoteResolution = try await cloudRefreshOperation(reference) { _ in }
         guard expectedLockCycleID == lockCycleID, keyCommitPublicationActionID == cloudKeyAction else { return }
@@ -4380,7 +4470,6 @@ final class DatabaseViewModel {
         } catch let source as CloudMergeAuthentication.SourceFailure {
             switch source.failure {
             case .remoteUnreadable: pendingUploadMergeFailure = .changeUnreadable(source.location)
-            case .attachmentsDiverged: pendingUploadMergeFailure = .attachmentsDiverged(source.location)
             case .sessionUnavailable: pendingUploadMergeFailure = .sessionUnavailable
             }
             return
@@ -4391,7 +4480,7 @@ final class DatabaseViewModel {
         activeCloudMergeContext = context
         defer { context.finish(); if activeCloudMergeContext === context { activeCloudMergeContext = nil } }
         let mergedDraft = DatabaseDraft(rootGroup: merged.rootGroup, meta: merged.meta, sessionKey: sessionKey,
-            binaryPoolFields: localBinaryPoolFields)
+            binaryPoolFields: merged.binaryPoolFields)
         // Even an unchanged tree needs an installed durable output before source ownership transfers.
         let authority = cloudKeyAction.map { CloudSaveAuthority(reference: reference, actionID: $0,
             cycle: expectedLockCycleID, ticket: CloudDatabaseSaver.SaveTicket(operationID: context.operationID)) }
@@ -4425,7 +4514,7 @@ final class DatabaseViewModel {
             if !databaseReference.isCloudBacked { replaceExpressUnlockKeyAfterSave(with: expressKey, sha512: newSHA512) }
             rootGroup = mergedDraft.rootGroup
             unlockedMeta = mergedDraft.meta
-            binaryPool = localBinaryPoolFields.map(BinaryPool.init(rawFields:)) ?? binaryPool
+            binaryPool = BinaryPool(rawFields: merged.binaryPoolFields)
             self.openTimeSHA512 = newSHA512
             draft = draftReplayingEditsArriving(after: localDraft, onto: mergedDraft)
             if let cloudKeyAction {
@@ -4496,10 +4585,10 @@ final class DatabaseViewModel {
             return .settledOrDeferred
         }
         guard pendingSaves.isEmpty == false,
-              let localDraft = try? makeWorkingDraft() else {
+              let localDraft = try? makeWorkingDraft(),
+              var mergedBinaryPoolFields = localDraft.binaryPoolFields else {
             return .settledOrDeferred
         }
-        let localBinaryPoolFields = localDraft.binaryPoolFields
 
         isSaving = true
         defer {
@@ -4509,7 +4598,7 @@ final class DatabaseViewModel {
         var mergedRootGroup = localDraft.rootGroup
         var mergedMeta = localDraft.meta
         var mergedReceipts: [PendingLocalSaveStore.Receipt] = []
-        var unmergeableSaves: [(save: PendingLocalSaveStore.PendingSave, failure: DatabaseMergeFailure)] = []
+        var unreadableSaves: [PendingLocalSaveStore.PendingSave] = []
         for pendingSave in pendingSaves {
             guard let source = try? await Task.detached(priority: .userInitiated, operation: {
                 try PendingLocalSaveStore.read(pendingSave)
@@ -4523,13 +4612,14 @@ final class DatabaseViewModel {
                     sessionKey: sessionKey,
                     localRootGroup: mergedRootGroup,
                     localMeta: mergedMeta,
-                    localBinaryPoolFields: localBinaryPoolFields ?? []
+                    localBinaryPoolFields: mergedBinaryPoolFields
                 )
                 mergedRootGroup = merged.rootGroup
                 mergedMeta = merged.meta
+                mergedBinaryPoolFields = merged.binaryPoolFields
                 mergedReceipts.append(source.receipt)
             } catch let failure as DatabaseMergeFailure where failure != .sessionUnavailable {
-                unmergeableSaves.append((pendingSave, failure))
+                unreadableSaves.append(pendingSave)
             } catch {
                 return .settledOrDeferred
             }
@@ -4542,7 +4632,7 @@ final class DatabaseViewModel {
                 rootGroup: mergedRootGroup,
                 meta: mergedMeta,
                 sessionKey: sessionKey,
-                binaryPoolFields: localBinaryPoolFields
+                binaryPoolFields: mergedBinaryPoolFields
             )
             let storageIO = pendingLocalStorageIO
             let receipts = mergedReceipts
@@ -4599,7 +4689,7 @@ final class DatabaseViewModel {
             rememberCommittedCiphertext(localCommit)
             rootGroup = mergedDraft.rootGroup
             unlockedMeta = mergedDraft.meta
-            binaryPool = localBinaryPoolFields.map(BinaryPool.init(rawFields:)) ?? binaryPool
+            binaryPool = BinaryPool(rawFields: mergedBinaryPoolFields)
             self.openTimeSHA512 = newSHA512
             draft = draftReplayingEditsArriving(after: localDraft, onto: mergedDraft)
             if let localCommit, localCommit.databaseID == reference.id,
@@ -4621,13 +4711,11 @@ final class DatabaseViewModel {
             }
         }
 
-        for unmergeable in unmergeableSaves {
+        for unreadableSave in unreadableSaves {
             let backupURL: URL
-            do { backupURL = try PendingLocalSaveStore.moveToBackups(unmergeable.save, for: reference) }
+            do { backupURL = try PendingLocalSaveStore.moveToBackups(unreadableSave, for: reference) }
             catch { pendingUploadMergeFailure = .localSourceRecovery; continue }
-            pendingUploadMergeFailure = unmergeable.failure == .attachmentsDiverged
-                ? .attachmentsDivergedFromFile(backup: backupURL)
-                : .changeUnreadable(.backup(backupURL))
+            pendingUploadMergeFailure = .changeUnreadable(.backup(backupURL))
         }
 
         // The unlock and the saver left the shared copy alone while saves were
@@ -4701,6 +4789,7 @@ final class DatabaseViewModel {
                   reference.cloudSyncMetadata?.accountId == remote.reference.cloudSyncMetadata?.accountId,
                   reference.cloudSyncMetadata?.fileId == remote.reference.cloudSyncMetadata?.fileId,
                   sources.allSatisfy({ CloudJournalDecision.permitsAuthenticatedMergeSource($0, reference: reference) }) else { throw CloudSaveRecoveryWarning() }
+            guard var pool = draft.binaryPoolFields else { throw DatabaseMergeFailure.sessionUnavailable }
             var root = draft.rootGroup
             var meta = draft.meta
             for source in sources {
@@ -4708,16 +4797,17 @@ final class DatabaseViewModel {
                 do {
                     let included = try await DatabaseViewModel.mergeRemoteOffMain(remoteData: data, compositeKey: compositeKey,
                         sessionKey: sessionKey, localRootGroup: root, localMeta: meta,
-                        localBinaryPoolFields: draft.binaryPoolFields ?? [])
+                        localBinaryPoolFields: pool)
                     root = included.rootGroup
                     meta = included.meta
+                    pool = included.binaryPoolFields
                 } catch let failure as DatabaseMergeFailure {
                     throw SourceFailure(failure: failure, location: locations[source.id] ?? .cache)
                 }
             }
             let merged = try await DatabaseViewModel.mergeRemoteOffMain(remoteData: remote.data,
                 compositeKey: compositeKey, sessionKey: sessionKey, localRootGroup: root, localMeta: meta,
-                localBinaryPoolFields: draft.binaryPoolFields ?? [])
+                localBinaryPoolFields: pool)
             let digest = await Task.detached { FileDigest.sha512(remote.data) }.value
             return (merged, Self(reference: reference, sources: sources, remoteSHA512: digest))
         }
@@ -4752,9 +4842,8 @@ final class DatabaseViewModel {
                 throw DatabaseMergeFailure.remoteUnreadable
             }
 
-            let outcome: KDBXMerger.Outcome
             do {
-                outcome = try KDBXMerger.merge(
+                return try KDBXMerger.merge(
                     local: KDBXMerger.Side(
                         rootGroup: localRootGroup,
                         meta: localMeta,
@@ -4771,16 +4860,6 @@ final class DatabaseViewModel {
                 // `protectedValueUnreadable` means the two sides were parsed
                 // under different keys, which this call site rules out.
                 throw DatabaseMergeFailure.sessionUnavailable
-            }
-
-            switch outcome {
-            case .merged(let merged):
-                return merged
-            case .declined(let blockers):
-                guard blockers.contains(.attachmentPoolDivergence) else {
-                    throw DatabaseMergeFailure.sessionUnavailable
-                }
-                throw DatabaseMergeFailure.attachmentsDiverged
             }
         }.value
     }
@@ -5143,47 +5222,131 @@ final class DatabaseViewModel {
 
     /// Shows a local database's new version when another program, such as a sync
     /// tool or KeePassXC, replaced its file. Only a session with nothing unsaved
-    /// is replaced. A version that does not open with this session's key leaves
-    /// the session as it is; the next save still reports the conflict.
+    /// and no editor open is replaced, and the change waits for that to be so.
+    ///
+    /// The tree is swapped in place: selection, search and folded groups stay,
+    /// and it does not count as activity for the inactivity lock. A version
+    /// that cannot be read leaves the session as it is; the next save still
+    /// reports the conflict.
     @discardableResult
     func adoptChangedLocalFileIfPossible() async -> Bool {
         func canAdopt() -> Bool {
-            state == .unlocked && databaseReference.isCloudBacked == false && isLockPending == false
-                && isSaving == false && isDirty == false && hasUnsavedEditor == false
-                && saveConflict == nil && sessionUsesHardwareKey == false
+            state == .unlocked && isLockPending == false && isSaving == false && isDirty == false
+                && hasUnsavedEditor == false && openEditorIDs.isEmpty && saveConflict == nil
         }
-        guard canAdopt(), isAdoptingChangedLocalFile == false, let compositeKey, let observedSHA512 = openTimeSHA512 else { return false }
+        guard state == .unlocked, databaseReference.isCloudBacked == false else { return false }
+        guard canAdopt(), isAdoptingChangedLocalFile == false,
+              let compositeKey, let sessionKey, let observedSHA512 = openTimeSHA512 else {
+            hasWaitingLocalFileChange = true
+            return false
+        }
         isAdoptingChangedLocalFile = true
-        defer { isAdoptingChangedLocalFile = false }
+        hasWaitingLocalFileChange = false
+        defer {
+            isAdoptingChangedLocalFile = false
+            adoptWaitingLocalFileChange()
+        }
         let expectedLockCycleID = lockCycleID
         let observedReference = databaseReference
 
         // Parsed before anything on screen changes, so a file that is still
-        // being written, or has another password, disturbs nothing.
-        let reloaded = await Task.detached(priority: .userInitiated) { () -> ReloadedDatabase? in
+        // being written, or has another password, disturbs nothing. Under the
+        // session's own key, so values already on screen stay readable.
+        let outcome = await Task.detached(priority: .userInitiated) { () -> ChangedLocalFile in
             guard PendingLocalSaveStore.hasSaves(for: observedReference.id) == false,
                   case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: observedReference, renewBookmark: false),
-                  let data = try? Self.readSecurityScopedData(from: url),
-                  FileDigest.sha512(data) != observedSHA512 else { return nil }
-            return try? await Self.parseReloadedDatabase(
-                data: data, reference: observedReference, compositeKey: compositeKey, cloudSyncStatus: nil
-            )
+                  let data = try? Self.readSecurityScopedData(from: url) else { return .unreadable }
+            guard FileDigest.sha512(data) != observedSHA512 else { return .unchanged }
+            do {
+                return .changed(try await Self.parseReloadedDatabase(
+                    data: data, reference: observedReference, compositeKey: compositeKey, sessionKey: sessionKey, cloudSyncStatus: nil
+                ))
+            } catch KDBXCrypto.CryptoError.hmacMismatch, KDBXContainer.ParseError.invalidStreamStartBytes {
+                // The header is whole and signed with another key. Damage further in fails otherwise.
+                // Any save elsewhere gives a YubiKey a new challenge, so its key changes every time.
+                return .otherKey
+            } catch {
+                return .unreadable
+            }
         }.value
-        guard let reloaded, lockCycleID == expectedLockCycleID, canAdopt(),
-              databaseReference == observedReference, openTimeSHA512 == observedSHA512 else { return false }
-
-        // Replaced the way Sync Now does it, so no view outlives the tree.
-        state = .unlocking
-        isReplacingOpenDatabase = true
-        unlockStatusMessage = Self.decryptingStatusMessage
-        try? await Task.sleep(for: .milliseconds(50))
         guard lockCycleID == expectedLockCycleID else { return false }
-        isReplacingOpenDatabase = false
-        applyReloadedDatabase(reloaded)
-        state = .unlocked
-        synchronizeSelections()
+        guard canAdopt(), databaseReference == observedReference, openTimeSHA512 == observedSHA512 else {
+            hasWaitingLocalFileChange = true
+            return false
+        }
+        switch outcome {
+        case .unreadable:
+            return false
+        case .unchanged:
+            localFileNeedsUnlock = false
+            return false
+        case .otherKey:
+            localFileNeedsUnlock = true
+            return false
+        case .changed(let reloaded):
+            replaceTreeInPlace(with: reloaded)
+            return true
+        }
+    }
+
+    private enum ChangedLocalFile: Sendable {
+        case unchanged
+        case unreadable
+        case otherKey
+        case changed(ReloadedDatabase)
+    }
+
+    private func replaceTreeInPlace(with reloaded: ReloadedDatabase) {
+        // Dropping a vanished selection is not the user's doing.
+        let onInteraction = workspace.onInteraction
+        workspace.onInteraction = nil
+        defer { workspace.onInteraction = onInteraction }
+
+        localFileNeedsUnlock = false
+        unlockedMeta = reloaded.meta
+        openedFormatVersion = reloaded.formatVersion
+        binaryPool = reloaded.binaryPool
+        openTimeSHA512 = reloaded.openTimeSHA512
+        authenticatedLocalCiphertext = reloaded.encryptedSnapshot
+        pendingBookmarkRead = nil
+        draft = nil
+        rootGroup = reloaded.rootGroup
+        if let entryID = workspace.selectedEntryID, entry(withID: entryID) == nil { workspace.selectedEntryID = nil }
         refreshCredentialStoreForCurrentTreeIfNeeded()
-        return true
+    }
+
+    private func adoptWaitingLocalFileChange() {
+        guard hasWaitingLocalFileChange, state == .unlocked else { return }
+        Task { await adoptChangedLocalFileIfPossible() }
+    }
+
+    /// From now on the file is watched from unlock to lock, so another
+    /// program's save shows at once. Called by the store that owns the session.
+    func watchLocalFile() {
+        watchesLocalFile = true
+        if state == .unlocked { startWatchingLocalFile() }
+    }
+
+    private func startWatchingLocalFile() {
+        #if os(macOS)
+        guard watchesLocalFile, databaseReference.isCloudBacked == false, localFileWatcher == nil else { return }
+        let reference = databaseReference
+        localFileWatcher = LocalFileWatcher(locate: {
+            guard case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: reference, renewBookmark: false) else { return nil }
+            return url
+        }, onChange: { [weak self] in
+            Task { await self?.adoptChangedLocalFileIfPossible() }
+        })
+        #endif
+    }
+
+    private func stopWatchingLocalFile() {
+        #if os(macOS)
+        localFileWatcher?.stop()
+        localFileWatcher = nil
+        #endif
+        hasWaitingLocalFileChange = false
+        localFileNeedsUnlock = false
     }
 
     /// Same cloud file and master-key epoch: a rekey or relink elsewhere
@@ -5702,6 +5865,7 @@ final class DatabaseViewModel {
     }
 
     private func beginNewLockCycle() {
+        stopWatchingLocalFile()
         pendingCloudRekey = nil
         if keyCommitPublicationPermit?.lockCycleID == lockCycleID { keyCommitPublicationPermit?.close() }
         authenticatedLocalCiphertext = nil
@@ -6026,6 +6190,7 @@ final class DatabaseViewModel {
         }
         refreshPendingUploadConflict()
         ReviewPromptService.noteSuccessfulUnlock(followsError: followsFailedAttempt)
+        startWatchingLocalFile()
     }
 
     /// `usedCachedExpressKey`: the stored express key opened this version,
@@ -6871,9 +7036,9 @@ final class DatabaseViewModel {
         data: Data,
         reference: DatabaseReference,
         compositeKey: SymmetricKey,
+        sessionKey: SymmetricKey = SymmetricKey(size: .bits256),
         cloudSyncStatus: CloudSyncResolution.Status?
     ) async throws -> ReloadedDatabase {
-        let sessionKey = SymmetricKey(size: .bits256)
         let parsed = try await Task.detached(priority: .utility) {
             try KDBXParser.parse(
                 data: data,

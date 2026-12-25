@@ -221,4 +221,7 @@ enum EntryEdit: Codable, Sendable, Equatable {
     case reorderGroup(groupID: UUID, placement: SiblingPlacement)
     case restoreEntry(entryID: UUID, destinationGroupID: UUID)
     case restoreGroup(groupID: UUID, destinationGroupID: UUID)
+    /// Another database was merged in. Made by `DatabaseDraft.merging`, which
+    /// holds the result; the edit itself cannot be replayed on another tree.
+    case mergeDatabase(id: UUID)
 }

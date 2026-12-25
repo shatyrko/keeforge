@@ -8,6 +8,7 @@
 - `DatabaseListStore`: source of truth for known databases and everything derived from a `DatabaseReference`: where its file, cache, and backups are, which database AutoFill uses, and the consequences of removing a database or turning its AutoFill off.
 - `DatabaseListStore.locateDatabaseFile(for:)`: the one place a local bookmark is resolved, classified, refreshed, or healed. `DatabaseFileAccess` is the reader built on it (cloud references read the cached copy).
 - `LocalDatabaseSaver`: local saves; also declares `SaveBaseline`, `EncryptionSettingsChange`, and `SaveError`, which `../Cloud/CloudDatabaseSaver` shares.
+- `LocalFileWatcher`: tells an open Mac session that its file may have changed, from kernel file events plus a slow comparison of identity, size and date. It only reports; the session compares contents. It holds no security scope between looks.
 - `SharedVaultStore`: the cache directory paths and the pre-list single-database storage that `DatabaseListStore` migrates from. Its `cacheDatabaseCopy(_:sourceURL:)` is legacy and called only by tests; production cache writes go through `DatabaseListStore.cacheDatabaseCopy(_:for:)`.
 
 ## Invariants

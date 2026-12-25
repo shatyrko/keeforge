@@ -169,8 +169,8 @@ final class SaveConflictMergeUITests: SaveConflictMergeUITestCase {
     }
 }
 
-// The conflicting copy grows an extra binary-pool field, which the merger
-// refuses to reconcile because entries in this fixture point into the pool.
+// The conflicting copy is encrypted with another master key, so it cannot be
+// opened to merge it.
 @MainActor
 final class SaveConflictMergeDeclineUITests: SaveConflictMergeUITestCase {
     override var databaseFixtureName: String { "kitchen-sink" }
@@ -181,10 +181,10 @@ final class SaveConflictMergeDeclineUITests: SaveConflictMergeUITestCase {
 
     override func configureLaunch(app: XCUIApplication) throws {
         try super.configureLaunch(app: app)
-        app.launchEnvironment["UI_TEST_LOCAL_SAVE_CONFLICT_DIVERGES_POOL"] = "1"
+        app.launchEnvironment["UI_TEST_LOCAL_SAVE_CONFLICT_OTHER_KEY"] = "1"
     }
 
-    func testMergeDeclinedForDivergedAttachmentsKeepsDraftAndConflictOptions() {
+    func testMergeDeclinedForAnotherMasterKeyKeepsDraftAndConflictOptions() {
         unlockSuccessfully()
 
         openEntry(named: plainEntryTitle, inGroup: attachmentsGroupName)
@@ -210,8 +210,8 @@ final class SaveConflictMergeDeclineUITests: SaveConflictMergeUITestCase {
             "Merge failure alert was not the Couldn't Merge Changes alert: \(failureText)"
         )
         XCTAssertTrue(
-            failureText.contains("attachments"),
-            "Merge failure did not explain the attachment-pool divergence: \(failureText)"
+            failureText.contains("master key"),
+            "Merge failure did not explain that the copy could not be opened: \(failureText)"
         )
         failureOK.tap()
 

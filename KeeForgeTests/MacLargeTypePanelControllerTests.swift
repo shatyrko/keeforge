@@ -35,7 +35,8 @@ final class MacLargeTypePanelControllerTests: XCTestCase {
             XCTAssertEqual(panel.accessibilityIdentifier(), "large-type.panel")
             XCTAssertEqual(panel.frame.midX, window.frame.midX, accuracy: 0.5)
             XCTAssertEqual(panel.frame.midY, window.frame.midY, accuracy: 0.5)
-            XCTAssertEqual(panel.frame.size, MacLargeTypePanelController.contentSize(tileCount: 6, maximumHeight: 800))
+            let screen = try XCTUnwrap(window.screen ?? NSScreen.main).visibleFrame.size
+            XCTAssertEqual(panel.frame.size, LargeTypeLayout(characterCount: 6, screen: screen).panelSize)
             controller.close()
         }
     }
@@ -189,16 +190,43 @@ final class MacLargeTypePanelControllerTests: XCTestCase {
         XCTAssertFalse(controller.closedJustNow(entryID: entry.id, in: session))
     }
 
-    func testContentSizeFitsTenTilesARowAndScrollsPastTheMaximumHeight() {
-        let tile = MacLargeTypePanelController.tileSize
-        let chrome = MacLargeTypePanelController.chromeHeight
-        XCTAssertEqual(MacLargeTypePanelController.contentSize(tileCount: 19, maximumHeight: 2000),
-                       NSSize(width: 10 * tile.width + 9 * 8 + 40, height: chrome + 2 * tile.height + 8))
-        XCTAssertEqual(MacLargeTypePanelController.contentSize(tileCount: 3, maximumHeight: 2000).width,
-                       MacLargeTypePanelController.minimumWidth)
-        XCTAssertEqual(MacLargeTypePanelController.contentSize(tileCount: 0, maximumHeight: 2000).height,
-                       chrome + tile.height)
-        XCTAssertEqual(MacLargeTypePanelController.contentSize(tileCount: 400, maximumHeight: 600).height, 600)
+    func testTheGeneratorsSuggestionShowsWithoutAnEntryAndClosesWithTheGenerator() throws {
+        let controller = makeController()
+        let generator = PasswordGeneratorModel()
+        let window = makeWindow()
+        controller.showSuggestion(of: generator, over: nil)
+        XCTAssertNil(controller.panel, "No window to show it over")
+
+        controller.showSuggestion(of: generator, over: window)
+        let panel = try XCTUnwrap(controller.panel)
+        XCTAssertEqual(panel.sharingType, .none)
+        XCTAssertEqual(controller.model?.tiles.map(\.character).joined(), generator.suggestion)
+        XCTAssertTrue(controller.isShowingSuggestion(of: generator))
+        XCTAssertFalse(controller.isShowingSuggestion(of: PasswordGeneratorModel()))
+
+        controller.closeSuggestion(of: PasswordGeneratorModel())
+        XCTAssertNotNil(controller.panel, "Another generator's closing leaves it open")
+        controller.closeSuggestion(of: generator)
+        assertClosed(controller, panel: panel, "Generator closed")
+        controller.showSuggestion(of: generator, over: window)
+        XCTAssertNil(controller.panel, "The click that closed it does not reopen it")
+    }
+
+    func testAClosedGeneratorHasNothingToShow() {
+        let controller = makeController()
+        let generator = PasswordGeneratorModel()
+        generator.close()
+        controller.showSuggestion(of: generator, over: makeWindow())
+        XCTAssertNil(controller.panel)
+    }
+
+    func testTheGeneratorsWindowClosingClosesItsLargeType() throws {
+        let controller = makeController()
+        let window = makeWindow()
+        controller.showSuggestion(of: PasswordGeneratorModel(), over: window)
+        let panel = try XCTUnwrap(controller.panel)
+        center.post(name: NSWindow.willCloseNotification, object: window)
+        assertClosed(controller, panel: panel, "Window closed")
     }
 
     // MARK: - Helpers

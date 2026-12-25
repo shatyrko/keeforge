@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The app's one Large Type panel: a borderless key panel centred over a database window, showing
 /// a password one numbered tile per character, or a verification code's setup QR code. It is given
-/// the secret only after the reveal gate (`DatabaseCommands.discloseEntrySecret`) and holds it only while open. Any key,
+/// an entry's secret only after the reveal gate (`DatabaseCommands.discloseEntrySecret`) and holds it only while open. Any key,
 /// click, Escape or loss of key status closes it, and so do lock, a content change, another
 /// selection, its window closing and the app resigning active. Opening another replaces it.
 @MainActor @Observable
@@ -14,12 +14,16 @@ final class MacLargeTypePanelController {
     enum Content {
         case password
         case codeQR
+        /// The password generator's suggestion, which belongs to no entry yet.
+        case suggestion
     }
 
     struct Origin: Equatable {
         let content: Content
-        let entryID: UUID
-        let session: ObjectIdentifier
+        /// Nil for a suggestion.
+        let entryID: UUID?
+        /// The session, or the generator model a suggestion comes from.
+        let source: ObjectIdentifier
     }
 
     private struct Stamp: Equatable {
@@ -61,16 +65,25 @@ final class MacLargeTypePanelController {
     }
 
     func isShowing(_ content: Content = .password, entryID: UUID, in session: DatabaseViewModel) -> Bool {
-        origin == Origin(content: content, entryID: entryID, session: ObjectIdentifier(session))
+        origin == Origin(content: content, entryID: entryID, source: ObjectIdentifier(session))
+    }
+
+    func isShowingSuggestion(of generator: PasswordGeneratorModel) -> Bool {
+        origin == Self.suggestionOrigin(generator)
     }
 
     /// The click on the pressed button closed the panel as it took key status; it must not reopen it.
     func closedJustNow(_ content: Content = .password, entryID: UUID, in session: DatabaseViewModel) -> Bool {
-        guard let lastClosed,
-              lastClosed.origin == Origin(content: content, entryID: entryID, session: ObjectIdentifier(session)) else {
-            return false
-        }
+        closedJustNow(Origin(content: content, entryID: entryID, source: ObjectIdentifier(session)))
+    }
+
+    private func closedJustNow(_ origin: Origin) -> Bool {
+        guard let lastClosed, lastClosed.origin == origin else { return false }
         return now().timeIntervalSince(lastClosed.at) < 0.5
+    }
+
+    private static func suggestionOrigin(_ generator: PasswordGeneratorModel) -> Origin {
+        Origin(content: .suggestion, entryID: nil, source: ObjectIdentifier(generator))
     }
 
     /// Call only from a disclosure's `disclose` closure. `window` defaults to the session's own.
@@ -83,14 +96,41 @@ final class MacLargeTypePanelController {
 
     func show(_ model: LargeTypeModel, ofEntry entryID: UUID, in session: DatabaseViewModel, over window: NSWindow? = nil) {
         open(.password, ofEntry: entryID, in: session, over: window) { window in
-            let maximumHeight = (window.screen ?? NSScreen.main).map { $0.visibleFrame.height - 80 } ?? 800
-            self.model = model
-            return makePanel(
-                MacLargeTypeView(model: model) { [weak self] in self?.close() },
-                size: Self.contentSize(tileCount: model.characterCount, maximumHeight: maximumHeight),
-                identifier: "large-type.panel", label: "\(model.title) · \(model.fieldName)", over: window
-            )
+            makeTilePanel(model, over: window)
         }
+    }
+
+    /// Shows what the generator already displays, so it needs no gate. The generator closes the panel
+    /// when it goes away, as on lock; `window` defaults to the generator's own, the key window.
+    func showSuggestion(of generator: PasswordGeneratorModel, over window: NSWindow? = NSApp.keyWindow) {
+        let origin = Self.suggestionOrigin(generator)
+        guard closedJustNow(origin) == false else { return }
+        close()
+        guard let window, generator.suggestion.isEmpty == false else { return }
+        let field = generator.options.mode == .passphrase ? String(localized: "Passphrase") : String(localized: "Password")
+        let panel = makeTilePanel(
+            LargeTypeModel(title: String(localized: "Password Generator"), fieldName: field, value: generator.suggestion),
+            over: window
+        )
+        self.origin = origin
+        self.panel = panel
+        observeClosing(of: window)
+        present(panel)
+    }
+
+    func closeSuggestion(of generator: PasswordGeneratorModel) {
+        if isShowingSuggestion(of: generator) { close() }
+    }
+
+    private func makeTilePanel(_ model: LargeTypeModel, over window: NSWindow) -> MacLargeTypePanel {
+        let screen = (window.screen ?? NSScreen.main)?.visibleFrame.size ?? NSSize(width: 1280, height: 800)
+        let layout = LargeTypeLayout(characterCount: model.characterCount, screen: screen)
+        self.model = model
+        return makePanel(
+            MacLargeTypeView(model: model, layout: layout) { [weak self] in self?.close() },
+            size: layout.panelSize,
+            identifier: "large-type.panel", label: "\(model.title) · \(model.fieldName)", over: window
+        )
     }
 
     /// Call only from a disclosure's `disclose` closure.
@@ -116,7 +156,7 @@ final class MacLargeTypePanelController {
               session.workspace.commandEntryID == entryID else { return }
         let stamp = Self.stamp(of: session)
         let panel = makePanel(window)
-        origin = Origin(content: content, entryID: entryID, session: ObjectIdentifier(session))
+        origin = Origin(content: content, entryID: entryID, source: ObjectIdentifier(session))
         self.panel = panel
         observe(session: session, stamp: stamp, window: window)
         present(panel)
@@ -145,23 +185,6 @@ final class MacLargeTypePanelController {
     }
 
     // MARK: - Layout
-
-    static let columnCount = 10
-    static let tileSize = NSSize(width: 60, height: 86)
-    static let tileSpacing: CGFloat = 8
-    static let minimumWidth: CGFloat = 360
-    /// Header and legend with the board's padding (16 top, 18 bottom, 20 at the sides).
-    static let chromeHeight: CGFloat = 16 + 22 + 12 + 14 + 14 + 18
-    static let horizontalPadding: CGFloat = 20
-
-    /// Up to ten tiles a row; taller content scrolls inside `maximumHeight`.
-    static func contentSize(tileCount: Int, maximumHeight: CGFloat) -> NSSize {
-        let columns = max(1, min(columnCount, tileCount))
-        let rows = max(1, (tileCount + columnCount - 1) / columnCount)
-        let width = CGFloat(columns) * tileSize.width + CGFloat(columns - 1) * tileSpacing + horizontalPadding * 2
-        let height = chromeHeight + CGFloat(rows) * tileSize.height + CGFloat(rows - 1) * tileSpacing
-        return NSSize(width: max(minimumWidth, width), height: min(height, maximumHeight))
-    }
 
     /// Centred over `window`, kept on its screen.
     static func frame(for size: NSSize, over window: NSWindow) -> NSRect {
@@ -214,6 +237,10 @@ final class MacLargeTypePanelController {
         }, onChange: { [weak self] current in
             if current != stamp { self?.close() }
         })
+        observeClosing(of: window)
+    }
+
+    private func observeClosing(of window: NSWindow) {
         observers = [
             notificationCenter.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: nil) { [weak self] _ in
                 MainActor.assumeIsolated { self?.close() }

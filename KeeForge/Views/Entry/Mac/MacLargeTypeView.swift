@@ -1,17 +1,12 @@
 #if os(macOS)
 import SwiftUI
 
-/// The Large Type panel's content (EntryVariants board): "Title · Password · 19 characters", Close,
-/// one 60 × 86 tile per character with its 1-based position, and the colour legend.
+/// The Large Type panel's content: "Title · Password · 19 characters", Close, one large cell per
+/// character with its 1-based position, joined into a checkerboard, and the colour legend.
 struct MacLargeTypeView: View {
     let model: LargeTypeModel
+    let layout: LargeTypeLayout
     let onClose: () -> Void
-
-    private var columns: [GridItem] {
-        let count = max(1, min(MacLargeTypePanelController.columnCount, model.characterCount))
-        return Array(repeating: GridItem(.fixed(MacLargeTypePanelController.tileSize.width),
-                                         spacing: MacLargeTypePanelController.tileSpacing), count: count)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,20 +14,25 @@ struct MacLargeTypeView: View {
                 .frame(height: 22)
                 .padding(.bottom, 12)
             ScrollView(.vertical) {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: MacLargeTypePanelController.tileSpacing) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(layout.tileSize.width), spacing: 0), count: layout.columns),
+                          alignment: .leading, spacing: 0) {
                     ForEach(model.tiles) { tile in
-                        MacLargeTypeTile(tile: tile)
+                        MacLargeTypeTile(tile: tile, size: layout.tileSize, isTinted: layout.isTinted(position: tile.position))
                     }
                 }
+                .background(Color.primary.opacity(0.03))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .scrollBounceBehavior(.basedOnSize)
+            .frame(width: layout.gridWidth)
+            .frame(maxWidth: .infinity)
             legend
                 .frame(height: 14)
                 .padding(.top, 14)
         }
         .padding(.top, 16)
         .padding(.bottom, 18)
-        .padding(.horizontal, MacLargeTypePanelController.horizontalPadding)
+        .padding(.horizontal, LargeTypeLayout.horizontalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 16).fill(MacDetailPalette.column))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
@@ -100,17 +100,19 @@ struct MacFloatingPanelHeader: View {
     }
 }
 
-/// One character and its position; every other tile has a tinted ground.
+/// One character and its position.
 private struct MacLargeTypeTile: View {
     static let digitColor = Color.blue
     static let symbolColor = Color.orange
 
     let tile: LargeTypeModel.Tile
+    let size: CGSize
+    let isTinted: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: size.height * 0.05) {
             Text(verbatim: tile.kind == .space ? "\u{2423}" : tile.character)
-                .font(.system(size: 40, weight: .semibold, design: .monospaced))
+                .font(.system(size: size.width * 0.7, weight: .medium, design: .monospaced))
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -119,11 +121,9 @@ private struct MacLargeTypeTile: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
-        .frame(width: MacLargeTypePanelController.tileSize.width, height: MacLargeTypePanelController.tileSize.height)
+        .frame(width: size.width, height: size.height)
         .background {
-            if tile.position.isMultiple(of: 2) {
-                RoundedRectangle(cornerRadius: 8).fill(.quinary)
-            }
+            if isTinted { Color.primary.opacity(0.07) }
         }
         .accessibilityElement(children: .combine)
     }

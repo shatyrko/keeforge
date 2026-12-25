@@ -56,7 +56,10 @@ final class MacPasswordGeneratorPanelController {
             panel.orderOut(nil)
             panel.contentView = nil
         }
-        model?.close()
+        if let model {
+            MacLargeTypePanelController.shared.closeSuggestion(of: model)
+            model.close()
+        }
         model = nil
         panel = nil
     }

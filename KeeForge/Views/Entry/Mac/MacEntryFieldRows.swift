@@ -344,7 +344,7 @@ struct MacEntryFieldRow: View {
         let entryID = model.source.entryID
         let session = model.session
         return MacDetailIconButton(
-            systemImage: "textformat.size",
+            systemImage: "arrow.up.left.and.arrow.down.right",
             label: String(localized: "Show in Large Type"),
             isOn: largeType?.isShowing(entryID: entryID, in: session) == true
         ) {

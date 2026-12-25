@@ -494,6 +494,10 @@ has to cover it. It applies Block Screen Capture to itself when it is created,
 before it is first shown, since the key-window sweep would only reach it once
 it is key; the same best-effort limits apply.
 
+The password generator's popover and panel open the same Large Type panel for their
+suggestion, which they already display, so it needs no gate. It closes with the
+generator, which a lock closes, and has the same capture protection.
+
 The same panel shows a verification code's setup QR code (the detail row's Show
 as QR Code button). Unlike the code itself, the image gives away the secret for
 good, so it takes the reveal gate and rechecks (reason "Show setup QR code") and

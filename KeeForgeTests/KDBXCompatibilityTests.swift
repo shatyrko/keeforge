@@ -1696,7 +1696,7 @@ final class KDBXCompatibilityTests: XCTestCase {
         let saved = try XCTUnwrap(reopened.rootGroup.allEntries.first { $0.title == "Committed AutoFill Passkey" })
         let passkey = try XCTUnwrap(saved.passkeyCredential)
         XCTAssertEqual(passkey.relyingParty, "example.com")
-        XCTAssertNotNil(try PasskeyCrypto.privateKey(fromPEM: passkey.privateKeyPEM(using: reopenedKey)))
+        XCTAssertNotNil(try p256Key(pem: passkey.privateKeyPEM(using: reopenedKey)))
         XCTAssertEqual(reopened.rootGroup.allEntries.count, parsed.rootGroup.allEntries.count + 1)
         XCTAssertEqual(reopened.header.cipherID, parsed.header.cipherID)
         XCTAssertEqual(try fixture.data(in: bundle), sourceBytes)

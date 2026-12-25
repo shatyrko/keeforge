@@ -238,6 +238,7 @@ struct MacEntryFieldRow: View {
                     MacVerificationCode(config: config, sessionKey: key) { model.copy(.verificationCode) }
                 }
             } trailing: {
+                codeQRButton
                 copyButton
             }
         default:
@@ -356,6 +357,21 @@ struct MacEntryFieldRow: View {
         .accessibilityIdentifier("entry.password.large-type")
     }
 
+    private var codeQRButton: some View {
+        let entryID = model.source.entryID
+        let session = model.session
+        return MacDetailIconButton(
+            systemImage: "qrcode",
+            label: String(localized: "Show as QR Code"),
+            isOn: largeType?.isShowing(.codeQR, entryID: entryID, in: session) == true
+        ) {
+            guard let largeType, largeType.closedJustNow(.codeQR, entryID: entryID, in: session) == false else { return }
+            model.showVerificationCodeQR { largeType.showCodeQR($0, ofEntry: entryID, in: session) }
+        }
+        .disabled(model.isAuthenticating || largeType == nil)
+        .accessibilityIdentifier("entry.totp.show-qr")
+    }
+
     private var copyButton: some View {
         MacCopyButton(kind: field.kind, label: field.copyLabel, identifier: copyIdentifier, model: model)
     }
@@ -461,6 +477,7 @@ struct MacVerificationCode: View {
         .onChange(of: config.period) { refresh() }
         .onChange(of: config.digits) { refresh() }
         .onChange(of: config.algorithm) { refresh() }
+        .onChange(of: config.encoder) { refresh() }
         .onChange(of: sessionKey) { refresh() }
     }
 

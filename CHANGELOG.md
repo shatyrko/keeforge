@@ -8,9 +8,13 @@
 - On Mac, delete old versions of an entry: the History sheet deletes the selected version or all of them, and Database Settings → General → Delete All Old Versions… does it for the whole database. Files that only deleted versions had leave the database too. Only a backup brings them back, or a sync with a copy that still has them.
 - On Mac, use your own image as an entry's or group's icon: Choose Image… in the icon picker, or drop a file on it. PNG, JPEG, HEIC, TIFF, WebP, GIF, BMP, ICO, ICNS and SVG work; the image is scaled down to 128 pixels and stored in the database without its metadata, so other KeePass apps show it too.
 - On Mac, put entries and groups in your own order: with Sort By set to Database Order, drag rows between others, or use Move Up (⌥⌘↑) and Move Down (⌥⌘↓) in the Edit menu and the context menus. The order is saved in the database, where KeePassXC shows it too. When two copies are merged, the copy being saved keeps its order.
+- Steam verification codes show as Steam's five letters and digits, everywhere a code is shown, copied or filled, and survive editing the entry. Set one up by pasting an `otpauth://` link with `encoder=steam` or a `steam://` key.
+- On Mac, show an entry's verification code setup as a QR code, to add the code to a phone: the QR button beside the code in the entry details. It holds the code's secret, so it asks for Touch ID or your password like revealing a password, and closes when you click, press a key or the database locks.
+- KeePass placeholders work beyond `{REF:…}`: `{TITLE}`, `{USERNAME}`, `{PASSWORD}`, `{NOTES}`, `{URL}` and its parts such as `{URL:HOST}`, `{TOTP}`, `{UUID}`, `{S:Field}`, dates such as `{DT_SIMPLE}`, `{DB_DIR}`, `{T-CONV:…}` and `{T-REPLACE-RX:…}` show, copy, fill and open as their values, as in KeePassXC. One that reaches a password or protected field stays hidden until you authenticate. Editing still shows the placeholder, and imports and logins from websites that contain one are refused.
 
 ### Fixes
 
+- Sign in with passkeys that KeePassXC created with an Ed25519 (EdDSA) or RSA (RS256) key. Ed25519 keys were taken for another type, so the site refused the sign-in. These passkeys can also be imported and exported now.
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 
 ## v1.24.0 (2026-12-08)

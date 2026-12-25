@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// Cryptographic operations for passkey (WebAuthn) authentication.
 enum PasskeyCrypto: Sendable {
@@ -12,93 +13,6 @@ enum PasskeyCrypto: Sendable {
         0x9F, 0xDD, 0x56, 0xDB, 0xBD, 0x25, 0x18, 0x02,
     ])
 
-    // MARK: - PEM -> P256
-
-    /// Parse a PEM-encoded EC P-256 private key into a CryptoKit signing key.
-    ///
-    /// Supports both PKCS#8 (`BEGIN PRIVATE KEY`) and SEC1 (`BEGIN EC PRIVATE KEY`) formats.
-    /// KeePassXC stores keys in PKCS#8 PEM format.
-    static func privateKey(fromPEM pem: String) throws -> P256.Signing.PrivateKey {
-        let stripped = pem
-            .replacingOccurrences(of: "-----BEGIN PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "-----END PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "-----BEGIN EC PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "-----END EC PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "\n", with: "")
-            .replacingOccurrences(of: "\r", with: "")
-            .trimmingCharacters(in: .whitespaces)
-
-        guard let derData = Data(base64Encoded: stripped) else {
-            throw PasskeyError.invalidPEM
-        }
-
-        if let privateKey = try? P256.Signing.PrivateKey(derRepresentation: derData) {
-            return privateKey
-        }
-
-        let rawKey = try extractP256RawKey(from: derData)
-
-        do {
-            return try P256.Signing.PrivateKey(rawRepresentation: rawKey)
-        } catch {
-            throw PasskeyError.invalidKeyData
-        }
-    }
-
-    /// Extract the 32-byte raw P-256 private key from DER-encoded data.
-    /// Handles both PKCS#8 and SEC1 container formats.
-    private static func extractP256RawKey(from der: Data) throws -> Data {
-        // PKCS#8 P-256 private key structure:
-        //   SEQUENCE {
-        //     INTEGER 0
-        //     SEQUENCE { OID ecPublicKey, OID prime256v1 }
-        //     OCTET STRING containing SEC1 key
-        //   }
-        //
-        // SEC1 EC private key structure:
-        //   SEQUENCE {
-        //     INTEGER 1
-        //     OCTET STRING (32 bytes = raw private key)
-        //     [0] OID (optional)
-        //     [1] BIT STRING (optional, public key)
-        //   }
-
-        if der.count == 32 {
-            return der
-        }
-
-        guard der.count >= 34 else {
-            throw PasskeyError.invalidKeyData
-        }
-
-        // Strategy: scan for the 32-byte OCTET STRING containing the raw key.
-        // In both PKCS#8 and SEC1, the raw key appears as: 04 20 <32 bytes>
-        // We find the LAST occurrence of this pattern that yields a valid key.
-        let bytes = [UInt8](der)
-        var candidates: [Data] = []
-
-        for i in 0..<(bytes.count - 33) {
-            if bytes[i] == 0x04 && bytes[i + 1] == 0x20 && i + 34 <= bytes.count {
-                let candidate = Data(bytes[(i + 2)..<(i + 34)])
-                candidates.append(candidate)
-            }
-        }
-
-        // If we found candidates, verify the key is valid by trying to create a P256 key
-        for candidate in candidates.reversed() {
-            if (try? P256.Signing.PrivateKey(rawRepresentation: candidate)) != nil {
-                return candidate
-            }
-        }
-
-        // Fallback: try using the DER directly with CryptoKit's x963 or DER representations
-        if let key = try? P256.Signing.PrivateKey(derRepresentation: der) {
-            return key.rawRepresentation
-        }
-
-        throw PasskeyError.invalidKeyData
-    }
-
     // MARK: - Assertion signing
 
     /// Sign a WebAuthn assertion (authenticator data + client data hash).
@@ -107,13 +21,13 @@ enum PasskeyCrypto: Sendable {
     ///   - relyingPartyID: The relying party identifier (used to compute RP ID hash).
     ///   - clientDataHash: The SHA-256 hash of the client data JSON (provided by the system).
     ///   - counter: The signature counter value (KeePassXC always uses 0).
-    ///   - privateKey: The P-256 signing key to sign with.
+    ///   - signingKey: The credential's private key; its type decides the signature.
     /// - Returns: A tuple of (authenticatorData, signature).
     static func signAssertion(
         relyingPartyID: String,
         clientDataHash: Data,
         counter: UInt32 = 0,
-        privateKey: P256.Signing.PrivateKey
+        signingKey: PasskeySigningKey
     ) throws -> (authenticatorData: Data, signature: Data) {
         let authenticatorData = buildAuthenticatorData(
             relyingPartyID: relyingPartyID,
@@ -121,12 +35,7 @@ enum PasskeyCrypto: Sendable {
         )
 
         // The signature is over: authenticatorData || clientDataHash
-        var signedData = authenticatorData
-        signedData.append(clientDataHash)
-
-        let signature = try privateKey.signature(for: signedData).derRepresentation
-
-        return (authenticatorData, signature)
+        return (authenticatorData, try signingKey.signature(for: authenticatorData + clientDataHash))
     }
 
     /// Build the authenticator data for an assertion.
@@ -271,6 +180,189 @@ enum PasskeyCrypto: Sendable {
     }
 }
 
+// MARK: - Signing keys
+
+/// A passkey's private key, of any type KeePassXC creates. The key's own algorithm identifier
+/// decides the type: a key read as another type would sign what the site refuses.
+enum PasskeySigningKey: Sendable {
+    /// COSE -7: ECDSA on P-256 with SHA-256, DER signature.
+    case es256(P256.Signing.PrivateKey)
+    /// COSE -8: pure Ed25519, 64-byte signature.
+    case ed25519(Curve25519.Signing.PrivateKey)
+    /// COSE -257: RSA PKCS#1 v1.5 with SHA-256. Holds the PKCS#1 key, checked on creation.
+    case rs256(pkcs1: Data)
+
+    /// PKCS#8 (`BEGIN PRIVATE KEY`), which KeePassXC and KeeForge write, or for P-256 also
+    /// SEC1 (`BEGIN EC PRIVATE KEY`) and a bare 32-byte scalar.
+    init(pem: String) throws {
+        let stripped = pem
+            .replacingOccurrences(of: "-----BEGIN PRIVATE KEY-----", with: "")
+            .replacingOccurrences(of: "-----END PRIVATE KEY-----", with: "")
+            .replacingOccurrences(of: "-----BEGIN EC PRIVATE KEY-----", with: "")
+            .replacingOccurrences(of: "-----END EC PRIVATE KEY-----", with: "")
+            .replacingOccurrences(of: "\n", with: "")
+            .replacingOccurrences(of: "\r", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        guard let der = Data(base64Encoded: stripped) else { throw PasskeyError.invalidPEM }
+        self = der.count == 32 ? .es256(try Self.p256Key(scalar: der)) : try Self(der: der)
+    }
+
+    /// A PKCS#8 or SEC1 key.
+    init(der: Data) throws {
+        guard let outer = DER.elements(of: der), outer.count == 1, outer[0].tag == DER.sequence,
+              let fields = DER.elements(of: outer[0].content), fields.count >= 2, fields[0].tag == DER.integer
+        else { throw PasskeyError.invalidKeyData }
+
+        guard fields[1].tag == DER.sequence else {
+            self = .es256(try Self.p256Key(sec1Fields: fields))
+            return
+        }
+        // PKCS#8: version, AlgorithmIdentifier, OCTET STRING with the key in its algorithm's own form.
+        guard fields.count >= 3, fields[2].tag == DER.octetString,
+              let algorithm = DER.elements(of: fields[1].content), let identifier = algorithm.first,
+              identifier.tag == DER.objectIdentifier
+        else { throw PasskeyError.invalidKeyData }
+        let key = fields[2].content
+        switch identifier.content {
+        case DER.ecPublicKey:
+            guard algorithm.count == 2, algorithm[1].tag == DER.objectIdentifier, algorithm[1].content == DER.prime256v1,
+                  let sec1 = DER.elements(of: key), sec1.count == 1, sec1[0].tag == DER.sequence,
+                  let sec1Fields = DER.elements(of: sec1[0].content)
+            else { throw PasskeyError.invalidKeyData }
+            self = .es256(try Self.p256Key(sec1Fields: sec1Fields))
+        case DER.ed25519:
+            guard let seed = DER.elements(of: key), seed.count == 1, seed[0].tag == DER.octetString,
+                  let privateKey = try? Curve25519.Signing.PrivateKey(rawRepresentation: seed[0].content)
+            else { throw PasskeyError.invalidKeyData }
+            self = .ed25519(privateKey)
+        case DER.rsaEncryption:
+            _ = try Self.rsaKey(pkcs1: key)
+            self = .rs256(pkcs1: key)
+        default:
+            throw PasskeyError.invalidKeyData
+        }
+    }
+
+    func signature(for message: Data) throws -> Data {
+        switch self {
+        case .es256(let key):
+            return try key.signature(for: message).derRepresentation
+        case .ed25519(let key):
+            return try key.signature(for: message)
+        case .rs256(let pkcs1):
+            guard let signature = SecKeyCreateSignature(
+                try Self.rsaKey(pkcs1: pkcs1), .rsaSignatureMessagePKCS1v15SHA256, message as CFData, nil
+            ) else { throw PasskeyError.signatureFailed }
+            return signature as Data
+        }
+    }
+
+    /// The key as PKCS#8 DER.
+    var derRepresentation: Data {
+        switch self {
+        case .es256(let key):
+            key.derRepresentation
+        case .ed25519(let key):
+            Self.pkcs8(algorithm: DER.element(DER.objectIdentifier, DER.ed25519),
+                       key: DER.element(DER.octetString, key.rawRepresentation))
+        case .rs256(let pkcs1):
+            Self.pkcs8(algorithm: DER.element(DER.objectIdentifier, DER.rsaEncryption) + Data([0x05, 0x00]), key: pkcs1)
+        }
+    }
+
+    var pemRepresentation: String {
+        let base64 = derRepresentation.base64EncodedString(options: [.lineLength64Characters, .endLineWithLineFeed])
+        return "-----BEGIN PRIVATE KEY-----\n\(base64)\n-----END PRIVATE KEY-----"
+    }
+
+    private static func pkcs8(algorithm: Data, key: Data) -> Data {
+        DER.element(DER.sequence, DER.element(DER.integer, Data([0]))
+            + DER.element(DER.sequence, algorithm) + DER.element(DER.octetString, key))
+    }
+
+    /// SEC1: version, private scalar, then optionally `[0]` curve and `[1]` public key.
+    private static func p256Key(sec1Fields fields: [DER.Element]) throws -> P256.Signing.PrivateKey {
+        guard fields.count >= 2, fields[0].tag == DER.integer, fields[1].tag == DER.octetString else {
+            throw PasskeyError.invalidKeyData
+        }
+        if let curve = fields.first(where: { $0.tag == 0xA0 }),
+           curve.content != DER.element(DER.objectIdentifier, DER.prime256v1) {
+            throw PasskeyError.invalidKeyData
+        }
+        return try p256Key(scalar: fields[1].content)
+    }
+
+    private static func p256Key(scalar: Data) throws -> P256.Signing.PrivateKey {
+        guard let key = try? P256.Signing.PrivateKey(rawRepresentation: scalar) else {
+            throw PasskeyError.invalidKeyData
+        }
+        return key
+    }
+
+    /// Never added to a Keychain.
+    private static func rsaKey(pkcs1: Data) throws -> SecKey {
+        let attributes = [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeyClass: kSecAttrKeyClassPrivate]
+        guard let key = SecKeyCreateWithData(pkcs1 as CFData, attributes as CFDictionary, nil),
+              SecKeyIsAlgorithmSupported(key, .sign, .rsaSignatureMessagePKCS1v15SHA256)
+        else { throw PasskeyError.invalidKeyData }
+        return key
+    }
+
+    /// Just enough DER for private keys.
+    private enum DER {
+        struct Element {
+            let tag: UInt8
+            let content: Data
+        }
+
+        static let integer: UInt8 = 0x02
+        static let octetString: UInt8 = 0x04
+        static let objectIdentifier: UInt8 = 0x06
+        static let sequence: UInt8 = 0x30
+
+        /// 1.2.840.10045.2.1
+        static let ecPublicKey = Data([0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01])
+        /// 1.2.840.10045.3.1.7
+        static let prime256v1 = Data([0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07])
+        /// 1.3.101.112
+        static let ed25519 = Data([0x2B, 0x65, 0x70])
+        /// 1.2.840.113549.1.1.1
+        static let rsaEncryption = Data([0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01, 0x01])
+
+        /// The elements side by side in `data`; nil unless they fill it exactly.
+        static func elements(of data: Data) -> [Element]? {
+            var rest = data[...]
+            var elements: [Element] = []
+            while let tag = rest.popFirst() {
+                guard let first = rest.popFirst() else { return nil }
+                var length = Int(first)
+                if first & 0x80 != 0 {
+                    let count = Int(first & 0x7F)
+                    guard (1...3).contains(count), rest.count >= count else { return nil }
+                    length = rest.prefix(count).reduce(0) { $0 << 8 | Int($1) }
+                    rest = rest.dropFirst(count)
+                }
+                guard rest.count >= length else { return nil }
+                elements.append(Element(tag: tag, content: Data(rest.prefix(length))))
+                rest = rest.dropFirst(length)
+            }
+            return elements
+        }
+
+        static func element(_ tag: UInt8, _ content: Data) -> Data {
+            var header = [tag]
+            if content.count < 0x80 {
+                header.append(UInt8(content.count))
+            } else {
+                let length = withUnsafeBytes(of: UInt32(content.count).bigEndian) { $0.drop { $0 == 0 } }
+                header.append(0x80 | UInt8(length.count))
+                header.append(contentsOf: length)
+            }
+            return Data(header) + content
+        }
+    }
+}
+
 // MARK: - Errors
 
 enum PasskeyError: Error, LocalizedError {
@@ -284,7 +376,7 @@ enum PasskeyError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidPEM: String(localized: "Invalid PEM-encoded private key")
-        case .invalidKeyData: String(localized: "Could not extract EC P-256 key data")
+        case .invalidKeyData: String(localized: "This passkey's private key is damaged or of an unsupported type")
         case .keyCreationFailed: String(localized: "Failed to create signing key")
         case .signatureFailed: String(localized: "Failed to sign assertion")
         case .credentialNotFound: String(localized: "Passkey credential not found")

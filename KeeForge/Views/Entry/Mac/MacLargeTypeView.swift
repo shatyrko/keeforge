@@ -39,30 +39,11 @@ struct MacLargeTypeView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Text(model.title)
-                .font(.headline)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Text(verbatim: "· \(model.fieldName) · \(String(localized: "\(model.characterCount) characters"))")
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize()
-            Spacer(minLength: 8)
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color.primary)
-                    .frame(width: 22, height: 22)
-                    .background(Circle().fill(.quaternary))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Close Large Type"))
-            .macHelp(String(localized: "Close Large Type"))
-            .accessibilityIdentifier("large-type.close")
-        }
+        MacFloatingPanelHeader(
+            title: model.title,
+            detail: "\(model.fieldName) · \(String(localized: "\(model.characterCount) characters"))",
+            closeLabel: String(localized: "Close Large Type"), closeIdentifier: "large-type.close", onClose: onClose
+        )
     }
 
     private var legend: some View {
@@ -80,6 +61,42 @@ struct MacLargeTypeView: View {
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// "Title · detail" and a round Close button, the top line of the Large Type and QR code panels.
+struct MacFloatingPanelHeader: View {
+    let title: String
+    let detail: String
+    let closeLabel: String
+    let closeIdentifier: String
+    let onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Text(verbatim: "· \(detail)")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+            Spacer(minLength: 8)
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color.primary)
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(.quaternary))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(closeLabel)
+            .macHelp(closeLabel)
+            .accessibilityIdentifier(closeIdentifier)
+        }
     }
 }
 

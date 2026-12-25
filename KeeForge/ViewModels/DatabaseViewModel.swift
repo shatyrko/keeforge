@@ -1674,31 +1674,27 @@ final class DatabaseViewModel {
         return groupIndex[groupID]
     }
 
-    /// `raw` with every KeePass `{REF:…}` field reference replaced by the value
-    /// it points at in the current tree, or `.needsProtectedValue` when one
-    /// reaches a password or protected field. Display, copy, and fill only —
-    /// never feed the result back into an edit or save.
-    func fieldReferenceResolution(of raw: String) -> FieldReferenceResolver.Resolution {
+    /// `raw`, a field of `entry`, with its KeePass placeholders and `{REF:…}` field
+    /// references replaced by their values, or `.needsProtectedValue` when one
+    /// reaches a password or protected field. `entry` may be a history version.
+    /// Display, copy, fill, and opening URLs only — never feed the result back
+    /// into an edit or save.
+    func fieldReferenceResolution(of raw: String, in entry: KPEntry) -> FieldReferenceResolver.Resolution {
         _ = contentRevision
-        guard FieldReferenceResolver.containsReference(raw) else { return .resolved(raw) }
-        return currentFieldReferenceResolver().resolve(raw)
+        guard FieldReferenceResolver.containsPlaceholder(raw) else { return .resolved(raw) }
+        return currentFieldReferenceResolver().resolve(raw, for: entry)
     }
 
-    /// `fieldReferenceResolution(of:)` for an ungated display: a reference that
-    /// reaches a protected value shows as the concealed-field mask.
-    func resolvingFieldReferences(_ raw: String) -> String {
-        fieldReferenceResolution(of: raw).value ?? PasswordVisualStyle.concealedText
-    }
-
-    /// `fieldReferenceResolution(of:)` for a standard field: one the entry marks
-    /// protected needs the gate like a reference that reaches a protected value.
+    /// `fieldReferenceResolution(of:in:)` for a standard field: one the entry marks
+    /// protected needs the gate like a placeholder that reaches a protected value.
     func fieldReferenceResolution(
         of field: ProtectedStandardField, in entry: KPEntry
     ) -> FieldReferenceResolver.Resolution {
-        entry.isProtected(field) ? .needsProtectedValue : fieldReferenceResolution(of: field.value(in: entry))
+        entry.isProtected(field) ? .needsProtectedValue : fieldReferenceResolution(of: field.value(in: entry), in: entry)
     }
 
-    /// `resolvingFieldReferences(_:)` for a standard field; a protected one shows as the mask, an empty one as empty.
+    /// A standard field for an ungated display: a protected one, or one that reaches a
+    /// protected value, shows as the concealed-field mask, an empty one as empty.
     func resolvingFieldReferences(of field: ProtectedStandardField, in entry: KPEntry) -> String {
         guard field.value(in: entry).isEmpty == false else { return "" }
         return fieldReferenceResolution(of: field, in: entry).value ?? PasswordVisualStyle.concealedText
@@ -1706,36 +1702,39 @@ final class DatabaseViewModel {
 
     /// Resolves through protected values too. Only for a disclosure that has
     /// passed the session's device-owner gate.
-    func resolvingFieldReferencesIncludingProtectedValues(_ raw: String) -> String {
+    func resolvingFieldReferencesIncludingProtectedValues(_ raw: String, in entry: KPEntry) -> String {
         _ = contentRevision
-        guard FieldReferenceResolver.containsReference(raw) else { return raw }
-        return currentFieldReferenceResolver().resolve(raw, clearance: .protectedValues).value ?? raw
+        guard FieldReferenceResolver.containsPlaceholder(raw) else { return raw }
+        return currentFieldReferenceResolver().resolve(raw, for: entry, clearance: .protectedValues).value ?? raw
     }
 
-    /// The entry's decrypted password with field references resolved; empty
+    /// The entry's decrypted password with placeholders resolved; empty
     /// when the database is locked. Only behind the device-owner gate.
     func resolvedPassword(for entry: KPEntry) -> String {
         guard let sessionKey, let plaintext = try? entry.password.decrypt(using: sessionKey) else { return "" }
-        return resolvingFieldReferencesIncludingProtectedValues(plaintext)
+        return resolvingFieldReferencesIncludingProtectedValues(plaintext, in: entry)
     }
 
     /// The rating an entry row shows: nil while the setting is off or the
-    /// session is locked, and for an empty password or one holding a field
-    /// reference, which a row never resolves. `entry` must come from the
+    /// session is locked, and for an empty password or one holding a
+    /// placeholder, which a row never resolves. `entry` must come from the
     /// current tree: the rating is cached by its ID under `contentRevision`.
     func listPasswordStrength(for entry: KPEntry) -> PasswordStrengthEstimate.Level? {
         guard showsPasswordStrengthInLists, let sessionKey else { return nil }
         return listPasswordStrengths.level(for: entry.id, contentRevision: contentRevision) {
             listPasswordStrengthRatingCount += 1
             guard let password = try? entry.password.decrypt(using: sessionKey),
-                  FieldReferenceResolver.containsReference(password) == false else { return nil }
+                  FieldReferenceResolver.containsPlaceholder(password) == false else { return nil }
             return PasswordStrengthEstimator.estimate(password)?.level
         }
     }
 
     private func currentFieldReferenceResolver() -> FieldReferenceResolver {
         if let fieldReferenceResolver { return fieldReferenceResolver }
-        let resolver = FieldReferenceResolver(entries: currentRootGroup?.allEntries ?? [], sessionKey: sessionKey)
+        let bookmark = databaseReference.isCloudBacked ? nil : databaseReference.bookmarkData
+        let resolver = FieldReferenceResolver(entries: currentRootGroup?.allEntries ?? [], sessionKey: sessionKey) {
+            bookmark.flatMap(SecurityScopedBookmarkManager.resolveURL)?.url.deletingLastPathComponent().path
+        }
         fieldReferenceResolver = resolver
         return resolver
     }

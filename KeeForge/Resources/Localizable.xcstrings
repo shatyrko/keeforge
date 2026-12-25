@@ -15635,6 +15635,58 @@
         }
       }
     },
+    "Choose an app that supports Steam codes; others show digits instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine App, die Steam-Codes unterstützt; andere zeigen stattdessen Ziffern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una app compatible con los códigos de Steam; las demás muestran dígitos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une app compatible avec les codes Steam ; les autres affichent des chiffres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un'app che supporta i codici Steam; le altre mostrano cifre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam のコードに対応したアプリを選んでください。ほかのアプリでは数字が表示されます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите приложение с поддержкой кодов Steam: остальные показывают цифры."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择支持 Steam 验证码的 App，其他 App 会显示数字。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇支援 Steam 驗證碼的 App，其他 App 會顯示數字。"
+          }
+        }
+      }
+    },
     "Choose an entry to view or edit its details." : {
       "localizations" : {
         "de" : {
@@ -17781,6 +17833,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉大字體顯示"
+          }
+        }
+      }
+    },
+    "Close QR Code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar el código QR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer le code QR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi il codice QR"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR コードを閉じる"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть QR-код"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉 QR 碼"
           }
         }
       }
@@ -20069,54 +20173,54 @@
         }
       }
     },
-    "Contains a field reference ({REF:…})" : {
+    "Contains a placeholder such as {REF:…}" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enthält einen Feldverweis ({REF:…})"
+            "value" : "Enthält einen Platzhalter wie {REF:…}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contiene una referencia de campo ({REF:…})"
+            "value" : "Contiene un marcador de posición como {REF:…}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contient une référence de champ ({REF:…})"
+            "value" : "Contient un espace réservé tel que {REF:…}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contiene un riferimento a un campo ({REF:…})"
+            "value" : "Contiene un segnaposto come {REF:…}"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィールド参照（{REF:…}）が含まれています"
+            "value" : "{REF:…} などのプレースホルダーが含まれています"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Содержит ссылку на поле ({REF:…})"
+            "value" : "Содержит подстановку, например {REF:…}"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含字段引用（{REF:…}）"
+            "value" : "包含 {REF:…} 之类的占位符"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含欄位參照（{REF:…}）"
+            "value" : "包含 {REF:…} 之類的預留位置"
           }
         }
       }
@@ -21365,58 +21469,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法建立安全連線。此裝置需要使用 https:// 伺服器位址。"
-          }
-        }
-      }
-    },
-    "Could not extract EC P-256 key data" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EC-P-256-Schlüsseldaten konnten nicht extrahiert werden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron extraer los datos de la clave EC P-256"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d'extraire les données de la clé EC P-256"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossibile estrarre i dati della chiave EC P-256"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EC P-256 のキーデータを取り出せませんでした"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось извлечь данные ключа EC P-256"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法提取 EC P-256 密钥数据"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法擷取 EC P-256 金鑰資料"
           }
         }
       }
@@ -42656,54 +42708,54 @@
         }
       }
     },
-    "KeeForge can't save this login because it contains a field reference ({REF:…})." : {
+    "KeeForge can't save this login because it contains a placeholder such as {REF:…}." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge kann diese Anmeldedaten nicht speichern, weil sie einen Feldverweis ({REF:…}) enthalten."
+            "value" : "KeeForge kann diese Anmeldedaten nicht speichern, weil sie einen Platzhalter wie {REF:…} enthalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge no puede guardar este inicio de sesión porque contiene una referencia de campo ({REF:…})."
+            "value" : "KeeForge no puede guardar este inicio de sesión porque contiene un marcador de posición como {REF:…}."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge ne peut pas enregistrer cet identifiant, car il contient une référence de champ ({REF:…})."
+            "value" : "KeeForge ne peut pas enregistrer cet identifiant car il contient un espace réservé tel que {REF:…}."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge non può salvare questo accesso perché contiene un riferimento a un campo ({REF:…})."
+            "value" : "KeeForge non può salvare questo accesso perché contiene un segnaposto come {REF:…}."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このログイン情報にはフィールド参照（{REF:…}）が含まれているため、KeeForge で保存できません。"
+            "value" : "{REF:…} などのプレースホルダーが含まれているため、KeeForge はこのログイン情報を保存できません。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge не может сохранить эти данные для входа, так как они содержат ссылку на поле ({REF:…})."
+            "value" : "KeeForge не может сохранить эти данные для входа, так как они содержат подстановку, например {REF:…}."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 无法保存此登录信息，因为其中包含字段引用（{REF:…}）。"
+            "value" : "KeeForge 无法保存此登录信息，因为其中包含 {REF:…} 之类的占位符。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 無法儲存此登入資訊，因為其中包含欄位參照（{REF:…}）。"
+            "value" : "KeeForge 無法儲存此登入資訊，因為其中包含 {REF:…} 之類的預留位置。"
           }
         }
       }
@@ -60939,6 +60991,58 @@
         }
       }
     },
+    "QR code for setting up this verification code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-Code zum Einrichten dieses Bestätigungscodes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código QR para configurar este código de verificación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code QR pour configurer ce code de vérification"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codice QR per configurare questo codice di verifica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この確認コードを設定するための QR コード"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR-код для настройки этого кода проверки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于设置此验证码的二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於設定此驗證碼的 QR 碼"
+          }
+        }
+      }
+    },
     "QR code scanning isn't available on this device." : {
       "localizations" : {
         "de" : {
@@ -68010,6 +68114,58 @@
         }
       }
     },
+    "Scan this with an authenticator app. Anyone who scans it can generate this entry's codes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne ihn mit einer Authenticator-App. Wer ihn scannt, kann die Codes dieses Eintrags erzeugen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanéalo con una app de autenticación. Cualquiera que lo escanee puede generar los códigos de esta entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez-le avec une app d'authentification. Toute personne qui le scanne peut générer les codes de cette entrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansionalo con un'app di autenticazione. Chiunque lo scansioni può generare i codici di questa voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認証アプリでスキャンしてください。スキャンした人は誰でもこのエントリのコードを生成できます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отсканируйте его в приложении-аутентификаторе. Любой, кто его отсканирует, сможет получать коды этой записи."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请用身份验证器 App 扫描。任何扫描它的人都能生成此条目的验证码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請用驗證器 App 掃描。任何掃描它的人都能產生此項目的驗證碼。"
+          }
+        }
+      }
+    },
     "Screen Capture Help" : {
       "localizations" : {
         "de" : {
@@ -71796,6 +71952,58 @@
         }
       }
     },
+    "Show as QR Code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als QR-Code anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar como código QR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher sous forme de code QR"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra come codice QR"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR コードとして表示"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать как QR-код"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示为二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 QR 碼顯示"
+          }
+        }
+      }
+    },
     "Show in Large Type" : {
       "localizations" : {
         "de" : {
@@ -72208,6 +72416,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示密碼強度"
+          }
+        }
+      }
+    },
+    "Show setup QR code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichtungs-QR-Code anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar el código QR de configuración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le code QR de configuration"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il codice QR di configurazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定用 QR コードを表示"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать QR-код для настройки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示设置二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示設定用 QR 碼"
           }
         }
       }
@@ -86582,6 +86842,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支援此通行金鑰要求。"
+          }
+        }
+      }
+    },
+    "This passkey's private key is damaged or of an unsupported type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der private Schlüssel dieses Passkeys ist beschädigt oder wird nicht unterstützt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave privada de esta llave de acceso está dañada o es de un tipo no compatible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé privée de cette clé d'accès est endommagée ou d'un type non pris en charge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave privata di questa passkey è danneggiata o di un tipo non supportato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このパスキーの秘密鍵は破損しているか、サポートされていない種類です"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытый ключ этого ключа входа повреждён или имеет неподдерживаемый тип"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此通行密钥的私钥已损坏或类型不受支持"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此通行金鑰的私密金鑰已損毀或類型不受支援"
           }
         }
       }

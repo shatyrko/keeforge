@@ -150,7 +150,7 @@ extension PasskeyImportPreview.SkipReason {
         case .invalidData:
             String(localized: "Incomplete or invalid passkey")
         case .fieldReference:
-            String(localized: "Contains a field reference ({REF:…})")
+            String(localized: "Contains a placeholder such as {REF:…}")
         }
     }
 }

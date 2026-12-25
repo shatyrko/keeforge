@@ -5,6 +5,7 @@ import OneTimeCodes
 
 /// The package's algorithm under the name the model and its parser use.
 typealias TOTPAlgorithm = OneTimeCodes.TOTPAlgorithm
+typealias TOTPEncoder = OneTimeCodes.TOTPEncoder
 
 /// The app's entry point to `OneTimeCodes` for a sealed `TOTPConfig`: it
 /// decrypts the secret under the session key, and owns the placeholder shown
@@ -32,7 +33,8 @@ enum TOTPGenerator {
             secret: secret,
             period: config.period,
             digits: config.digits,
-            algorithm: config.algorithm
+            algorithm: config.algorithm,
+            encoder: config.encoder
         )
     }
 

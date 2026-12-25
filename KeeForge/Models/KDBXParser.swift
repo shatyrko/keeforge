@@ -214,9 +214,18 @@ private struct EntryStrings {
             let encryptedSeed = (try? EncryptedValue.encrypt(seed, using: sessionKey)) ?? .empty
             let settings = customFields["TOTP Settings"] ?? "30;6"
             let parts = settings.components(separatedBy: ";")
+            if parts.count > 1, parts[1] == "S" {
+                // KeePassXC reads no period from a Steam setting either.
+                return TOTPConfig(secret: encryptedSeed, digits: TOTPEncoder.steamCodeLength, encoder: .steam)
+            }
             let period = Self.sanitizedTOTPPeriod(Int(parts.first ?? "30"))
             let digits = Self.sanitizedTOTPDigits(Int(parts.count > 1 ? parts[1] : "6"))
             return TOTPConfig(secret: encryptedSeed, period: period, digits: digits)
+        }
+
+        if let otpURL, let secret = Self.steamLinkSecret(otpURL) {
+            let encryptedSecret = (try? EncryptedValue.encrypt(secret, using: sessionKey)) ?? .empty
+            return TOTPConfig(secret: encryptedSecret, digits: TOTPEncoder.steamCodeLength, encoder: .steam)
         }
 
         let candidates = [("otp", otpURL), ("OTP", customFields["OTP"]), ("Otp", customFields["Otp"])]
@@ -226,6 +235,15 @@ private struct EntryStrings {
             }
         }
         return nil
+    }
+
+    /// The key of a `steam://KEY` value, as Bitwarden and Strongbox write it. Nil
+    /// for any other `steam://` link.
+    private static func steamLinkSecret(_ value: String) -> String? {
+        let scheme = "steam://"
+        guard value.lowercased().hasPrefix(scheme) else { return nil }
+        let secret = String(value.dropFirst(scheme.count))
+        return TOTPGenerator.base32Decode(secret)?.isEmpty == false ? secret : nil
     }
 
     private func parseKeeOTPTOTP(_ query: String, fieldName: String, sessionKey: SymmetricKey) -> TOTPConfig? {
@@ -374,7 +392,15 @@ private struct EntryStrings {
         let digits = Self.sanitizedTOTPDigits(Int(params["digits"] ?? "6"))
         let algorithm = TOTPAlgorithm(rawValue: (params["algorithm"] ?? "SHA1").uppercased()) ?? .sha1
 
-        return TOTPConfig(secret: encryptedSecret, period: period, digits: digits, algorithm: algorithm)
+        let encoder: TOTPEncoder = params["encoder"]?.lowercased() == TOTPEncoder.steam.rawValue ? .steam : .decimal
+
+        return TOTPConfig(
+            secret: encryptedSecret,
+            period: period,
+            digits: encoder == .steam ? TOTPEncoder.steamCodeLength : digits,
+            algorithm: algorithm,
+            encoder: encoder
+        )
     }
 
     /// File-supplied TOTP timing values must never reach `TOTPGenerator` in a

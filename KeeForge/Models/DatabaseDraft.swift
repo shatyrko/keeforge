@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import KDBXKit
 import KDBXXML
+import OneTimeCodes
 
 struct DatabaseDraft: Sendable {
     enum DraftError: Error, LocalizedError, Equatable {
@@ -1173,10 +1174,28 @@ struct DatabaseDraft: Sendable {
         }
     }
 
+    /// Only an `otpauth` link can say that a code is Steam's, so a Steam code
+    /// the edit sets or changes is stored as one, whatever held it before.
+    private func storingSteamCodeAsLink(_ draft: EntryDraftPayload, originalEntry: KPEntry?) -> EntryDraftPayload {
+        guard let code = draft.totpConfig, code.encoder == .steam, code.otpauthURI == nil, !code.secret.isEmpty,
+              originalEntry.map({ keepsStoredCode(draft: draft, originalEntry: $0) }) != true else { return draft }
+        var draft = draft
+        draft.totpConfig?.otpauthURI = OTPAuthURI.string(
+            secret: Base32.decode(code.secret).map { Base32.encode($0) } ?? code.secret,
+            issuer: draft.title.isEmpty ? "Steam" : draft.title,
+            accountName: draft.username,
+            period: code.period,
+            algorithm: code.algorithm,
+            encoder: .steam
+        )
+        return draft
+    }
+
     private func makeCreatedEntry(
         from draft: EntryDraftPayload,
         timestamp: Date
     ) throws -> KPEntry {
+        let draft = storingSteamCodeAsLink(draft, originalEntry: nil)
         let customFields = activeCustomFields(from: draft)
         let passkeyPrivateKey = try draftPasskeyPrivateKey(from: draft, fallback: nil)
         let entry = KPEntry(
@@ -1214,6 +1233,7 @@ struct DatabaseDraft: Sendable {
         originalEntry: KPEntry,
         timestamp: Date
     ) throws -> KPEntry {
+        let draft = storingSteamCodeAsLink(draft, originalEntry: originalEntry)
         let history = trimmedHistory(
             appending: originalEntry.cloneForHistory(),
             existing: originalEntry.history,
@@ -1324,6 +1344,7 @@ struct DatabaseDraft: Sendable {
             && draftConfig.period == originalConfig.period
             && draftConfig.digits == originalConfig.digits
             && draftConfig.algorithm == originalConfig.algorithm
+            && draftConfig.encoder == originalConfig.encoder
     }
 
     private func preservedOtpURL(
@@ -1342,7 +1363,8 @@ struct DatabaseDraft: Sendable {
         guard draftConfig.secret == originalSecret,
               draftConfig.period == originalConfig.period,
               draftConfig.digits == originalConfig.digits,
-              draftConfig.algorithm == originalConfig.algorithm
+              draftConfig.algorithm == originalConfig.algorithm,
+              draftConfig.encoder == originalConfig.encoder
         else {
             return nil
         }
@@ -1372,7 +1394,8 @@ struct DatabaseDraft: Sendable {
                 : preservedKeePassSecretField(draft: draft, originalEntry: originalEntry),
             period: draft.period,
             digits: draft.digits,
-            algorithm: draft.algorithm
+            algorithm: draft.algorithm,
+            encoder: draft.encoder
         )
     }
 

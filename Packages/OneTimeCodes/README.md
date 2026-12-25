@@ -34,7 +34,9 @@ uri.period, uri.digits, uri.algorithm
 uri.rawURI      // the input, trimmed, with only the scheme and authority lowercased
 ```
 
-Only `totp` links are accepted. HOTP and Steam links throw `OTPAuthURIError.unsupportedType`; a missing or undecodable secret, an unknown algorithm, digits outside 1...9, or a period below 1 throw the matching case. Duplicate parameters keep their first value.
+Only `totp` links are accepted. `uri.encoder` is `.steam` for a Steam Guard link (`encoder=steam`), which always has five characters. HOTP links throw `OTPAuthURIError.unsupportedType`; a missing or undecodable secret, an unknown algorithm, digits outside 1...9, or a period below 1 throw the matching case. Duplicate parameters keep their first value.
+
+`OTPAuthURI.string(...)` builds a link from its parts, percent-encoding the issuer and account name.
 
 ## KeeOTP
 

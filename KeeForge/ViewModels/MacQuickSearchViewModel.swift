@@ -176,7 +176,7 @@ final class MacQuickSearchViewModel {
     }
 
     /// "username · host", leaving out whichever the entry lacks. A protected URL, or one whose
-    /// field reference reaches a protected value, is left out, never shown.
+    /// placeholder reaches a protected value, is left out, never shown.
     func subtitle(for result: Result) -> String {
         guard let session = sourceSession(for: result) else { return "" }
         let host = session.fieldReferenceResolution(of: .url, in: result.entry).value.flatMap(Self.host(of:))
@@ -380,7 +380,7 @@ final class MacQuickSearchViewModel {
         }
     }
 
-    /// The password, and a protected username or one whose field references reach a protected value.
+    /// The password, and a protected username or one whose placeholders reach a protected value.
     private static func isGated(_ field: CopyField, of entry: KPEntry, in session: DatabaseViewModel) -> Bool {
         switch field {
         case .password: true
@@ -404,7 +404,7 @@ final class MacQuickSearchViewModel {
         switch field {
         case .username:
             if isAuthorized {
-                value = session.resolvingFieldReferencesIncludingProtectedValues(entry.username)
+                value = session.resolvingFieldReferencesIncludingProtectedValues(entry.username, in: entry)
             } else {
                 guard let username = session.fieldReferenceResolution(of: .username, in: entry).value else { return nil }
                 value = username

@@ -1583,6 +1583,23 @@ final class CredentialProviderCoordinatorTests: XCTestCase {
         assertCleanedUp(coordinator)
     }
 
+    /// KeePassXC creates these when a site prefers EdDSA; the key once passed for a P-256 one.
+    func test_passkeyAssertion_signsWithAnEd25519Key() throws {
+        let (coordinator, presenter) = makeCoordinator()
+        let sessionKey = SymmetricKey(size: .bits256)
+        var entry = try makePasskeyEntry(privateKey: P256.Signing.PrivateKey(), sessionKey: sessionKey)
+        entry.passkeyPrivateKey = try EncryptedValue.encrypt(PasskeySigningKeyTests.ed25519PEM, using: sessionKey)
+        seedUnlockedVaultState(coordinator, entries: [entry], sessionKey: sessionKey)
+        let clientDataHash = Data(repeating: 7, count: 32)
+
+        try coordinator.completePasskeyRequest(with: entry, relyingPartyID: "example.com", clientDataHash: clientDataHash)
+
+        let credential = try XCTUnwrap(presenter.completedAssertion)
+        XCTAssertTrue(try PasskeySigningKeyTests.ed25519PublicKey.isValidSignature(
+            credential.signature, for: credential.authenticatorData + clientDataHash
+        ))
+    }
+
     func test_passkeyAssertion_refusesEntryForAnotherRelyingParty() throws {
         let (coordinator, presenter) = makeCoordinator()
         let sessionKey = SymmetricKey(size: .bits256)

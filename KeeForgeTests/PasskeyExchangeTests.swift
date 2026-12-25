@@ -67,7 +67,7 @@ final class PasskeyExchangeTests: XCTestCase {
         XCTAssertEqual(preview.skippedPasskeys.map(\.title), ["Example", "Repeated"])
     }
 
-    func testPreviewSkipsKeysThatAreNotP256() {
+    func testPreviewSkipsKeysKeeForgeCannotSignWith() {
         var p384 = makePasskey()
         p384.privateKey = P384.Signing.PrivateKey().derRepresentation
         var raw = makePasskey()
@@ -215,10 +215,25 @@ final class PasskeyExchangeTests: XCTestCase {
         XCTAssertEqual(credential.credentialIDData, originalCredential.credentialIDData)
         XCTAssertEqual(credential.userHandleData, originalCredential.userHandleData)
         XCTAssertEqual(credential.username, originalCredential.username)
-        let storedKey = try PasskeyCrypto.privateKey(fromPEM: try credential.privateKeyPEM(using: sessionKey))
+        let storedKey = try p256Key(pem: try credential.privateKeyPEM(using: sessionKey))
         XCTAssertEqual(storedKey.rawRepresentation, key.rawRepresentation)
         let message = Data("challenge".utf8)
         XCTAssertTrue(key.publicKey.isValidSignature(try storedKey.signature(for: message), for: message))
+    }
+
+    func testEd25519AndRSAPasskeysExportAndImportWithTheirOwnKey() throws {
+        for pem in [PasskeySigningKeyTests.ed25519PEM, PasskeySigningKeyTests.rsaPEM] {
+            let der = try PasskeySigningKey(pem: pem).derRepresentation
+            var passkey = makePasskey()
+            passkey.privateKey = der
+            let entries = try makeEntries(from: [passkey])
+            XCTAssertEqual(entries.count, 1)
+
+            let exported = PasskeyExport.payload(from: entries, sessionKey: sessionKey)
+
+            XCTAssertEqual(exported.unreadableCount, 0)
+            XCTAssertEqual(exported.passkeys.map(\.privateKey), [der])
+        }
     }
 
     func testImportingAnExportOfTheSameDatabaseSkipsEveryPasskey() throws {

@@ -356,8 +356,7 @@ final class CredentialProviderRegistrationTests: XCTestCase {
         // The entry round-trips as a usable passkey credential whose PEM
         // parses into a P-256 signing key.
         let storedPasskey = try XCTUnwrap(entry.passkeyCredential)
-        let storedPrivateKey = try PasskeyCrypto.privateKey(
-            fromPEM: storedPasskey.privateKeyPEM(using: sessionKey)
+        let storedPrivateKey = try p256Key(pem: storedPasskey.privateKeyPEM(using: sessionKey)
         )
 
         // The completed registration credential matches the stored entry.

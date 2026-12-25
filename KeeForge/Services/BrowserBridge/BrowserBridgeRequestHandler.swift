@@ -174,9 +174,9 @@ final class BrowserBridgeRequestHandler {
         guard (0...9_007_199_254_740_991).contains(request.id), !activeIDs.contains(request.id) else {
             return reply(.failure(.badRequest))
         }
-        // The page chose these values, and a fill resolves references against the whole database.
+        // The page chose these values, and a fill resolves placeholders against the whole database.
         if case .save(_, let username, let password) = request.operation,
-           FieldReferenceResolver.containsReference(username) || FieldReferenceResolver.containsReference(password) {
+           FieldReferenceResolver.containsPlaceholder(username) || FieldReferenceResolver.containsPlaceholder(password) {
             return reply(.failure(.badRequest))
         }
         guard activeIDs.count < 16 else { return reply(.failure(.rateLimited)) }
@@ -271,11 +271,11 @@ final class BrowserBridgeRequestHandler {
                     return .totp(TOTPGenerator.generateCode(config: config, sessionKey: key))
                 }
                 let resolver = FieldReferenceResolver(entries: entries, sessionKey: key)
-                let username = resolver.resolve(entry.username, clearance: .protectedValues).value ?? ""
+                let username = resolver.resolve(entry.username, for: entry, clearance: .protectedValues).value ?? ""
                 guard let password = try? entry.password.decrypt(using: key) else {
                     return BrowserBridgeReply.Result.failure(.badRequest)
                 }
-                let resolvedPassword = resolver.resolve(password, clearance: .protectedValues).value ?? password
+                let resolvedPassword = resolver.resolve(password, for: entry, clearance: .protectedValues).value ?? password
                 return .credential(username: username, password: resolvedPassword)
             }.value
             guard !Task.isCancelled, session(db) === source, Self.isUnlocked(source), source.lockCycleID == cycle else {

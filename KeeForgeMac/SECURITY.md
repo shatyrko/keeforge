@@ -222,8 +222,8 @@ extension state; on earlier versions the import asks for an update and reads
 nothing. An import arrives as an `ASCredentialExchangeActivity` in
 `AppDelegate`; `MacWindowCoordinator` binds it to the targeted database window,
 or to the first window unlocked within five minutes, and that window's sheet
-reads the export once, off the main actor, into a preview. Only P-256 passkeys
-are imported, as new entries in the group the user picks; passkeys the database
+reads the export once, off the main actor, into a preview. Only passkeys with a
+P-256, Ed25519 or RSA key are imported, as new entries in the group the user picks; passkeys the database
 already holds, unsupported keys, passkeys with extension state such as a PRF
 secret, which KeeForge can neither store nor use, and field references are
 skipped and listed, and passwords and other credentials are only counted. The preview and its private
@@ -376,11 +376,11 @@ panels are not registered database hosts.
 Revealing or copying a password or protected field asks for device-owner
 authentication through the session's
 [SecretAccessGate](../KeeForge/Services/Security/SecretAccessGate.swift). The
-same holds for a field whose KeePass `{REF:…}` reference reaches a password or
-protected field, directly or through other references: the entry list and quick
+same holds for a field whose KeePass placeholder (`{REF:…}`, `{PASSWORD}`,
+`{S:Field}`…) reaches a password or protected field, directly or through others: the entry list and quick
 search show it as the concealed mask, the detail view shows it as a protected
 field, and Copy Username or Copy URL waits on the same prompt and rechecks as
-Copy Password. Ungated paths resolve only unprotected targets
+Copy Password. Ungated paths resolve only unprotected values
 ([FieldReferenceResolver](../KeeForge/Models/FieldReferenceResolver.swift)).
 A protected `KP2A_URL_*` field is a protected custom field, not a website: the
 live detail, a History version and its comparison show it concealed with gated
@@ -493,6 +493,12 @@ closes on resign active, the blur cover, which skips this untitled panel, never
 has to cover it. It applies Block Screen Capture to itself when it is created,
 before it is first shown, since the key-window sweep would only reach it once
 it is key; the same best-effort limits apply.
+
+The same panel shows a verification code's setup QR code (the detail row's Show
+as QR Code button). Unlike the code itself, the image gives away the secret for
+good, so it takes the reveal gate and rechecks (reason "Show setup QR code") and
+closes on the same triggers. The `otpauth` link and its image exist only in
+memory and never reach the clipboard or a file.
 
 With Settings ▸ General ▸ Show Password Strength on (off by default), each
 entry-list row shows its password's rating as four segments, with the level in

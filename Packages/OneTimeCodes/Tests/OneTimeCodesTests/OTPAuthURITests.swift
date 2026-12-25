@@ -101,7 +101,6 @@ final class OTPAuthURITests: XCTestCase {
     func test_rejections_throwTheExpectedError() {
         let cases: [(uri: String, expected: OTPAuthURIError)] = [
             ("otpauth://hotp/Example:x?secret=JBSWY3DPEHPK3PXP&counter=0", .unsupportedType),
-            ("otpauth://totp/Steam:x?secret=JBSWY3DPEHPK3PXP&encoder=steam", .unsupportedType),
             ("otpauth://totp/Example:x?period=30", .missingOrInvalidSecret),
             ("otpauth://totp/Example:x", .missingOrInvalidSecret),
             ("otpauth://totp/Example:x?secret=", .missingOrInvalidSecret),
@@ -120,6 +119,32 @@ final class OTPAuthURITests: XCTestCase {
                 XCTAssertEqual(error as? OTPAuthURIError, expected, uri)
             }
         }
+    }
+
+    func test_steamLinksAlwaysHaveFiveCharacters() throws {
+        for digits in ["", "&digits=5", "&digits=6"] {
+            let uri = try OTPAuthURI(string: "otpauth://totp/Steam:x?secret=JBSWY3DPEHPK3PXP&encoder=Steam\(digits)")
+            XCTAssertEqual(uri.encoder, .steam)
+            XCTAssertEqual(uri.digits, 5)
+        }
+        XCTAssertEqual(try OTPAuthURI(string: "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP").encoder, .decimal)
+    }
+
+    func test_builtLinksReadBackAsWritten() throws {
+        let text = "A&B=1:c/d?é #%"
+        let link = OTPAuthURI.string(
+            secret: "JBSWY3DPEHPK3PXP", issuer: text, accountName: text, period: 60, digits: 8, algorithm: .sha512
+        )
+        let uri = try OTPAuthURI(string: link)
+        XCTAssertEqual(uri.secret, "JBSWY3DPEHPK3PXP")
+        XCTAssertEqual(uri.issuer, text)
+        XCTAssertEqual(uri.accountName, text)
+        XCTAssertEqual([uri.period, uri.digits], [60, 8])
+        XCTAssertEqual(uri.algorithm, .sha512)
+        XCTAssertEqual(
+            OTPAuthURI.string(secret: "JBSWY3DP", issuer: "", accountName: "x", digits: 9, encoder: .steam),
+            "otpauth://totp/x?secret=JBSWY3DP&period=30&digits=5&encoder=steam"
+        )
     }
 
     // MARK: - Google Authenticator Key URI Format examples

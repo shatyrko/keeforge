@@ -9,6 +9,7 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
         var period: Int
         var digits: Int
         var algorithm: TOTPAlgorithm
+        var encoder: TOTPEncoder
         /// Fresh-enrollment `otpauth://` URI to store verbatim in the `otp`
         /// field. Only set while its parsed values still match the other
         /// fields.
@@ -21,6 +22,7 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
             period: Int = 30,
             digits: Int = 6,
             algorithm: TOTPAlgorithm = .sha1,
+            encoder: TOTPEncoder = .decimal,
             otpauthURI: String? = nil
         ) {
             self.secret = secret
@@ -29,6 +31,7 @@ struct EntryDraftPayload: Codable, Sendable, Equatable {
             self.period = period
             self.digits = digits
             self.algorithm = algorithm
+            self.encoder = encoder
             self.otpauthURI = otpauthURI
         }
     }

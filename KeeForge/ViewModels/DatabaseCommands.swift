@@ -190,7 +190,7 @@ struct DatabaseCommands {
                                    value: { viewModel.resolvedPassword(for: $0) }, disclose: present)
     }
 
-    /// A plain field copies at once; one the entry marks protected, or whose field references reach
+    /// A plain field copies at once; one the entry marks protected, or whose placeholders reach
     /// a protected value, takes the password's gate and rechecks. Nil when nothing waits on authentication.
     @discardableResult
     static func copyEntryField(
@@ -209,27 +209,34 @@ struct DatabaseCommands {
     }
 
     /// `copyEntryField` for any stored string `raw` reads from the entry (an extra URL, a custom
-    /// or passkey field, a history version's field). A protected field always takes the gate.
+    /// or passkey field), or from the history version `version` picks. A protected field always takes the gate.
     @discardableResult
     static func copyEntryValue(
         entryID: UUID,
         in viewModel: DatabaseViewModel,
         action: EntrySecretAction,
         isProtected: Bool,
+        version: @escaping @MainActor (KPEntry) -> KPEntry? = { $0 },
         raw: @escaping @MainActor (KPEntry) -> String?,
         currentSession: @escaping @MainActor () -> DatabaseViewModel?,
         authenticate: (@MainActor () async throws -> Void)? = nil,
         copy: @escaping @MainActor (String) -> Void = { ClipboardService.copy($0) }
     ) -> Task<Void, Never>? {
-        guard let entry = viewModel.entry(withID: entryID), let rawValue = raw(entry) else { return nil }
-        if isProtected == false, case .resolved(let value) = viewModel.fieldReferenceResolution(of: rawValue) {
+        guard let entry = viewModel.entry(withID: entryID).flatMap(version), let rawValue = raw(entry) else { return nil }
+        if isProtected == false, case .resolved(let value) = viewModel.fieldReferenceResolution(of: rawValue, in: entry) {
             copy(value)
             return nil
         }
         return discloseEntrySecret(entryID: entryID, in: viewModel, action: action,
                                    reason: String(localized: "Copy protected field"),
                                    currentSession: currentSession, authenticate: authenticate,
-                                   value: { raw($0).map(viewModel.resolvingFieldReferencesIncludingProtectedValues) },
+                                   value: { live in
+                                       version(live).flatMap { entry in
+                                           raw(entry).map {
+                                               viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: entry)
+                                           }
+                                       }
+                                   },
                                    disclose: copy)
     }
 

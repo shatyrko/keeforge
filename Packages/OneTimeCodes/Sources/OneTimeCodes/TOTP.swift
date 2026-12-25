@@ -5,22 +5,30 @@ import Foundation
 ///
 /// Values are clamped rather than rejected, so a code is always defined: the
 /// period to at least 1 second, the digits to 1...9 (10^9 still fits the
-/// 31-bit truncated value's modulus).
+/// 31-bit truncated value's modulus). A Steam code always has five characters.
 public struct TOTPParameters: Sendable {
     public let secret: SymmetricKey
     public let period: Int
     public let digits: Int
     public let algorithm: TOTPAlgorithm
+    public let encoder: TOTPEncoder
 
     /// Nil for an empty secret. The bytes are copied into `secret`, so the
     /// caller can wipe its buffer afterwards.
-    public init?(secret: some ContiguousBytes, period: Int = 30, digits: Int = 6, algorithm: TOTPAlgorithm = .sha1) {
+    public init?(
+        secret: some ContiguousBytes,
+        period: Int = 30,
+        digits: Int = 6,
+        algorithm: TOTPAlgorithm = .sha1,
+        encoder: TOTPEncoder = .decimal
+    ) {
         let key = SymmetricKey(data: secret)
         guard key.bitCount > 0 else { return nil }
         self.secret = key
         self.period = max(1, period)
-        self.digits = min(max(digits, 1), 9)
+        self.digits = encoder == .steam ? TOTPEncoder.steamCodeLength : min(max(digits, 1), 9)
         self.algorithm = algorithm
+        self.encoder = encoder
     }
 }
 
@@ -30,12 +38,18 @@ public enum TOTP {
     /// 1970 count as step 0.
     public static func code(for parameters: TOTPParameters, at date: Date) -> String {
         let seconds = UInt64(max(0, date.timeIntervalSince1970))
-        return HOTP.code(
-            key: parameters.secret,
-            counter: seconds / UInt64(parameters.period),
-            digits: parameters.digits,
-            algorithm: parameters.algorithm
-        )
+        let counter = seconds / UInt64(parameters.period)
+        switch parameters.encoder {
+        case .decimal:
+            return HOTP.code(
+                key: parameters.secret,
+                counter: counter,
+                digits: parameters.digits,
+                algorithm: parameters.algorithm
+            )
+        case .steam:
+            return HOTP.steamCode(key: parameters.secret, counter: counter, algorithm: parameters.algorithm)
+        }
     }
 
     /// Seconds until the time step containing `date` ends, from `period`
@@ -55,6 +69,19 @@ enum HOTP {
         let value = truncatedValue(key: key, counter: counter, algorithm: algorithm) % powersOfTen[digits]
         let text = String(value)
         return String(repeating: "0", count: digits - text.count) + text
+    }
+
+    private static let steamAlphabet = Array("23456789BCDFGHJKMNPQRTVWXY")
+
+    /// The truncated value in base 26, least significant character first.
+    static func steamCode(key: SymmetricKey, counter: UInt64, algorithm: TOTPAlgorithm) -> String {
+        var value = Int(truncatedValue(key: key, counter: counter, algorithm: algorithm))
+        var code = ""
+        for _ in 0..<TOTPEncoder.steamCodeLength {
+            code.append(steamAlphabet[value % steamAlphabet.count])
+            value /= steamAlphabet.count
+        }
+        return code
     }
 
     /// RFC 4226 section 5.3 dynamic truncation: 31 bits at the offset the

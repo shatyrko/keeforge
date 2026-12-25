@@ -13,6 +13,7 @@
 
 ## Public surface
 
+- `TOTPEncoder` turns the truncated value into decimal digits or a five-character Steam code; its raw value is persisted like the algorithm's.
 - `TOTPParameters`, `TOTP` (`code(for:at:)`, `secondsRemaining(period:at:)`), `TOTPAlgorithm`, `Base32` (`decode`, `encode`, `canonicalSecret`), `OTPAuthURI` with `OTPAuthURIError`, and `KeeOTPQuery.rewriting`. `HOTP` stays internal; widen the surface only for a caller that needs it.
 
 ## Tests

@@ -4681,7 +4681,7 @@ final class DatabaseViewModelTests: XCTestCase {
             _ = host.sizeThatFits(in: CGSize(width: 375, height: 650))
             XCTAssertFalse(try hasBuiltFieldReferenceCache(vm),
                            "List must defer offscreen row data, selection=\(usesSelection)")
-            XCTAssertEqual(vm.resolvingFieldReferences(entries[4_999].username), "user0")
+            XCTAssertEqual(vm.resolvingFieldReferences(of: .username, in: entries[4_999]), "user0")
             vm.lock()
         }
     }
@@ -4735,7 +4735,7 @@ final class DatabaseViewModelTests: XCTestCase {
                     window.rootViewController = nil
                 }
             }
-            _ = vm.resolvingFieldReferences(reference)
+            _ = vm.fieldReferenceResolution(of: reference, in: KPEntry(title: ""))
             XCTAssertTrue(try hasBuiltFieldReferenceCache(vm))
             vm.lock()
         }

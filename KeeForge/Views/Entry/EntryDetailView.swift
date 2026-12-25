@@ -110,7 +110,7 @@ struct EntryDetailView: View {
                         if !entry.username.isEmpty {
                             ReferenceAwareFieldRow(label: String(localized: "Username"), raw: entry.username,
                                                    isStoredProtected: entry.isProtected(.username),
-                                                   viewModel: viewModel, accessibilityKey: "username",
+                                                   entry: entry, viewModel: viewModel, accessibilityKey: "username",
                                                    isCurrent: secretActionIsCurrent) { username in
                                 FieldRow(
                                     label: String(localized: "Username"),
@@ -125,7 +125,7 @@ struct EntryDetailView: View {
                                 password: entry.password,
                                 sessionKey: sessionKey,
                                 secretAccess: viewModel.secretAccess,
-                                resolveReferences: viewModel.resolvingFieldReferencesIncludingProtectedValues,
+                                resolveReferences: { viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: entry) },
                                 isCurrent: secretActionIsCurrent
                             )
                         }
@@ -133,7 +133,7 @@ struct EntryDetailView: View {
                         if !entry.url.isEmpty {
                             ReferenceAwareFieldRow(label: String(localized: "URL"), raw: entry.url,
                                                    isStoredProtected: entry.isProtected(.url),
-                                                   viewModel: viewModel, accessibilityKey: "url",
+                                                   entry: entry, viewModel: viewModel, accessibilityKey: "url",
                                                    isCurrent: secretActionIsCurrent) { url in
                                 URLFieldRow(url: url)
                             }
@@ -141,7 +141,7 @@ struct EntryDetailView: View {
 
                         ForEach(Array(entry.additionalURLs.enumerated()), id: \.offset) { index, url in
                             ReferenceAwareFieldRow(label: String(localized: "URL \(index + 2)"), raw: url,
-                                                   viewModel: viewModel, isCurrent: secretActionIsCurrent) { url in
+                                                   entry: entry, viewModel: viewModel, isCurrent: secretActionIsCurrent) { url in
                                 URLFieldRow(url: url, label: String(localized: "URL \(index + 2)"))
                             }
                         }
@@ -159,7 +159,7 @@ struct EntryDetailView: View {
                             ReferenceAwareFieldRow(label: String(localized: "Notes"), raw: entry.notes,
                                                    isStoredProtected: entry.isProtected(.notes),
                                                    showsLabel: false,
-                                                   viewModel: viewModel, accessibilityKey: "notes",
+                                                   entry: entry, viewModel: viewModel, accessibilityKey: "notes",
                                                    isCurrent: secretActionIsCurrent) { notes in
                                 SelectableNotesText(notes)
                                     .accessibilityIdentifier("entry.notes")
@@ -183,11 +183,11 @@ struct EntryDetailView: View {
                                         label: key,
                                         value: value,
                                         secretAccess: viewModel.secretAccess,
-                                        resolveReferences: viewModel.resolvingFieldReferencesIncludingProtectedValues,
+                                        resolveReferences: { viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: entry) },
                                         isCurrent: secretActionIsCurrent
                                     )
                                 } else {
-                                    ReferenceAwareFieldRow(label: key, raw: value, viewModel: viewModel,
+                                    ReferenceAwareFieldRow(label: key, raw: value, entry: entry, viewModel: viewModel,
                                                            isCurrent: secretActionIsCurrent) { value in
                                         FieldRow(
                                             label: key,

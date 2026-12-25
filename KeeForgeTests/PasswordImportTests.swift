@@ -156,7 +156,7 @@ final class ApplePasswordsCSVImporterTests: XCTestCase {
     @MainActor
     func testEverySkipReasonHasTheTitleBothImportScreensShow() {
         XCTAssertEqual(PasswordImportPreview.SkipReason.fieldReference.title,
-                       String(localized: "Contains a field reference ({REF:…})"))
+                       String(localized: "Contains a placeholder such as {REF:…}"))
         XCTAssertEqual(PasswordImportPreview.SkipReason.columnCountMismatch.title, String(localized: "Wrong number of values"))
         XCTAssertEqual(PasswordImportPreview.SkipReason.malformedQuoting.title, String(localized: "Damaged quotation marks"))
         XCTAssertEqual(PasswordImportPreview.SkipReason.noLoginData.title, String(localized: "No login data"))

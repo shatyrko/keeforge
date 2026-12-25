@@ -2,6 +2,13 @@ import CryptoKit
 import XCTest
 @testable import KeeForge
 
+private extension FieldReferenceResolver {
+    /// For texts that ask nothing of the entry they are in.
+    func resolve(_ text: String, clearance: Clearance = .unprotectedValues) -> Resolution {
+        resolve(text, for: KPEntry(title: "Asking"), clearance: clearance)
+    }
+}
+
 final class FieldReferenceResolverTests: XCTestCase {
     private let sessionKey = SymmetricKey(size: .bits256)
     private let targetID = UUID(uuidString: "46C9B1FF-BD4A-BC4B-BB26-0BA1AB0A2E9F")!
@@ -117,19 +124,6 @@ final class FieldReferenceResolverTests: XCTestCase {
         let resolver = FieldReferenceResolver(entries: [a, b], sessionKey: nil)
         let resolved = try XCTUnwrap(resolver.resolve("{REF:U@T:A}").value)
         XCTAssertTrue(resolved.hasPrefix("{REF:U@T:"), "A cycle must end in a literal reference, got \(resolved)")
-    }
-
-    func testStaticConvenienceWalksTheWholeTree() throws {
-        let child = KPGroup(name: "Child", entries: [try makeTarget()])
-        let root = KPGroup(name: "Root", groups: [child])
-        XCTAssertEqual(
-            FieldReferenceResolver.resolve("{REF:P@T:Mail Server}", in: root, sessionKey: sessionKey,
-                                           clearance: .protectedValues),
-            .resolved("s3cret!")
-        )
-        XCTAssertEqual(FieldReferenceResolver.resolve("{REF:P@T:Mail Server}", in: root, sessionKey: sessionKey),
-                       .needsProtectedValue, "The default clearance is the safe one")
-        XCTAssertEqual(FieldReferenceResolver.resolve("plain", in: nil, sessionKey: nil), .resolved("plain"))
     }
 
     // MARK: - Clearance

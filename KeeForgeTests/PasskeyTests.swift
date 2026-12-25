@@ -271,14 +271,14 @@ final class PasskeyCryptoTests: XCTestCase {
         let key = P256.Signing.PrivateKey()
         let pem = pemEncode(key)
 
-        let privateKey = try PasskeyCrypto.privateKey(fromPEM: pem)
+        let privateKey = try p256Key(pem: pem)
 
         // Sign an assertion
         let clientDataHash = Data(SHA256.hash(data: Data("test-client-data".utf8)))
         let (authData, signature) = try PasskeyCrypto.signAssertion(
             relyingPartyID: "example.com",
             clientDataHash: clientDataHash,
-            privateKey: privateKey
+            signingKey: .es256(privateKey)
         )
 
         // Authenticator data should be 37 bytes (32 rpIdHash + 1 flags + 4 counter)
@@ -324,8 +324,7 @@ final class PasskeyCryptoTests: XCTestCase {
             )
         )
 
-        let privateKey = try PasskeyCrypto.privateKey(
-            fromPEM: credential.privateKeyPEM(using: sessionKey)
+        let privateKey = try p256Key(pem: credential.privateKeyPEM(using: sessionKey)
         )
         XCTAssertEqual(privateKey.publicKey.x963Representation, key.publicKey.x963Representation)
 
@@ -333,7 +332,7 @@ final class PasskeyCryptoTests: XCTestCase {
         let (authData, signature) = try PasskeyCrypto.signAssertion(
             relyingPartyID: "example.com",
             clientDataHash: clientDataHash,
-            privateKey: privateKey
+            signingKey: .es256(privateKey)
         )
         var signedData = authData
         signedData.append(clientDataHash)
@@ -370,7 +369,7 @@ final class PasskeyCryptoTests: XCTestCase {
     }
 
     func testInvalidPEMThrows() {
-        XCTAssertThrowsError(try PasskeyCrypto.privateKey(fromPEM: "not-a-pem")) { error in
+        XCTAssertThrowsError(try p256Key(pem: "not-a-pem")) { error in
             XCTAssertTrue(error is PasskeyError)
         }
     }
@@ -382,7 +381,7 @@ final class PasskeyCryptoTests: XCTestCase {
         let base64 = derData.base64EncodedString(options: .lineLength64Characters)
         let pem = "-----BEGIN PRIVATE KEY-----\n\(base64)\n-----END PRIVATE KEY-----"
 
-        let privateKey = try PasskeyCrypto.privateKey(fromPEM: pem)
+        let privateKey = try p256Key(pem: pem)
         XCTAssertEqual(privateKey.publicKey.x963Representation, key.publicKey.x963Representation)
     }
 
@@ -393,7 +392,7 @@ final class PasskeyCryptoTests: XCTestCase {
         -----END PRIVATE KEY-----
         """
 
-        let privateKey = try PasskeyCrypto.privateKey(fromPEM: pem)
+        let privateKey = try p256Key(pem: pem)
 
         XCTAssertEqual(
             privateKey.rawRepresentation.map { String(format: "%02x", $0) }.joined(),
@@ -404,7 +403,7 @@ final class PasskeyCryptoTests: XCTestCase {
     func testInvalid32BytePrivateScalarThrowsInvalidKeyData() {
         let pem = Data(repeating: 0, count: 32).base64EncodedString()
 
-        XCTAssertThrowsError(try PasskeyCrypto.privateKey(fromPEM: pem)) { error in
+        XCTAssertThrowsError(try p256Key(pem: pem)) { error in
             guard case PasskeyError.invalidKeyData = error else {
                 return XCTFail("Expected invalidKeyData, got \(error)")
             }
@@ -414,7 +413,7 @@ final class PasskeyCryptoTests: XCTestCase {
     func testInvalid33BytePrivateKeyThrowsInvalidKeyData() {
         let pem = Data(repeating: 0, count: 33).base64EncodedString()
 
-        XCTAssertThrowsError(try PasskeyCrypto.privateKey(fromPEM: pem)) { error in
+        XCTAssertThrowsError(try p256Key(pem: pem)) { error in
             guard case PasskeyError.invalidKeyData = error else {
                 return XCTFail("Expected invalidKeyData, got \(error)")
             }
@@ -423,7 +422,7 @@ final class PasskeyCryptoTests: XCTestCase {
 
     // MARK: - SEC1 PEM ("BEGIN EC PRIVATE KEY")
 
-    // `PasskeyCrypto.privateKey(fromPEM:)` documents support for the SEC1
+    // `PasskeySigningKey(pem:)` documents support for the SEC1
     // container as well as PKCS#8, but every other test here feeds it
     // CryptoKit's own `derRepresentation`, which is PKCS#8. These fixed
     // vectors are the SEC1 form third-party tooling emits.
@@ -453,8 +452,8 @@ final class PasskeyCryptoTests: XCTestCase {
         "3ee9a060d442aac41034d8cbd7a8f39c103812115bb61ffc357f5ebc5985976b"
 
     func testSEC1PEMYieldsTheSameKeyAsItsPKCS8Encoding() throws {
-        let fromSEC1 = try PasskeyCrypto.privateKey(fromPEM: Self.sec1PEM)
-        let fromPKCS8 = try PasskeyCrypto.privateKey(fromPEM: Self.equivalentPKCS8PEM)
+        let fromSEC1 = try p256Key(pem: Self.sec1PEM)
+        let fromPKCS8 = try p256Key(pem: Self.equivalentPKCS8PEM)
 
         XCTAssertEqual(fromSEC1.rawRepresentation.map { String(format: "%02x", $0) }.joined(), Self.sec1RawScalarHex)
         XCTAssertEqual(fromSEC1.rawRepresentation, fromPKCS8.rawRepresentation)
@@ -462,14 +461,14 @@ final class PasskeyCryptoTests: XCTestCase {
     }
 
     func testSEC1PEMSignsAssertionsVerifiableWithThePKCS8DerivedPublicKey() throws {
-        let fromSEC1 = try PasskeyCrypto.privateKey(fromPEM: Self.sec1PEM)
-        let fromPKCS8 = try PasskeyCrypto.privateKey(fromPEM: Self.equivalentPKCS8PEM)
+        let fromSEC1 = try p256Key(pem: Self.sec1PEM)
+        let fromPKCS8 = try p256Key(pem: Self.equivalentPKCS8PEM)
 
         let clientDataHash = Data(SHA256.hash(data: Data("sec1-client-data".utf8)))
         let (authData, signature) = try PasskeyCrypto.signAssertion(
             relyingPartyID: "example.com",
             clientDataHash: clientDataHash,
-            privateKey: fromSEC1
+            signingKey: .es256(fromSEC1)
         )
         var signedData = authData
         signedData.append(clientDataHash)
@@ -487,7 +486,7 @@ final class PasskeyCryptoTests: XCTestCase {
         // Key files copied out of desktop tooling routinely arrive CRLF-ended.
         let crlfPEM = "  " + Self.sec1PEM.replacingOccurrences(of: "\n", with: "\r\n") + "  "
 
-        let key = try PasskeyCrypto.privateKey(fromPEM: crlfPEM)
+        let key = try p256Key(pem: crlfPEM)
 
         XCTAssertEqual(key.rawRepresentation.map { String(format: "%02x", $0) }.joined(), Self.sec1RawScalarHex)
     }
@@ -519,7 +518,7 @@ final class PasskeyCryptoTests: XCTestCase {
 
     /// Fixed key + fixed credential ID so every byte offset below is pinned.
     private func fixedRegistrationFixture() throws -> (key: P256.Signing.PrivateKey, credentialID: Data) {
-        let key = try PasskeyCrypto.privateKey(fromPEM: Self.equivalentPKCS8PEM)
+        let key = try p256Key(pem: Self.equivalentPKCS8PEM)
         return (key, Data(repeating: 0xAB, count: 32))
     }
 
@@ -651,14 +650,14 @@ final class PasskeyCryptoTests: XCTestCase {
         let key = PasskeyCrypto.generatePrivateKey()
         let pem = key.pemRepresentation
 
-        let parsed = try PasskeyCrypto.privateKey(fromPEM: pem)
+        let parsed = try p256Key(pem: pem)
         XCTAssertEqual(parsed.publicKey.x963Representation, key.publicKey.x963Representation)
 
         let clientDataHash = Data(SHA256.hash(data: Data("registration-round-trip".utf8)))
         let (authData, signature) = try PasskeyCrypto.signAssertion(
             relyingPartyID: "example.com",
             clientDataHash: clientDataHash,
-            privateKey: parsed
+            signingKey: .es256(parsed)
         )
 
         var signedData = authData

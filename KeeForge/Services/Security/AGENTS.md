@@ -43,6 +43,7 @@
 - A cancelled request never returns a response: cancellation stops NFC and the request re-checks cancellation after resuming.
 - NFC needs the `com.apple.developer.nfc.readersession.formats` entitlement (`KeeForge.entitlements`) plus the YubiKey OTP AIDs and `NFCReaderUsageDescription` in `../../Info.plist`.
 - `PasskeyCrypto.aaguid` (`FF55D8C0-F4FB-4016-9FDD-56DBBD251802`) identifies KeeForge to relying parties and never changes. Registration is ES256 only, with "none" attestation.
+- Sign-in, import and export read a stored key only through `PasskeySigningKey`, which takes its type (P-256, Ed25519 or RSA, as KeePassXC writes) from the PKCS#8 algorithm identifier. Never guess a type from the key's bytes: a wrong guess signs without an error and the site refuses it.
 
 ### Screen privacy
 

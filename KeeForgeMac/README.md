@@ -172,7 +172,9 @@ hands the password to the app's one `MacLargeTypePanelController`: a borderless
 key `NSPanel` centred over the window, hosting `MacLargeTypeView`. Opening
 another replaces it, and it closes on any key, click or loss of key status and
 on lock, content or selection changes, its window closing and resign active;
-the reasons are in `SECURITY.md`. The History link opens `MacEntryHistorySheet`
+the reasons are in `SECURITY.md`. The code row's Show as QR Code button puts a
+code's setup QR code (`VerificationCodeQRModel`, `MacCodeQRView`) in that same
+panel through the same gate. The History link opens `MacEntryHistorySheet`
 on the window presentation's `MacEntryHistorySession`, which closes on lock,
 content or selection changes. Database ▸ Password Generator (an `AppDelegate`
 action, enabled while the command-target database is unlocked) opens the app's

@@ -174,7 +174,7 @@ final class MacEntryDetailModel {
         guard let entry else { return [] }
         var fields: [MacEntryField] = []
         if entry.username.isEmpty == false {
-            fields.append(stringField(.username, label: String(localized: "Username"), raw: entry.username,
+            fields.append(stringField(in: entry, .username, label: String(localized: "Username"), raw: entry.username,
                                       isStoredProtected: entry.isProtected(.username)))
         }
         if entry.hasPassword {
@@ -186,7 +186,7 @@ final class MacEntryDetailModel {
         }
         for (index, url) in websites(of: entry) {
             let label = index == 0 ? String(localized: "Website") : String(localized: "Website \(index + 1)")
-            fields.append(stringField(.website(index), label: label, raw: url,
+            fields.append(stringField(in: entry, .website(index), label: label, raw: url,
                                       isStoredProtected: Self.isStoredProtected(.website(index), in: entry)))
         }
         if entry.totpConfig != nil {
@@ -194,16 +194,16 @@ final class MacEntryDetailModel {
                                         display: .verificationCode, isProtected: false))
         }
         if let passkey = entry.passkeyCredential {
-            fields.append(stringField(.passkeyRelyingParty, label: String(localized: "Relying Party"),
+            fields.append(stringField(in: entry, .passkeyRelyingParty, label: String(localized: "Relying Party"),
                                       raw: passkey.relyingParty))
-            fields.append(stringField(.passkeyUsername, label: String(localized: "Username"), raw: passkey.username))
+            fields.append(stringField(in: entry, .passkeyUsername, label: String(localized: "Username"), raw: passkey.username))
         }
         for (key, value) in EntryEditViewModel.orderedCustomFieldsOutsideURLRows(of: entry) {
-            fields.append(stringField(.custom(key), label: key, raw: value,
+            fields.append(stringField(in: entry, .custom(key), label: key, raw: value,
                                       isStoredProtected: entry.protectedStringKeys.contains(key)))
         }
         if entry.notes.isEmpty == false {
-            fields.append(stringField(.notes, label: String(localized: "Notes"), raw: entry.notes,
+            fields.append(stringField(in: entry, .notes, label: String(localized: "Notes"), raw: entry.notes,
                                       isStoredProtected: entry.isProtected(.notes)))
         }
         return fields
@@ -299,7 +299,7 @@ final class MacEntryDetailModel {
             return DatabaseCommands.copyEntryValue(
                 entryID: source.entryID, in: session, action: secretAction,
                 isProtected: Self.isStoredProtected(kind, in: entry),
-                raw: { live in source.version(of: live).flatMap { Self.rawValue(of: kind, in: $0) } },
+                version: { source.version(of: $0) }, raw: { Self.rawValue(of: kind, in: $0) },
                 currentSession: currentSession, copy: record
             )
         }
@@ -309,6 +309,18 @@ final class MacEntryDetailModel {
     func showPasswordInLargeType(present: @escaping @MainActor (String) -> Void) -> Task<Void, Never>? {
         guard isVisible, entry?.hasPassword == true else { return nil }
         return disclose(.password, reason: String(localized: "View password"), then: present)
+    }
+
+    /// The setup QR code gives away the code's secret, not one short-lived code, so it takes the reveal gate.
+    @discardableResult
+    func showVerificationCodeQR(present: @escaping @MainActor (VerificationCodeQRModel) -> Void) -> Task<Void, Never>? {
+        guard isVisible, let isSteam = entry.flatMap({ $0.totpConfig.map { $0.encoder == .steam } }) else { return nil }
+        return disclose(.verificationCode, reason: String(localized: "Show setup QR code")) { [weak self] link in
+            guard let self else { return }
+            let title = title.isEmpty ? String(localized: "(untitled)") : title
+            guard let model = VerificationCodeQRModel(title: title, link: link, isSteam: isSteam) else { return }
+            present(model)
+        }
     }
 
     func isShowingCopied(_ kind: MacEntryField.Kind) -> Bool {
@@ -346,13 +358,13 @@ final class MacEntryDetailModel {
     }
 
     private func stringField(
-        _ kind: MacEntryField.Kind, label: String, raw: String, isStoredProtected: Bool = false
+        in entry: KPEntry, _ kind: MacEntryField.Kind, label: String, raw: String, isStoredProtected: Bool = false
     ) -> MacEntryField {
-        let resolve = { self.session.resolvingFieldReferencesIncludingProtectedValues(raw) }
+        let resolve = { self.session.resolvingFieldReferencesIncludingProtectedValues(raw, in: entry) }
         if isStoredProtected {
             return MacEntryField(kind: kind, label: label, display: protectedDisplay(kind, resolve), isProtected: true)
         }
-        switch session.fieldReferenceResolution(of: raw) {
+        switch session.fieldReferenceResolution(of: raw, in: entry) {
         case .resolved(let value):
             return MacEntryField(kind: kind, label: label, display: .plain(value), isProtected: false)
         case .needsProtectedValue:
@@ -375,7 +387,7 @@ final class MacEntryDetailModel {
         }
     }
 
-    /// The stored string behind a text field, references unresolved.
+    /// The stored string behind a text field, placeholders unresolved.
     private static func rawValue(of kind: MacEntryField.Kind, in entry: KPEntry) -> String? {
         switch kind {
         case .username: entry.username
@@ -390,12 +402,24 @@ final class MacEntryDetailModel {
         }
     }
 
-    /// The value a disclosure hands over, through protected references. Only behind the gate.
+    /// The value a disclosure hands over, through protected placeholders. Only behind the gate.
     private static func secret(of kind: MacEntryField.Kind, in entry: KPEntry, session: DatabaseViewModel) -> String? {
         if kind == .password {
             return entry.hasPassword ? session.resolvedPassword(for: entry) : nil
         }
-        return rawValue(of: kind, in: entry).map(session.resolvingFieldReferencesIncludingProtectedValues)
+        if kind == .verificationCode {
+            return session.sessionKey.flatMap {
+                VerificationCodeQRModel.setupLink(
+                    for: entry,
+                    title: session.resolvingFieldReferencesIncludingProtectedValues(entry.title, in: entry),
+                    username: session.resolvingFieldReferencesIncludingProtectedValues(entry.username, in: entry),
+                    sessionKey: $0
+                )
+            }
+        }
+        return rawValue(of: kind, in: entry).map {
+            session.resolvingFieldReferencesIncludingProtectedValues($0, in: entry)
+        }
     }
 
     private static func feedbackField(for kind: MacEntryField.Kind) -> MacCopyFeedback.Field? {

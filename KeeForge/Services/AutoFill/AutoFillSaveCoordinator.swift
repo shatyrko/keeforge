@@ -73,9 +73,9 @@ enum AutoFillSaveCoordinator {
         } else {
             suppliedTitle = request.host?.name ?? serviceIdentifier.identifier
         }
-        // A fill resolves `{REF:…}` in the title when the username is empty,
+        // A fill resolves placeholders in the title when the username is empty,
         // and the requesting app or website chose this value.
-        let title = FieldReferenceResolver.containsReference(suppliedTitle) ? "" : suppliedTitle
+        let title = FieldReferenceResolver.containsPlaceholder(suppliedTitle) ? "" : suppliedTitle
         return EntryDraftPayload(
             title: title,
             username: username ?? "",

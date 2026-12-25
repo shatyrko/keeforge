@@ -3,15 +3,21 @@ import Observation
 import SwiftUI
 
 /// The app's one Large Type panel: a borderless key panel centred over a database window, showing
-/// a password one numbered tile per character. It is given the plaintext only after the reveal
-/// gate (`DatabaseCommands.showEntryPasswordInLargeType`) and holds it only while open. Any key,
+/// a password one numbered tile per character, or a verification code's setup QR code. It is given
+/// the secret only after the reveal gate (`DatabaseCommands.discloseEntrySecret`) and holds it only while open. Any key,
 /// click, Escape or loss of key status closes it, and so do lock, a content change, another
 /// selection, its window closing and the app resigning active. Opening another replaces it.
 @MainActor @Observable
 final class MacLargeTypePanelController {
     static let shared = MacLargeTypePanelController()
 
+    enum Content {
+        case password
+        case codeQR
+    }
+
     struct Origin: Equatable {
+        let content: Content
         let entryID: UUID
         let session: ObjectIdentifier
     }
@@ -25,6 +31,8 @@ final class MacLargeTypePanelController {
 
     /// What the open panel shows; nil once it closes.
     private(set) var model: LargeTypeModel?
+    /// The QR code the open panel shows instead of a password.
+    private(set) var codeQR: VerificationCodeQRModel?
     private(set) var origin: Origin?
     @ObservationIgnored private(set) var panel: MacLargeTypePanel?
 
@@ -52,13 +60,14 @@ final class MacLargeTypePanelController {
         self.windowLookup = windowLookup
     }
 
-    func isShowing(entryID: UUID, in session: DatabaseViewModel) -> Bool {
-        origin == Origin(entryID: entryID, session: ObjectIdentifier(session))
+    func isShowing(_ content: Content = .password, entryID: UUID, in session: DatabaseViewModel) -> Bool {
+        origin == Origin(content: content, entryID: entryID, session: ObjectIdentifier(session))
     }
 
     /// The click on the pressed button closed the panel as it took key status; it must not reopen it.
-    func closedJustNow(entryID: UUID, in session: DatabaseViewModel) -> Bool {
-        guard let lastClosed, lastClosed.origin == Origin(entryID: entryID, session: ObjectIdentifier(session)) else {
+    func closedJustNow(_ content: Content = .password, entryID: UUID, in session: DatabaseViewModel) -> Bool {
+        guard let lastClosed,
+              lastClosed.origin == Origin(content: content, entryID: entryID, session: ObjectIdentifier(session)) else {
             return false
         }
         return now().timeIntervalSince(lastClosed.at) < 0.5
@@ -73,19 +82,47 @@ final class MacLargeTypePanelController {
     }
 
     func show(_ model: LargeTypeModel, ofEntry entryID: UUID, in session: DatabaseViewModel, over window: NSWindow? = nil) {
+        open(.password, ofEntry: entryID, in: session, over: window) { window in
+            let maximumHeight = (window.screen ?? NSScreen.main).map { $0.visibleFrame.height - 80 } ?? 800
+            self.model = model
+            return makePanel(
+                MacLargeTypeView(model: model) { [weak self] in self?.close() },
+                size: Self.contentSize(tileCount: model.characterCount, maximumHeight: maximumHeight),
+                identifier: "large-type.panel", label: "\(model.title) · \(model.fieldName)", over: window
+            )
+        }
+    }
+
+    /// Call only from a disclosure's `disclose` closure.
+    func showCodeQR(_ model: VerificationCodeQRModel, ofEntry entryID: UUID, in session: DatabaseViewModel, over window: NSWindow? = nil) {
+        open(.codeQR, ofEntry: entryID, in: session, over: window) { window in
+            codeQR = model
+            let view = MacCodeQRView(model: model) { [weak self] in self?.close() }
+            // As tall as the captions need in the user's language.
+            let size = NSHostingView(rootView: view.frame(width: MacCodeQRView.width).fixedSize()).fittingSize
+            return makePanel(
+                view, size: size,
+                identifier: "code-qr.panel", label: "\(model.title) · \(String(localized: "Verification Code"))", over: window
+            )
+        }
+    }
+
+    private func open(
+        _ content: Content, ofEntry entryID: UUID, in session: DatabaseViewModel, over window: NSWindow?,
+        makePanel: (NSWindow) -> MacLargeTypePanel
+    ) {
         close()
         guard let window = window ?? windowLookup(session), session.state == .unlocked,
               session.workspace.commandEntryID == entryID else { return }
         let stamp = Self.stamp(of: session)
-        let panel = makePanel(model: model, over: window)
-        self.model = model
-        origin = Origin(entryID: entryID, session: ObjectIdentifier(session))
+        let panel = makePanel(window)
+        origin = Origin(content: content, entryID: entryID, session: ObjectIdentifier(session))
         self.panel = panel
         observe(session: session, stamp: stamp, window: window)
         present(panel)
     }
 
-    /// Drops the panel and the plaintext it showed.
+    /// Drops the panel and the secret it showed.
     func close() {
         observation.cancel()
         for observer in observers { notificationCenter.removeObserver(observer) }
@@ -98,6 +135,7 @@ final class MacLargeTypePanelController {
         if let origin { lastClosed = (origin, now()) }
         panel = nil
         model = nil
+        codeQR = nil
         origin = nil
     }
 
@@ -138,9 +176,9 @@ final class MacLargeTypePanelController {
 
     // MARK: - Private
 
-    private func makePanel(model: LargeTypeModel, over window: NSWindow) -> MacLargeTypePanel {
-        let maximumHeight = (window.screen ?? NSScreen.main).map { $0.visibleFrame.height - 80 } ?? 800
-        let size = Self.contentSize(tileCount: model.characterCount, maximumHeight: maximumHeight)
+    private func makePanel(
+        _ content: some View, size: NSSize, identifier: String, label: String, over window: NSWindow
+    ) -> MacLargeTypePanel {
         let panel = MacLargeTypePanel(contentRect: Self.frame(for: size, over: window),
                                       styleMask: [.borderless], backing: .buffered, defer: true)
         // Set before it is first shown: the capture sweep runs only when a window becomes key.
@@ -155,10 +193,9 @@ final class MacLargeTypePanelController {
         panel.animationBehavior = .utilityWindow
         panel.collectionBehavior = [.transient, .ignoresCycle, .fullScreenAuxiliary]
         panel.isExcludedFromWindowsMenu = true
-        panel.setAccessibilityIdentifier("large-type.panel")
-        panel.setAccessibilityLabel("\(model.title) · \(model.fieldName)")
-        let hosting = NSHostingView(rootView: MacLargeTypeView(model: model) { [weak self] in self?.close() }
-            .modifier(MacHostingAppearance()))
+        panel.setAccessibilityIdentifier(identifier)
+        panel.setAccessibilityLabel(label)
+        let hosting = NSHostingView(rootView: content.modifier(MacHostingAppearance()))
         hosting.frame = NSRect(origin: .zero, size: size)
         hosting.autoresizingMask = [.width, .height]
         panel.contentView = hosting

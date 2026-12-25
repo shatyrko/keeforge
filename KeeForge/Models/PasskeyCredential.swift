@@ -6,7 +6,7 @@ import Foundation
 struct PasskeyCredential: Sendable {
     /// Base64URL-encoded credential ID
     let credentialID: String
-    /// ECDSA P-256 private key in PEM format, sealed with the per-session
+    /// Private key in PEM format (`PasskeySigningKey` reads it), sealed with the per-session
     /// key. The plaintext PEM is only recoverable via
     /// `privateKeyPEM(using:)` and becomes permanently unreadable on lock,
     /// when the session key is discarded.

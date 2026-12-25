@@ -49,7 +49,7 @@ struct EntryRowActions {
         entry?.hasPassword == true && session.sessionKey != nil
     }
 
-    /// A protected username, or one whose field references reach a protected
+    /// A protected username, or one whose placeholders reach a protected
     /// value, waits on the same gate as Copy Password; any other copies at once.
     func copyUsername(using action: EntrySecretAction, copy: @escaping @MainActor (String) -> Void) {
         guard let entry else { return }
@@ -59,7 +59,7 @@ struct EntryRowActions {
             copy(username)
         case .needsProtectedValue:
             copySecret(reason: String(localized: "Copy protected field"), using: action, copy: copy) {
-                session.resolvingFieldReferencesIncludingProtectedValues($0.username)
+                session.resolvingFieldReferencesIncludingProtectedValues($0.username, in: $0)
             }
         }
     }

@@ -87,7 +87,7 @@ final class MacEntryHistorySession: Identifiable {
         selectedIndex = index
         let session = session
         selectedComparison = EntryVersionComparison(version: version.entry, current: current, sessionKey: sessionKey) {
-            session.fieldReferenceResolution(of: $0).value
+            session.fieldReferenceResolution(of: $0, in: current).value
         }
     }
 

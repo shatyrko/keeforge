@@ -6,9 +6,13 @@
 
 - On Mac, the SSH agent opens OpenSSH keys that have a passphrase: like in KeePassXC, the entry's password is the passphrase. Settings → SSH Agent says when the password does not open the key.
 - On Mac, the SSH agent asks before each use of a key, naming the key and the program that wants it, and you can allow a key for 5 minutes at a time. Settings → SSH Agent → "Ask before each use" turns this off. An entry's KeeAgent settings are now followed too: one that asks for a confirmation is always asked for, and one that turns off its use as an SSH key is not offered.
+- Steam verification codes show as Steam's five letters and digits, everywhere a code is shown, copied or filled, and survive editing the entry. Set one up by pasting an `otpauth://` link with `encoder=steam` or a `steam://` key.
+- On Mac, show an entry's verification code setup as a QR code, to add the code to a phone: the QR button beside the code in the entry details. It holds the code's secret, so it asks for Touch ID or your password like revealing a password, and closes when you click, press a key or the database locks.
+- KeePass placeholders work beyond `{REF:…}`: `{TITLE}`, `{USERNAME}`, `{PASSWORD}`, `{NOTES}`, `{URL}` and its parts such as `{URL:HOST}`, `{TOTP}`, `{UUID}`, `{S:Field}`, dates such as `{DT_SIMPLE}`, `{DB_DIR}`, `{T-CONV:…}` and `{T-REPLACE-RX:…}` show, copy, fill and open as their values, as in KeePassXC. One that reaches a password or protected field stays hidden until you authenticate. Editing still shows the placeholder, and imports and logins from websites that contain one are refused.
 
 ### Fixes
 
+- Sign in with passkeys that KeePassXC created with an Ed25519 (EdDSA) or RSA (RS256) key. Ed25519 keys were taken for another type, so the site refused the sign-in. These passkeys can also be imported and exported now.
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 
 ## v1.24.0 (2026-12-08)

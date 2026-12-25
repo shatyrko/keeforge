@@ -281,6 +281,7 @@ struct TOTPConfig: Sendable {
     let period: Int
     let digits: Int
     let algorithm: TOTPAlgorithm
+    let encoder: TOTPEncoder
 
     init(
         secret: EncryptedValue,
@@ -289,7 +290,8 @@ struct TOTPConfig: Sendable {
         keePassSecretField: KeePassTOTPSecretField = .base32,
         period: Int = 30,
         digits: Int = 6,
-        algorithm: TOTPAlgorithm = .sha1
+        algorithm: TOTPAlgorithm = .sha1,
+        encoder: TOTPEncoder = .decimal
     ) {
         self.secret = secret
         self.decodedSecret = decodedSecret
@@ -298,6 +300,7 @@ struct TOTPConfig: Sendable {
         self.period = period
         self.digits = digits
         self.algorithm = algorithm
+        self.encoder = encoder
     }
 }
 

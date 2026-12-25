@@ -185,7 +185,7 @@ enum ApplePasswordsCSVImporter {
                 skippedRows.append(.init(row: row, reason: .malformedQuoting))
             } else if record.fields.count != header.fields.count {
                 skippedRows.append(.init(row: row, reason: .columnCountMismatch))
-            } else if record.fields.contains(where: FieldReferenceResolver.containsReference) {
+            } else if record.fields.contains(where: FieldReferenceResolver.containsPlaceholder) {
                 skippedRows.append(.init(row: row, reason: .fieldReference))
             } else if let item = item(from: record.fields, row: row, columns: columns) {
                 items.append(item)
@@ -250,6 +250,7 @@ enum ApplePasswordsCSVImporter {
                     period: uri.period,
                     digits: uri.digits,
                     algorithm: uri.algorithm,
+                    encoder: uri.encoder,
                     otpauthURI: uri.rawURI
                 )
             } else {

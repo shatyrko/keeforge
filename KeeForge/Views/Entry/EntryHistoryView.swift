@@ -219,7 +219,7 @@ private struct EntryHistoryVersionFields: View {
                 if !version.username.isEmpty {
                     ReferenceAwareFieldRow(label: String(localized: "Username"), raw: version.username,
                                            isStoredProtected: version.isProtected(.username),
-                                           viewModel: viewModel, accessibilityKey: "username",
+                                           entry: version, viewModel: viewModel, accessibilityKey: "username",
                                            accessibilityPrefix: "entry-history",
                                            isCurrent: secretActionIsCurrent) { username in
                         FieldRow(
@@ -235,7 +235,7 @@ private struct EntryHistoryVersionFields: View {
                         password: version.password,
                         sessionKey: sessionKey,
                         secretAccess: viewModel.secretAccess,
-                        resolveReferences: viewModel.resolvingFieldReferencesIncludingProtectedValues,
+                        resolveReferences: { viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: version) },
                         accessibilityPrefix: "entry-history",
                         isCurrent: secretActionIsCurrent
                     )
@@ -243,7 +243,7 @@ private struct EntryHistoryVersionFields: View {
                 if !version.url.isEmpty {
                     ReferenceAwareFieldRow(label: String(localized: "URL"), raw: version.url,
                                            isStoredProtected: version.isProtected(.url),
-                                           viewModel: viewModel, accessibilityKey: "url",
+                                           entry: version, viewModel: viewModel, accessibilityKey: "url",
                                            accessibilityPrefix: "entry-history",
                                            isCurrent: secretActionIsCurrent) { url in
                         FieldRow(
@@ -267,7 +267,7 @@ private struct EntryHistoryVersionFields: View {
                     ReferenceAwareFieldRow(label: String(localized: "Notes"), raw: version.notes,
                                            isStoredProtected: version.isProtected(.notes),
                                            showsLabel: false,
-                                           viewModel: viewModel, accessibilityKey: "notes",
+                                           entry: version, viewModel: viewModel, accessibilityKey: "notes",
                                            accessibilityPrefix: "entry-history",
                                            isCurrent: secretActionIsCurrent) { notes in
                         SelectableNotesText(notes)
@@ -288,12 +288,12 @@ private struct EntryHistoryVersionFields: View {
                                 label: key,
                                 value: value,
                                 secretAccess: viewModel.secretAccess,
-                                resolveReferences: viewModel.resolvingFieldReferencesIncludingProtectedValues,
+                                resolveReferences: { viewModel.resolvingFieldReferencesIncludingProtectedValues($0, in: version) },
                                 accessibilityPrefix: "entry-history",
                                 isCurrent: secretActionIsCurrent
                             )
                         } else {
-                            ReferenceAwareFieldRow(label: key, raw: value, viewModel: viewModel,
+                            ReferenceAwareFieldRow(label: key, raw: value, entry: version, viewModel: viewModel,
                                                    accessibilityPrefix: "entry-history",
                                                    isCurrent: secretActionIsCurrent) { value in
                                 FieldRow(

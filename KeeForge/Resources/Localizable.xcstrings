@@ -38638,6 +38638,58 @@
         }
       }
     },
+    "Finds text in all fields except passwords and protected custom fields. To search one field: user:, title:, url:, notes:, tag:, group:, field:. Also is:expired, is:favorite, has:code. A minus in front leaves matches out." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet Text in allen Feldern außer Passwörtern und geschützten eigenen Feldern. Ein einzelnes Feld durchsuchen: user:, title:, url:, notes:, tag:, group:, field:. Außerdem is:expired, is:favorite, has:code. Ein Minus davor schließt Treffer aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca texto en todos los campos, excepto las contraseñas y los campos personalizados protegidos. Para buscar en un solo campo: user:, title:, url:, notes:, tag:, group:, field:. También is:expired, is:favorite, has:code. Un signo menos delante excluye las coincidencias."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve du texte dans tous les champs, sauf les mots de passe et les champs personnalisés protégés. Pour chercher dans un seul champ : user:, title:, url:, notes:, tag:, group:, field:. Aussi is:expired, is:favorite, has:code. Un signe moins devant exclut les résultats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova testo in tutti i campi, tranne le password e i campi personalizzati protetti. Per cercare in un solo campo: user:, title:, url:, notes:, tag:, group:, field:. Anche is:expired, is:favorite, has:code. Un segno meno davanti esclude i risultati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードと保護されたカスタムフィールドを除くすべてのフィールドからテキストを検索します。1つのフィールドを検索するには：user:, title:, url:, notes:, tag:, group:, field:。is:expired, is:favorite, has:code も使えます。先頭にマイナスを付けると、一致するものを除外します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищет текст во всех полях, кроме паролей и защищённых пользовательских полей. Поиск в одном поле: user:, title:, url:, notes:, tag:, group:, field:. Также is:expired, is:favorite, has:code. Минус впереди исключает совпадения."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在除密码和受保护的自定义字段以外的所有字段中查找文本。要搜索单个字段：user:, title:, url:, notes:, tag:, group:, field:。还可使用 is:expired, is:favorite, has:code。前面加减号可排除匹配项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在密碼和受保護的自訂欄位以外的所有欄位中尋找文字。若要搜尋單一欄位：user:, title:, url:, notes:, tag:, group:, field:。也可使用 is:expired, is:favorite, has:code。前面加上減號可排除相符項目。"
+          }
+        }
+      }
+    },
     "Finish Cloud Recovery" : {
       "localizations" : {
         "de" : {

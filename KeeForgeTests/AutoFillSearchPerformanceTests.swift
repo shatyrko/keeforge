@@ -53,7 +53,7 @@ final class AutoFillSearchPerformanceTests: XCTestCase {
             XCTAssertEqual(results.entries.map(\.id), [entry.id], "\(query): protected standard fields stay searchable")
         }
         let hidden = AutoFillSearchResults(entries: [], searchIndex: index, possibleEntries: [], query: "secret-word", hasExpandedSearch: true)
-        XCTAssertTrue(hidden.entries.isEmpty, "Other custom fields are not searched")
+        XCTAssertTrue(hidden.entries.isEmpty, "Protected custom fields are never searched")
         let blank = AutoFillSearchResults(entries: [], searchIndex: index, possibleEntries: [], query: "   ", hasExpandedSearch: true)
         XCTAssertEqual(blank.entries.map(\.id), [entry.id], "A blank query lists the whole corpus")
     }

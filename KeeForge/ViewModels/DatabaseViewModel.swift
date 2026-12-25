@@ -6219,7 +6219,7 @@ final class DatabaseViewModel {
                     // AutoFill; the tag index and browsing deliberately keep
                     // it, and recycle-bin state is never involved.
                     if resolvedAutoFillEnabled {
-                        next.searchIndex.append(entry, tags: tags)
+                        next.searchIndex.append(entry, tags: tags, groupPath: folderPath)
                     }
                     for tag in tags {
                         next.tagEntryIDs[tag, default: []].append(entry.id)

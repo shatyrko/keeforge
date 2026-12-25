@@ -293,6 +293,7 @@ final class MacWorkspaceToolbar: NSObject, NSToolbarDelegate, NSSearchFieldDeleg
         }
         searchItem.searchField.placeholderString = Self.searchPlaceholder(databaseName: session.databaseDisplayName,
                                                                           isSidebarCollapsed: false)
+        searchItem.searchField.toolTip = String(localized: "Finds text in all fields except passwords and protected custom fields. To search one field: user:, title:, url:, notes:, tag:, group:, field:. Also is:expired, is:favorite, has:code. A minus in front leaves matches out.")
         searchItem.searchField.delegate = self
         searchItem.searchField.target = self
         searchItem.searchField.action = #selector(searchFieldDidChange(_:))

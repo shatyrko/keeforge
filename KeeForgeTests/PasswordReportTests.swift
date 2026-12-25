@@ -4,6 +4,7 @@ import AppKit
 import CryptoKit
 import KDBXKit
 import KDBXXML
+import Synchronization
 import XCTest
 @testable import KeeForge
 
@@ -260,6 +261,202 @@ final class PasswordReportTests: MacSidebarSessionTestCase {
         await settle()
         XCTAssertNil(controller.contextMenuItems(forEntryID: weak.id)
             .first { $0.identifier?.rawValue == EntryRowActions.reportExclusionIdentifier })
+    }
+
+    // MARK: - Leaks
+
+    /// "password" is in the answer for its real prefix, 5BAA6; padding and other hashes surround it.
+    private nonisolated static let answer = """
+    0018A45C4D1DEF81644B54AB7F969B88D65:0\r
+    1E4C9B93F3F0682250B6CF8331B7EE68FD8:52373976\r
+    011053FD0102E94D6AE2F8B83D76FAF94F6:3
+    """
+
+    private func startCheck(_ fixture: Fixture, answering: @escaping @Sendable (URLRequest) throws -> (Int, String)) async {
+        LeakURLProtocol.start(answering)
+        addTeardownBlock { LeakURLProtocol.start { _ in throw URLError(.cancelled) } }
+        fixture.report.leakService.configuration = {
+            let configuration = PwnedPasswordsService.sessionConfiguration()
+            configuration.protocolClasses = [LeakURLProtocol.self]
+            return configuration
+        }
+        await refresh(fixture)
+        fixture.report.checkLeaks(fixture.session)
+    }
+
+    func testTheCheckSendsOnePaddedPrefixPerPasswordAndNothingElse() async throws {
+        let fixture = try await makeFixture()
+        await startCheck(fixture) { _ in (200, Self.answer) }
+        await fixture.report.leakCheckTask?.value
+
+        let requests = LeakURLProtocol.requests
+        // Seven different passwords: two entries share one, and the excluded entry's is never asked about.
+        let expected = ["hunter2", "password", otherStrong, strong, "Kd9$wT2&nB7!sF4@jL6#", "Vx5%rG8*mP3^hQ1(cJ7)", "Zf6&yM4!kD9@tS2#wN8$"]
+            .map { "https://api.pwnedpasswords.com/range/\(PwnedPasswordsService.Hash(of: $0).prefix)" }
+        XCTAssertEqual(requests.compactMap { $0.url?.absoluteString }.sorted(), expected.sorted())
+        XCTAssertTrue(expected.contains("https://api.pwnedpasswords.com/range/5BAA6"))
+        for request in requests {
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Add-Padding"), "true")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "KeeForge")
+            XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"))
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertNil(request.httpBody)
+        }
+        XCTAssertEqual(fixture.report.leakSummary(in: fixture.session), .init(checked: 7, total: 7))
+        XCTAssertEqual(fixture.titles(.leaked), ["Weakest"])
+        XCTAssertEqual(fixture.titles(.all).first, "Weakest", "A leaked password comes first")
+        fixture.session.workspace.selectedCollection = .passwordReport
+        XCTAssertEqual(MacEntryListSnapshot.make(session: fixture.session).rows.first?.problem,
+                       "Seen in leaks 52,373,976 times · Very weak (~1 bits)")
+
+        try setPassword("Rb7*cX2^vH9!pE4&", of: "Weakest", in: fixture)
+        await refresh(fixture)
+        XCTAssertEqual(fixture.titles(.leaked), [])
+        XCTAssertEqual(fixture.report.leakSummary(in: fixture.session).checked, 6, "A new password has not been checked")
+        XCTAssertEqual(MacEntryListSnapshot.make(session: fixture.session).emptyState, .leaksPartlyChecked(checked: 6, total: 7))
+        LeakURLProtocol.start { _ in (200, Self.answer) }
+        fixture.report.checkLeaks(fixture.session)
+        await fixture.report.leakCheckTask?.value
+        XCTAssertEqual(LeakURLProtocol.requests.count, 1, "Only the new password is asked about")
+        XCTAssertEqual(MacEntryListSnapshot.make(session: fixture.session).emptyState, .nothingReported(.leaked))
+    }
+
+    func testAFailedCheckNeverReadsAsNotLeaked() async throws {
+        let failures: [@Sendable (URLRequest) throws -> (Int, String)] = [
+            { _ in throw URLError(.notConnectedToInternet) }, { _ in (503, "") }, { _ in (429, Self.answer) },
+            { _ in (200, "") }, { _ in (200, "<html>Sign in to the Wi-Fi</html>") },
+            { _ in (200, Self.answer + "\n1E4C9B93F3") },
+        ]
+        for failure in failures {
+            let fixture = try await makeFixture()
+            fixture.session.workspace.selectedCollection = .passwordReport
+            await startCheck(fixture, answering: failure)
+            await fixture.report.leakCheckTask?.value
+            let summary = fixture.report.leakSummary(in: fixture.session)
+            XCTAssertEqual(summary.checked, 0)
+            XCTAssertFalse(summary.isRunning)
+            let reason = try XCTUnwrap(summary.failure)
+            XCTAssertTrue(MacPasswordReportBar.status(summary).contains(reason))
+            XCTAssertEqual(fixture.titles(.leaked), [])
+            XCTAssertEqual(MacEntryListSnapshot.make(session: fixture.session).emptyState, .leaksNotChecked)
+        }
+    }
+
+    func testOneFailureKeepsTheAnswersThatArrivedAndStopsTheRest() async throws {
+        let fixture = try await makeFixture()
+        await startCheck(fixture) { request in
+            guard request.url?.lastPathComponent == "5BAA6" else {
+                Thread.sleep(forTimeInterval: 0.3)
+                return (500, "")
+            }
+            return (200, Self.answer)
+        }
+        await fixture.report.leakCheckTask?.value
+        let summary = fixture.report.leakSummary(in: fixture.session)
+        XCTAssertLessThan(summary.checked, summary.total)
+        XCTAssertEqual(summary.failure, PwnedPasswordsService.CheckError.refused(status: 500).errorDescription)
+        XCTAssertLessThan(LeakURLProtocol.requests.count, 7)
+    }
+
+    func testCancelAndLockEndTheCheckAndALockForgetsTheAnswers() async throws {
+        let fixture = try await makeFixture()
+        await startCheck(fixture) { _ in Thread.sleep(forTimeInterval: 0.2); return (200, Self.answer) }
+        XCTAssertTrue(fixture.report.leakSummary(in: fixture.session).isRunning)
+        let cancelled = try XCTUnwrap(fixture.report.leakCheckTask)
+        fixture.report.cancelLeakCheck()
+        await cancelled.value
+        XCTAssertFalse(fixture.report.leakSummary(in: fixture.session).isRunning)
+        XCTAssertNil(fixture.report.leakSummary(in: fixture.session).failure, "Cancelling is not a failure")
+
+        await startCheck(fixture) { _ in (200, Self.answer) }
+        await fixture.report.leakCheckTask?.value
+        XCTAssertGreaterThan(fixture.report.leakAnswerCount, 0)
+        fixture.report.checkLeaks(fixture.session)
+        let running = try XCTUnwrap(fixture.report.leakCheckTask)
+        fixture.session.lock()
+        await running.value
+        XCTAssertEqual(fixture.report.leakAnswerCount, 0)
+        XCTAssertNil(fixture.report.leakCheckTask)
+    }
+
+    func testNothingIsSentBeforeTheAlertIsConfirmed() async throws {
+        let fixture = try await makeFixture()
+        let session = fixture.session
+        session.dismissPendingUploadMergeFailure()
+        let presentation = MacWorkspacePresentation()
+        let alerts = MacWorkspaceAlerts(session: session, presentation: presentation, window: { nil })
+        var shown: [(alert: NSAlert, answer: @MainActor (NSApplication.ModalResponse) -> Void)] = []
+        alerts.present = { alert, _, answer in shown.append((alert, answer)) }
+        alerts.start()
+        defer { alerts.invalidate() }
+        func settle() async { for _ in 0..<5 { await Task { @MainActor in }.value } }
+        await startCheck(fixture) { _ in (200, Self.answer) }
+        fixture.report.cancelLeakCheck()
+        LeakURLProtocol.start { _ in (200, Self.answer) }
+
+        let controller = MacEntryListViewController(session: session, presentation: presentation,
+                                                    currentSession: { session }, loadFavicon: { _ in nil })
+        controller.loadViewIfNeeded()
+        session.workspace.selectedCollection = .passwordReport
+        await settle()
+        XCTAssertTrue(controller.reportBar.leakButton.isEnabled)
+        controller.reportBar.leakButton.performClick(nil)
+        await settle()
+        let first = try XCTUnwrap(shown.last)
+        XCTAssertTrue(first.alert.informativeText.contains("first 5 of the 40 characters"))
+        XCTAssertTrue(first.alert.informativeText.contains("api.pwnedpasswords.com"))
+        XCTAssertEqual(first.alert.buttons.map { $0.accessibilityIdentifier() }, ["leak-check.confirm", "leak-check.cancel"])
+        first.answer(.alertSecondButtonReturn)
+        await settle()
+        XCTAssertNil(fixture.report.leakCheckTask)
+        XCTAssertEqual(LeakURLProtocol.requests.count, 0)
+
+        controller.reportBar.leakButton.performClick(nil)
+        await settle()
+        XCTAssertEqual(shown.count, 2)
+        shown[1].answer(.alertFirstButtonReturn)
+        await fixture.report.leakCheckTask?.value
+        await settle()
+        XCTAssertEqual(LeakURLProtocol.requests.count, 7)
+        XCTAssertEqual(controller.reportBar.leakField.stringValue, "Checked for leaks: 7 of 7")
+    }
+}
+
+/// Answers the leak check without a network and records what it asked.
+private final class LeakURLProtocol: URLProtocol, @unchecked Sendable {
+    private struct State {
+        var requests: [URLRequest] = []
+        var answer: @Sendable (URLRequest) throws -> (Int, String) = { _ in throw URLError(.cancelled) }
+    }
+
+    private static let state = Mutex(State())
+
+    static var requests: [URLRequest] { state.withLock { $0.requests } }
+
+    static func start(_ answer: @escaping @Sendable (URLRequest) throws -> (Int, String)) {
+        state.withLock { $0 = State(answer: answer) }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let request = request
+        let answer = Self.state.withLock { state in
+            state.requests.append(request)
+            return state.answer
+        }
+        do {
+            let (status, body) = try answer(request)
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(body.utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
     }
 }
 #endif

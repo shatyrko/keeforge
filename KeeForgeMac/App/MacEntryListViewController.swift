@@ -167,6 +167,8 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
 
         reportBar.isHidden = true
         reportBar.onScope = { [weak self] in self?.session.passwordReport.scope = $0 }
+        reportBar.onCheckLeaks = { [weak self] in self?.presentation.asksToCheckLeaks = true }
+        reportBar.onCancelLeakCheck = { [weak self] in self?.session.passwordReport.cancelLeakCheck() }
 
         let stack = NSStackView(views: [reportBar, content, footer])
         stack.orientation = .vertical
@@ -249,11 +251,14 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         var copied: MacCopyFeedback.Copied?
         var sortOrder: DatabaseViewModel.SortOrder
         var sortAscending: Bool
+        /// Empty outside the password report.
+        var leakSummary: PasswordReport.LeakSummary
     }
 
     private func readState() -> State {
-        State(
-            snapshot: MacEntryListSnapshot.make(session: session, isSidebarCollapsed: presentation.isSidebarCollapsed),
+        let snapshot = MacEntryListSnapshot.make(session: session, isSidebarCollapsed: presentation.isSidebarCollapsed)
+        return State(
+            snapshot: snapshot,
             selectedEntryID: session.workspace.selectedEntryID,
             entrySelection: session.workspace.entrySelection,
             isFrozen: presentation.freezesWorkspace(session),
@@ -262,7 +267,9 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             showsPasswordStrength: session.showsPasswordStrengthInLists,
             copied: presentation.copyFeedback.copied,
             sortOrder: session.sortOrder,
-            sortAscending: session.sortAscending
+            sortAscending: session.sortAscending,
+            leakSummary: snapshot.mode == .collection(.passwordReport)
+                ? session.passwordReport.leakSummary(in: session) : PasswordReport.LeakSummary()
         )
     }
 
@@ -456,7 +463,9 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
                       canSort: snapshot.rows.isEmpty == false && state.isFrozen == false
                           && snapshot.mode != .collection(.passwordReport))
         reportBar.isHidden = snapshot.mode != .collection(.passwordReport)
-        if reportBar.isHidden == false { reportBar.update(session.passwordReport, session: session, isEnabled: state.isFrozen == false) }
+        if reportBar.isHidden == false {
+            reportBar.update(session.passwordReport, leaks: state.leakSummary, session: session, isEnabled: state.isFrozen == false)
+        }
     }
 
     /// Sort applies to the window's whole list, as View ▸ Sort By does.
@@ -1487,7 +1496,7 @@ final class MacEntryListEmptyView: NSView {
         case .noVerificationCodes, .noPasskeys, .noFavorites, .noDatabaseEntries, .noGroupEntries: 45
         case .noTagEntries, .recycleBinEmpty: 25
         case .searchPrompt, .noResults: 8
-        case .noGroupSelected, .checkingPasswords, .nothingReported, nil: 0
+        case .noGroupSelected, .checkingPasswords, .nothingReported, .leaksNotChecked, .leaksPartlyChecked, nil: 0
         }
     }
 

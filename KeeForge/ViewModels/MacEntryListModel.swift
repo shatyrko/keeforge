@@ -66,6 +66,8 @@ struct MacEntryListSnapshot: Equatable {
         case noGroupSelected
         case checkingPasswords
         case nothingReported(PasswordReport.Scope)
+        case leaksNotChecked
+        case leaksPartlyChecked(checked: Int, total: Int)
 
         var title: String {
             switch self {
@@ -82,7 +84,10 @@ struct MacEntryListSnapshot: Equatable {
             case .nothingReported(.weak): String(localized: "No Weak Passwords")
             case .nothingReported(.reused): String(localized: "No Reused Passwords")
             case .nothingReported(.expiring): String(localized: "No Expiring Passwords")
+            case .nothingReported(.leaked): String(localized: "No Leaked Passwords")
             case .nothingReported(.excluded): String(localized: "No Excluded Entries")
+            case .leaksNotChecked: String(localized: "Not Checked for Leaks")
+            case .leaksPartlyChecked: String(localized: "Not Fully Checked for Leaks")
             }
         }
 
@@ -103,7 +108,12 @@ struct MacEntryListSnapshot: Equatable {
             case .nothingReported(.weak): String(localized: "Passwords that are easy to guess appear here.")
             case .nothingReported(.reused): String(localized: "Entries that share a password appear here.")
             case .nothingReported(.expiring): String(localized: "Entries that have expired or expire within 30 days appear here.")
+            case .nothingReported(.leaked):
+                String(localized: "Have I Been Pwned knows none of your passwords. That alone does not make them strong.")
             case .nothingReported(.excluded): String(localized: "Entries you exclude from the password report appear here.")
+            case .leaksNotChecked: String(localized: "Choose Check for Leaks… to see whether your passwords appear in known data leaks.")
+            case .leaksPartlyChecked(let checked, let total):
+                String(localized: "\(checked) of \(total) passwords were checked, and none of those is known from a leak.")
             }
         }
 
@@ -120,6 +130,7 @@ struct MacEntryListSnapshot: Equatable {
             case .noGroupSelected: "folder"
             case .checkingPasswords, .nothingReported(.excluded): DatabaseCollection.passwordReport.systemImage
             case .nothingReported: "checkmark.shield"
+            case .leaksNotChecked, .leaksPartlyChecked: "questionmark.circle"
             }
         }
 
@@ -148,7 +159,7 @@ struct MacEntryListSnapshot: Equatable {
             case .verificationCodes: String(localized: "Click a code to copy it · ⇧⌘T copies the selected entry's code")
             case .search: String(localized: "Search covers titles, usernames, URLs, notes and tags in every group.")
             case .multipleSelection: String(localized: "Command-click or Shift-click to select several entries.")
-            case .passwordReport: String(localized: "Checked on this Mac. The recycle bin, templates and passwords that refer to another entry are left out.")
+            case .passwordReport: String(localized: "The recycle bin, templates and passwords that refer to another entry are left out.")
             }
         }
 
@@ -260,7 +271,7 @@ struct MacEntryListSnapshot: Equatable {
             case .passkeys: .noPasskeys
             case .favorites: .noFavorites
             case .passwordReport:
-                session.passwordReport.isChecking(session) ? .checkingPasswords : .nothingReported(session.passwordReport.scope)
+                Self.emptyReportState(session: session)
             case .allEntries, .tags, .recycleBin: .noDatabaseEntries
             }
             emptyState = entries.isEmpty ? empty : nil
@@ -324,6 +335,17 @@ struct MacEntryListSnapshot: Equatable {
         )
     }
 
+    /// "No Leaked Passwords" only when every password has an answer.
+    @MainActor
+    private static func emptyReportState(session: DatabaseViewModel) -> EmptyState {
+        let report = session.passwordReport
+        if report.isChecking(session) { return .checkingPasswords }
+        guard report.scope == .leaked else { return .nothingReported(report.scope) }
+        let summary = report.leakSummary(in: session)
+        if summary.checked == summary.total { return .nothingReported(.leaked) }
+        return summary.checked == 0 ? .leaksNotChecked : .leaksPartlyChecked(checked: summary.checked, total: summary.total)
+    }
+
     /// What the report says about each entry it lists: "Weak (~52 bits) · Same password as GitHub".
     @MainActor
     private static func problems(session: DatabaseViewModel, now: Date) -> [UUID: String] {
@@ -333,6 +355,7 @@ struct MacEntryListSnapshot: Equatable {
 
     static func problem(_ finding: PasswordReport.Finding, now: Date) -> String {
         var parts: [String] = []
+        if let count = finding.leakCount, count > 0 { parts.append(String(localized: "Seen in leaks \(count) times")) }
         if finding.isWeak { parts.append(finding.estimate.summary) }
         if finding.isReused {
             let titles = finding.sharedWith.map { $0.title.isEmpty ? String(localized: "(untitled)") : $0.title }

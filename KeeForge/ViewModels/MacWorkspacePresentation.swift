@@ -27,6 +27,8 @@ final class MacWorkspacePresentation {
     var groupCreationErrorMessage: String?
     var pendingDeletion: PendingDeletion?
     var pendingMove: PendingMove?
+    /// The password report's Check for Leaks…, which an alert confirms before anything is sent.
+    var asksToCheckLeaks = false
     /// Sidebar groups the user folded. `reset()` keeps it, so it lasts for the
     /// window's life across lock and unlock; it is never written to disk.
     var collapsedGroupIDs: Set<UUID> = []
@@ -375,6 +377,7 @@ final class MacWorkspacePresentation {
         dismissNewGroup()
         pendingDeletion = nil
         pendingMove = nil
+        asksToCheckLeaks = false
         passwordImport = false
         fileMerge = false
         isShowingDatabaseDetails = false

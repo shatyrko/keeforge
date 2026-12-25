@@ -1832,6 +1832,58 @@
         }
       }
     },
+    "%@. The check stopped: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Die Prüfung wurde abgebrochen: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. La comprobación se ha detenido: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. La vérification s’est arrêtée : %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Il controllo si è interrotto: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。確認が中断されました：%2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Проверка прервана: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。检查已中断：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。檢查已中斷：%2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
       "localizations" : {
         "de" : {
@@ -4272,6 +4324,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個巢狀群組"
+          }
+        }
+      }
+    },
+    "%lld of %lld passwords were checked, and none of those is known from a leak." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Passwörtern wurden geprüft, und keines davon ist aus einem Leak bekannt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se han comprobado %1$lld de %2$lld contraseñas y ninguna de ellas consta en una filtración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld mots de passe sur %2$lld ont été vérifiés, et aucun d’eux n’est connu d’une fuite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono state controllate %1$lld password su %2$lld e nessuna di queste è nota da una fuga di dati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 件中 %1$lld 件のパスワードを確認し、その中に漏洩が知られているものはありませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено паролей: %1$lld из %2$lld. Среди них нет известных по утечкам."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已检查 %2$lld 个密码中的 %1$lld 个，其中没有已知泄露的密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已檢查 %2$lld 個密碼中的 %1$lld 個，其中沒有已知外洩的密碼。"
           }
         }
       }
@@ -16207,6 +16311,110 @@
         }
       }
     },
+    "Check for Leaks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Leaks prüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar filtraciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier les fuites"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla fughe di dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩を確認"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить утечки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查泄露"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查外洩"
+          }
+        }
+      }
+    },
+    "Check for Leaks…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Leaks prüfen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar filtraciones…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier les fuites…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla fughe di dati…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩を確認…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить утечки…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查泄露…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查外洩…"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "de" : {
@@ -16311,54 +16519,106 @@
         }
       }
     },
-    "Checked on this Mac. The recycle bin, templates and passwords that refer to another entry are left out." : {
+    "Check your passwords for leaks?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf diesem Mac geprüft. Papierkorb, Vorlagen und Passwörter, die auf einen anderen Eintrag verweisen, bleiben außen vor."
+            "value" : "Deine Passwörter auf Leaks prüfen?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprobado en este Mac. No se incluyen la papelera, las plantillas ni las contraseñas que remiten a otra entrada."
+            "value" : "¿Comprobar si tus contraseñas se han filtrado?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifié sur ce Mac. La corbeille, les modèles et les mots de passe qui renvoient à une autre entrée ne sont pas inclus."
+            "value" : "Vérifier si vos mots de passe ont fuité ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controllato su questo Mac. Sono esclusi il cestino, i modelli e le password che rimandano a un’altra voce."
+            "value" : "Controllare se le tue password sono trapelate?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この Mac 上で確認しました。ごみ箱、テンプレート、ほかのエントリを参照するパスワードは含まれません。"
+            "value" : "パスワードの漏洩を確認しますか？"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено на этом Mac. Корзина, шаблоны и пароли, которые ссылаются на другую запись, не учитываются."
+            "value" : "Проверить пароли на утечки?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在这台 Mac 上检查。不包括回收站、模板以及引用其他条目的密码。"
+            "value" : "检查你的密码是否泄露？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在這部 Mac 上檢查。不包括資源回收筒、範本以及參照其他項目的密碼。"
+            "value" : "檢查你的密碼是否外洩？"
+          }
+        }
+      }
+    },
+    "Checked for leaks: %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Leaks geprüft: %1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtraciones comprobadas: %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuites vérifiées : %1$lld sur %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fughe di dati controllate: %1$lld di %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩を確認済み：%2$lld 件中 %1$lld 件"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверено на утечки: %1$lld из %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已检查泄露：%1$lld / %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已檢查外洩：%1$lld / %2$lld"
           }
         }
       }
@@ -16411,6 +16671,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查 %@ 上的變更…"
+          }
+        }
+      }
+    },
+    "Checking for leaks: %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfung auf Leaks: %1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando filtraciones: %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des fuites : %1$lld sur %2$lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo delle fughe di dati: %1$lld di %2$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩を確認中：%2$lld 件中 %1$lld 件"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка утечек: %1$lld из %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查泄露：%1$lld / %2$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查外洩：%1$lld / %2$lld"
           }
         }
       }
@@ -16983,6 +17295,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇其他檔案…"
+          }
+        }
+      }
+    },
+    "Choose Check for Leaks… to see whether your passwords appear in known data leaks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle „Auf Leaks prüfen …“, um zu sehen, ob deine Passwörter in bekannten Datenlecks vorkommen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Buscar filtraciones… para ver si tus contraseñas aparecen en filtraciones de datos conocidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Vérifier les fuites… pour savoir si vos mots de passe figurent dans des fuites de données connues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli Controlla fughe di dati… per vedere se le tue password compaiono in fughe di dati note."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「漏洩を確認…」を選ぶと、パスワードが既知のデータ漏洩に含まれているかどうかを確認できます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите «Проверить утечки…», чтобы узнать, есть ли ваши пароли в известных утечках данных."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选取“检查泄露…”，查看你的密码是否出现在已知的数据泄露中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「檢查外洩…」，查看你的密碼是否出現在已知的資料外洩中。"
           }
         }
       }
@@ -41366,6 +41730,110 @@
         }
       }
     },
+    "Have I Been Pwned answered with error %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned hat mit Fehler %lld geantwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned ha respondido con el error %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned a répondu par l’erreur %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned ha risposto con l’errore %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned がエラー %lld を返しました。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned ответил ошибкой %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned 返回了错误 %lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned 傳回了錯誤 %lld。"
+          }
+        }
+      }
+    },
+    "Have I Been Pwned knows none of your passwords. That alone does not make them strong." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned kennt keines deiner Passwörter. Das allein macht sie nicht stark."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned no conoce ninguna de tus contraseñas. Eso por sí solo no las hace seguras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned ne connaît aucun de vos mots de passe. Cela ne suffit pas à les rendre forts."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned non conosce nessuna delle tue password. Questo da solo non le rende sicure."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned に登録されているパスワードはありません。ただし、それだけで強いパスワードとは限りません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned не знает ни одного из ваших паролей. Само по себе это не делает их надёжными."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned 中没有你的任何密码。但仅凭这一点并不能说明密码足够强。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Have I Been Pwned 中沒有你的任何密碼。但僅憑這一點並不能說明密碼夠強。"
+          }
+        }
+      }
+    },
     "Healthy" : {
       "localizations" : {
         "de" : {
@@ -44986,6 +45454,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "程式使用金鑰登入前，KeeForge 會先詢問。你可以每次允許一個金鑰 5 分鐘。在 KeePassXC 或 KeeAgent 中設為需要確認的項目一律會詢問。"
+          }
+        }
+      }
+    },
+    "KeeForge asks Have I Been Pwned, a free service that collects passwords from known data leaks.\n\nFor each different password it sends the first 5 of the 40 characters of the password's SHA-1 hash to %@, and nothing else. The answer lists every leaked password whose hash starts like that, and KeeForge compares them on this Mac. Your passwords, user names and websites are never sent.\n\nLike any website, the service sees your IP address and how many requests you make. The results are forgotten when the database locks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge fragt Have I Been Pwned, einen kostenlosen Dienst, der Passwörter aus bekannten Datenlecks sammelt.\n\nFür jedes unterschiedliche Passwort werden die ersten 5 der 40 Zeichen seines SHA-1-Hashs an %@ gesendet und sonst nichts. Die Antwort enthält alle geleakten Passwörter, deren Hash so beginnt, und KeeForge vergleicht sie auf diesem Mac. Deine Passwörter, Benutzernamen und Websites werden nie gesendet.\n\nWie jede Website sieht der Dienst deine IP-Adresse und die Anzahl deiner Anfragen. Die Ergebnisse werden beim Sperren der Datenbank vergessen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge consulta Have I Been Pwned, un servicio gratuito que reúne contraseñas de filtraciones de datos conocidas.\n\nPor cada contraseña distinta envía a %@ los primeros 5 de los 40 caracteres de su hash SHA-1, y nada más. La respuesta contiene todas las contraseñas filtradas cuyo hash empieza así, y KeeForge las compara en este Mac. Tus contraseñas, nombres de usuario y sitios web nunca se envían.\n\nComo cualquier sitio web, el servicio ve tu dirección IP y cuántas solicitudes haces. Los resultados se olvidan al bloquear la base de datos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge interroge Have I Been Pwned, un service gratuit qui recense les mots de passe issus de fuites de données connues.\n\nPour chaque mot de passe différent, il envoie à %@ les 5 premiers des 40 caractères de son empreinte SHA-1, et rien d’autre. La réponse contient tous les mots de passe divulgués dont l’empreinte commence ainsi, et KeeForge les compare sur ce Mac. Vos mots de passe, noms d’utilisateur et sites web ne sont jamais envoyés.\n\nComme tout site web, le service voit votre adresse IP et le nombre de vos requêtes. Les résultats sont oubliés lorsque la base de données est verrouillée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge interroga Have I Been Pwned, un servizio gratuito che raccoglie le password provenienti da fughe di dati note.\n\nPer ogni password diversa invia a %@ i primi 5 dei 40 caratteri del suo hash SHA-1, e nient’altro. La risposta contiene tutte le password trapelate il cui hash inizia così, e KeeForge le confronta su questo Mac. Le tue password, i nomi utente e i siti web non vengono mai inviati.\n\nCome ogni sito web, il servizio vede il tuo indirizzo IP e il numero delle tue richieste. I risultati vengono dimenticati quando il database si blocca."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge は、既知のデータ漏洩で見つかったパスワードを集めている無料サービス Have I Been Pwned に問い合わせます。\n\n異なるパスワードごとに、SHA-1 ハッシュの 40 文字のうち先頭の 5 文字だけを %@ に送信します。応答には同じ文字で始まるハッシュを持つ漏洩パスワードがすべて含まれ、KeeForge がこの Mac 上で照合します。パスワード、ユーザ名、Web サイトが送信されることはありません。\n\nほかの Web サイトと同様に、このサービスにはあなたの IP アドレスとリクエストの数がわかります。結果はデータベースがロックされると破棄されます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge обращается к Have I Been Pwned, бесплатному сервису, который собирает пароли из известных утечек данных.\n\nДля каждого отличающегося пароля на %@ отправляются первые 5 из 40 символов его хеша SHA-1 и больше ничего. В ответе приходят все утёкшие пароли, хеш которых начинается так же, и KeeForge сравнивает их на этом Mac. Ваши пароли, имена пользователей и сайты никогда не отправляются.\n\nКак и любой сайт, сервис видит ваш IP-адрес и количество запросов. Результаты забываются при блокировке базы данных."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 会查询 Have I Been Pwned，这是一项收集已知数据泄露中密码的免费服务。\n\n对于每个不同的密码，仅将其 SHA-1 哈希值 40 个字符中的前 5 个发送到 %@，不发送任何其他内容。响应会列出哈希值以此开头的所有已泄露密码，由 KeeForge 在这台 Mac 上进行比对。你的密码、用户名和网站绝不会被发送。\n\n与任何网站一样，该服务能看到你的 IP 地址和请求数量。数据库锁定后，结果即被清除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 會查詢 Have I Been Pwned，這是一項收集已知資料外洩中密碼的免費服務。\n\n對於每個不同的密碼，僅將其 SHA-1 雜湊值 40 個字元中的前 5 個傳送到 %@，不傳送任何其他內容。回應會列出雜湊值以此開頭的所有已外洩密碼，由 KeeForge 在這部 Mac 上進行比對。你的密碼、使用者名稱和網站絕不會被傳送。\n\n與任何網站一樣，該服務能看到你的 IP 位址和請求數量。資料庫鎖定後，結果即被清除。"
           }
         }
       }
@@ -50703,6 +51223,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新：%@"
+          }
+        }
+      }
+    },
+    "Leaked Passwords" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geleakte Passwörter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraseñas filtradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mots de passe divulgués"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password trapelate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩したパスワード"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утёкшие пароли"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已泄露的密码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已外洩的密碼"
           }
         }
       }
@@ -57147,6 +57719,58 @@
         }
       }
     },
+    "No Leaked Passwords" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine geleakten Passwörter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin contraseñas filtradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun mot de passe divulgué"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna password trapelata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩したパスワードはありません"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет утёкших паролей"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无已泄露的密码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有已外洩的密碼"
+          }
+        }
+      }
+    },
     "No login data" : {
       "localizations" : {
         "de" : {
@@ -58397,6 +59021,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不是驗證碼 QR 碼"
+          }
+        }
+      }
+    },
+    "Not checked for leaks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht auf Leaks geprüft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtraciones sin comprobar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuites non vérifiées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fughe di dati non controllate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩は未確認です"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утечки не проверены"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未检查泄露"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未檢查外洩"
+          }
+        }
+      }
+    },
+    "Not Checked for Leaks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht auf Leaks geprüft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtraciones sin comprobar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuites non vérifiées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fughe di dati non controllate"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩は未確認です"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утечки не проверены"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未检查泄露"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未檢查外洩"
+          }
+        }
+      }
+    },
+    "Not Fully Checked for Leaks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht vollständig auf Leaks geprüft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobación de filtraciones incompleta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification des fuites incomplète"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo delle fughe di dati incompleto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "漏洩の確認は完了していません"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утечки проверены не полностью"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泄露检查未完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外洩檢查未完成"
           }
         }
       }
@@ -73222,6 +74002,166 @@
         }
       }
     },
+    "Seen in leaks %lld times" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1-mal in Leaks gefunden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld-mal in Leaks gefunden"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seen in leaks once"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seen in leaks %lld times"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vista 1 vez en filtraciones"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vista %lld veces en filtraciones"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vu %lld fois dans des fuites"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vu %lld fois dans des fuites"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vista 1 volta in fughe di dati"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vista %lld volte in fughe di dati"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "漏洩データで %lld 回確認"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Встречался в утечках %lld раза"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Встречался в утечках %lld раз"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Встречался в утечках %lld раз"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Встречался в утечках %lld раза"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "在泄露数据中出现 %lld 次"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "在外洩資料中出現 %lld 次"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Select" : {
       "localizations" : {
         "de" : {
@@ -79852,6 +80792,58 @@
         }
       }
     },
+    "The answer did not come from Have I Been Pwned or was damaged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort kam nicht von Have I Been Pwned oder war beschädigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta no procedía de Have I Been Pwned o estaba dañada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse ne venait pas de Have I Been Pwned ou était endommagée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La risposta non proveniva da Have I Been Pwned o era danneggiata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答が Have I Been Pwned からのものではないか、破損しています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ пришёл не от Have I Been Pwned или был повреждён."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响应并非来自 Have I Been Pwned，或已损坏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回應並非來自 Have I Been Pwned，或已損毀。"
+          }
+        }
+      }
+    },
     "The app you choose next receives the passkeys in “%@”, including their private keys. Export only to an app you trust." : {
       "localizations" : {
         "de" : {
@@ -84990,6 +85982,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資源回收筒會顯示每一項原本所在的群組和刪除時間。按住其中一項即可回復，或選擇「回復至群組…」將其放到其他位置。"
+          }
+        }
+      }
+    },
+    "The recycle bin, templates and passwords that refer to another entry are left out." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierkorb, Vorlagen und Passwörter, die auf einen anderen Eintrag verweisen, bleiben außen vor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se incluyen la papelera, las plantillas ni las contraseñas que remiten a otra entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La corbeille, les modèles et les mots de passe qui renvoient à une autre entrée ne sont pas inclus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono esclusi il cestino, i modelli e le password che rimandano a un’altra voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ごみ箱、テンプレート、ほかのエントリを参照するパスワードは含まれません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Корзина, шаблоны и пароли, которые ссылаются на другую запись, не учитываются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不包括回收站、模板以及引用其他条目的密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不包括資源回收筒、範本以及參照其他項目的密碼。"
           }
         }
       }

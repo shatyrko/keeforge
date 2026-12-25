@@ -31,7 +31,7 @@ The root `AGENTS.md` lists the stable-core files and when they may change. Most 
 
 ### Format and limits
 
-- Read supports KDBX 3.1 and 4.x; write is KDBX 4 only with the ChaCha20 inner stream. 3.1 sources are read-only and the writer throws `unsupportedSourceFormat`.
+- Read supports KDBX 3.1 and 4.x; write is KDBX 4 only with the ChaCha20 inner stream. 3.1 sources are read-only and the writer throws `unsupportedSourceFormat`. A 3.1 file can still be a merge source: `KDBX3Attachments` turns its `Meta/Binaries` into a KDBX 4 pool, and refuses the merge if any file there cannot be read.
 - The header minor version is `max(required, existing)`, never a downgrade. Group `<Tags>`, `<PreviousParentGroup>`, and custom-icon `<Name>` / `<LastModificationTime>` require 4.1, as in KeePassXC. Naming an icon or recycling an item intentionally upgrades a 4.0 database; downloading or deleting an unnamed icon does not.
 - Every save rotates master seed, IV, inner stream key, and KDF salt; only KDF cost parameters carry over.
 - `KDBXWriter` reads from the header it saves over only the format version, cipher, compression, KDF parameters, unknown outer fields, inner stream ID, unknown inner fields and (when the draft carries none) the binary pool. A header assembled from `KDBXContainer.readHeader` plus those inner fields therefore writes the same file as one from a full parse (`LocalDatabaseSaver.saveHeader`); a new header input the writer starts reading must be added there too.
@@ -75,6 +75,7 @@ The root `AGENTS.md` lists the stable-core files and when they may change. Most 
 ### Merge
 
 - `KDBXMerger` mirrors KeePass 2.x Synchronize / KeePassXC: UUID matching across the tree, newest `LastModificationTime` wins per entry with the loser pushed to history, `LocationChanged` decides moves, tombstones are unioned with timestamp-gated deletion and edit-after-delete resurrection.
+- Databases whose root groups differ were never the same file. The merger puts the other root group's and recycle bin's content into local's, because `<Root>` holds exactly one group. The merged tree reaches a session as `DatabaseDraft.merging`, whose `.mergeDatabase` edit only marks the draft dirty and cannot be replayed.
 - Both sides must be parsed with the same session key. The result aliases neither input.
 - `PreviousParentGroup` follows the `LocationChanged` winner independently of content/scalars, including an absent or malformed reference. It is location metadata, so differences alone do not create entry history.
 - Attachment refs are pool indexes, so `AttachmentPoolMerge` renumbers the remote's (history included) onto local's pool with the remote's missing files appended, before any entry is grafted. A merged tree is written only with `Merged.binaryPoolFields`; pairing it with the local pool would hand attachments other files' bytes.

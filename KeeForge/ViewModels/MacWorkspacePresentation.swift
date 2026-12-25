@@ -36,6 +36,8 @@ final class MacWorkspacePresentation {
     /// so the list header can show the group's path while the sidebar is hidden.
     var isSidebarCollapsed = false
     var passwordImport = false
+    /// File ▸ Merge From File…
+    var fileMerge = false
     var isShowingDatabaseDetails = false
     /// Database ▸ Change Master Key…: Database Settings opens on Security with the master-key sheet on top.
     var masterKeyChangeRequested = false
@@ -165,11 +167,14 @@ final class MacWorkspacePresentation {
         session.isSaving || currentEntryEditor(in: session) != nil
     }
 
-    /// A New Group, icon, group editor, move, Import or Database Settings sheet is requested or up.
-    var hasWorkspaceSheet: Bool { passwordImport || hasSheetOtherThanImport }
+    /// A New Group, icon, group editor, move, Import, Merge or Database Settings sheet is requested or up.
+    var hasWorkspaceSheet: Bool { passwordImport || fileMerge || hasSheetOtherThanFilePickers }
+
+    var hasSheetOtherThanImport: Bool { fileMerge || hasSheetOtherThanFilePickers }
+    var hasSheetOtherThanFileMerge: Bool { passwordImport || hasSheetOtherThanFilePickers }
 
     /// A New Group, icon, group editor, move or Database Settings sheet is requested or up.
-    var hasSheetOtherThanImport: Bool {
+    private var hasSheetOtherThanFilePickers: Bool {
         isShowingNewGroupSheet || entryIconID != nil || groupEditor != nil || pendingMove != nil || isShowingDatabaseDetails
     }
 
@@ -370,6 +375,7 @@ final class MacWorkspacePresentation {
         pendingDeletion = nil
         pendingMove = nil
         passwordImport = false
+        fileMerge = false
         isShowingDatabaseDetails = false
         masterKeyChangeRequested = false
         presentedSaveError = nil

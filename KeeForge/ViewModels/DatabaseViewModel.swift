@@ -2112,19 +2112,105 @@ final class DatabaseViewModel {
         guard isSaving == false else {
             throw PasswordImportFailure.saveInProgress
         }
+        return await stageAndSave(staged)
+    }
+
+    /// Stages a change built off the main actor and saves it. Once it is
+    /// staged, a failed write must not read as a failed operation: a retry
+    /// would stage it a second time.
+    private func stageAndSave(_ staged: DatabaseDraft) async -> PasswordImportOutcome {
         draft = staged
         saveConflict = nil
         refreshCredentialStoreForCurrentTreeIfNeeded()
         resetInactivityTimer()
-
-        // Once the entries are staged, a failed write must not read as a
-        // failed import: retrying would stage them a second time.
         do {
             try await save()
         } catch {
             return .saveFailed(message: DatabaseSaveError(error).localizedDescription)
         }
         return saveConflict == nil ? .saved : .awaitingConflictResolution
+    }
+
+    /// Why another database could not be merged into this one. Nothing was
+    /// changed.
+    enum FileMergeFailure: Error, Equatable {
+        /// The file does not open with the key it was tried with.
+        case keyRequired
+        /// The file is damaged or of a kind KeeForge cannot read.
+        case unreadable(message: String)
+        case attachmentsUnreadable
+        case sessionUnavailable
+        case saveInProgress
+        /// The open database changed after the merge was prepared.
+        case databaseChanged
+    }
+
+    /// A merge worked out but not applied. It fits only the exact state of the
+    /// database it was made from.
+    struct PreparedFileMerge: Sendable {
+        /// The other file's encrypted bytes and its key, to prepare again.
+        let encryptedData: Data
+        let compositeKey: SymmetricKey
+        let summary: KDBXMerger.Summary
+        /// The two files were never the same database.
+        let isUnrelated: Bool
+        fileprivate let draft: DatabaseDraft
+        fileprivate let lockCycleID: Int
+        fileprivate let contentRevision: Int
+    }
+
+    /// Works out what merging another database file into this one would change.
+    /// Without a key the file is tried with this database's own.
+    func prepareFileMerge(encryptedData: Data, compositeKey fileKey: SymmetricKey? = nil) async throws -> PreparedFileMerge {
+        guard case .unlocked = state, let sessionKey, let key = fileKey ?? compositeKey else {
+            throw FileMergeFailure.sessionUnavailable
+        }
+        if isReadOnly { throw SaveError.databaseIsReadOnly }
+        let base = try makeWorkingDraft()
+        guard let pool = base.binaryPoolFields else { throw FileMergeFailure.sessionUnavailable }
+        let expectedLockCycleID = lockCycleID
+        let expectedContentRevision = contentRevision
+
+        let (merged, isUnrelated) = try await Task.detached(priority: .userInitiated) {
+            let opened: KDBXParser.Opened
+            do {
+                opened = try KDBXParser.parse(data: encryptedData, compositeKey: key, sessionKey: sessionKey, kdfPolicy: .mainApp)
+            } catch {
+                let failure = DatabaseOpenFailure.classify(error, isCloudBacked: false)
+                throw failure.isAuthenticationFailure
+                    ? FileMergeFailure.keyRequired : FileMergeFailure.unreadable(message: failure.summary)
+            }
+            let remote: KDBXMerger.Side
+            do { remote = try KDBX3Attachments.mergeSide(of: opened) } catch { throw FileMergeFailure.attachmentsUnreadable }
+            let local = KDBXMerger.Side(rootGroup: base.rootGroup, meta: base.meta, binaryPoolFields: pool)
+            return (try KDBXMerger.merge(local: local, remote: remote, sessionKey: sessionKey),
+                    KDBXMerger.areUnrelated(local, remote))
+        }.value
+
+        guard expectedLockCycleID == lockCycleID, case .unlocked = state else { throw FileMergeFailure.sessionUnavailable }
+        guard expectedContentRevision == contentRevision else { throw FileMergeFailure.databaseChanged }
+        return PreparedFileMerge(
+            encryptedData: encryptedData, compositeKey: key, summary: merged.summary, isUnrelated: isUnrelated,
+            draft: base.merging(merged), lockCycleID: expectedLockCycleID, contentRevision: expectedContentRevision
+        )
+    }
+
+    /// Applies a prepared merge and saves it, together with any unsaved edits
+    /// it was built on. The other file is not touched.
+    func commitFileMerge(_ prepared: PreparedFileMerge) async throws -> PasswordImportOutcome {
+        guard case .unlocked = state, prepared.lockCycleID == lockCycleID else { throw FileMergeFailure.sessionUnavailable }
+        if isReadOnly { throw SaveError.databaseIsReadOnly }
+        guard isSaving == false else { throw FileMergeFailure.saveInProgress }
+        // Every change to the tree bumps the revision.
+        guard prepared.contentRevision == contentRevision else { throw FileMergeFailure.databaseChanged }
+        return await stageAndSave(prepared.draft)
+    }
+
+    /// Where a database in a local file is, for a file panel to start from.
+    var localFileURL: URL? {
+        guard !databaseReference.isCloudBacked,
+              case .available(let url)? = DatabaseListStore.locateDatabaseFile(for: databaseReference, renewBookmark: false) else { return nil }
+        return url
     }
 
     func deleteEntry(_ entryID: UUID, sendToRecycleBin: Bool) throws {

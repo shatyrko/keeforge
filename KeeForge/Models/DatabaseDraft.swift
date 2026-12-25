@@ -229,6 +229,8 @@ struct DatabaseDraft: Sendable {
             updatedState = try applyMoveEntry(entryID: entryID, destinationGroupID: destinationGroupID)
         case .moveGroup(let groupID, let destinationGroupID):
             updatedState = try applyMoveGroup(groupID: groupID, destinationGroupID: destinationGroupID)
+        case .mergeDatabase:
+            throw KDBXMerger.MergeError.notReplayable
         }
 
         updatedState.rootGroup.recycleBinUUID = updatedState.meta.recycleBinUUID
@@ -270,6 +272,21 @@ struct DatabaseDraft: Sendable {
             currentBinaryPoolFields: currentBinaryPoolFields,
             sessionKey: sessionKey,
             pendingEdits: pendingEdits + drafts.map { .createEntry(parentGroupID: parentGroupID, draft: $0) }
+        )
+    }
+
+    /// The result of merging another database into this draft, as one unsaved
+    /// change on top of the draft's own edits.
+    func merging(_ merged: KDBXMerger.Merged) -> DatabaseDraft {
+        DatabaseDraft(
+            originalRootGroupStorage: originalRootGroupStorage,
+            currentRootGroupStorage: merged.rootGroup,
+            originalMetaStorage: originalMetaStorage,
+            currentMetaStorage: merged.meta,
+            originalBinaryPoolFields: originalBinaryPoolFields,
+            currentBinaryPoolFields: merged.binaryPoolFields,
+            sessionKey: sessionKey,
+            pendingEdits: pendingEdits + [.mergeDatabase(id: UUID())]
         )
     }
 

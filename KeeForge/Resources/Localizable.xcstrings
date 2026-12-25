@@ -484,6 +484,58 @@
         }
       }
     },
+    "“%@” was not changed. If it is a conflict copy, you can delete it now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde nicht geändert. Wenn es eine Konfliktkopie ist, kannst du sie jetzt löschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» no se modificó. Si es una copia de conflicto, ya puedes eliminarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’a pas été modifié. S’il s’agit d’une copie de conflit, vous pouvez maintenant le supprimer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” non è stato modificato. Se è una copia di conflitto, ora puoi eliminarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は変更されていません。競合コピーであれば、もう削除できます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл «%@» не изменён. Если это конфликтная копия, теперь её можно удалить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”未被更改。如果它是冲突副本，现在可以删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」未被更改。如果它是衝突副本，現在可以刪除。"
+          }
+        }
+      }
+    },
     "“%@” will be removed from KeeForge, including its cached copy and saved biometric key." : {
       "localizations" : {
         "de" : {
@@ -15791,6 +15843,58 @@
         }
       }
     },
+    "Choose Database File…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenbankdatei auswählen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir archivo de base de datos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un fichier de base de données…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli file del database…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースファイルを選択…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать файл базы данных…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择数据库文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇資料庫檔案…"
+          }
+        }
+      }
+    },
     "Choose Database…" : {
       "localizations" : {
         "de" : {
@@ -24993,6 +25097,58 @@
         }
       }
     },
+    "Database File:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenbankdatei:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo de base de datos:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier de base de données :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File del database:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データベースファイル："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл базы данных:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据库文件："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫檔案："
+          }
+        }
+      }
+    },
     "Database Is in Recently Deleted" : {
       "localizations" : {
         "de" : {
@@ -27170,6 +27326,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除圖示會將相關項目、群組和歷史版本重設為預設圖示。"
+          }
+        }
+      }
+    },
+    "Deletion Records to Update:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu aktualisierende Löschvermerke:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros de eliminación por actualizar:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traces de suppression à mettre à jour :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registri di eliminazione da aggiornare:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新する削除記録："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметок об удалении будет обновлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的删除记录："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的刪除記錄："
           }
         }
       }
@@ -29776,6 +29984,58 @@
         }
       }
     },
+    "Earlier Versions to Add:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzuzufügende frühere Versionen:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones anteriores por añadir:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions précédentes à ajouter :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioni precedenti da aggiungere:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加する以前のバージョン："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предыдущих версий будет добавлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加的较早版本："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要加入的較早版本："
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "de" : {
@@ -32030,6 +32290,58 @@
         }
       }
     },
+    "Entries to Add:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzuzufügende Einträge:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas por añadir:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrées à ajouter :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voci da aggiungere:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加するエントリ："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записей будет добавлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加的条目："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要加入的項目："
+          }
+        }
+      }
+    },
     "Entries to Import" : {
       "localizations" : {
         "de" : {
@@ -32134,6 +32446,110 @@
         }
       }
     },
+    "Entries to Move:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu bewegende Einträge:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas por mover:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrées à déplacer :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voci da spostare:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動するエントリ："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записей будет перемещено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要移动的条目："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要移動的項目："
+          }
+        }
+      }
+    },
+    "Entries to Update:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu aktualisierende Einträge:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas por actualizar:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrées à mettre à jour :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voci da aggiornare:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新するエントリ："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записей будет обновлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的条目："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的項目："
+          }
+        }
+      }
+    },
     "Entries with a verification code appear here." : {
       "localizations" : {
         "de" : {
@@ -32182,6 +32598,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "含驗證碼的項目會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Entries, versions and attachments from this file are added to the open database. What a changed entry held before is kept in its history. The file itself is not changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge, Versionen und Anhänge aus dieser Datei werden zur geöffneten Datenbank hinzugefügt. Der vorherige Inhalt eines geänderten Eintrags bleibt in dessen Verlauf erhalten. Die Datei selbst wird nicht geändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las entradas, versiones y archivos adjuntos de este archivo se añaden a la base de datos abierta. El contenido anterior de una entrada modificada se conserva en su historial. El archivo en sí no se modifica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les entrées, versions et pièces jointes de ce fichier sont ajoutées à la base de données ouverte. L’ancien contenu d’une entrée modifiée est conservé dans son historique. Le fichier lui-même n’est pas modifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le voci, le versioni e gli allegati di questo file vengono aggiunti al database aperto. Il contenuto precedente di una voce modificata resta nella sua cronologia. Il file stesso non viene modificato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルのエントリ、バージョン、添付ファイルを、開いているデータベースに追加します。変更されたエントリの以前の内容は履歴に残ります。ファイル自体は変更されません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи, версии и вложения из этого файла добавляются в открытую базу данных. Прежнее содержимое изменённой записи сохраняется в её истории. Сам файл не изменяется."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件中的条目、版本和附件会添加到已打开的数据库。被更改条目的先前内容会保留在其历史记录中。文件本身不会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案中的項目、版本和附件會加入已開啟的資料庫。被更改項目的先前內容會保留在其歷史記錄中。檔案本身不會更改。"
           }
         }
       }
@@ -37982,6 +38450,110 @@
         }
       }
     },
+    "Groups to Add:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzuzufügende Gruppen:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos por añadir:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupes à ajouter :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppi da aggiungere:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加するグループ："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Групп будет добавлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加的群组："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要加入的群組："
+          }
+        }
+      }
+    },
+    "Groups to Update:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu aktualisierende Gruppen:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupos por actualizar:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupes à mettre à jour :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppi da aggiornare:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新するグループ："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Групп будет обновлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的群组："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新的群組："
+          }
+        }
+      }
+    },
     "Hardware Key" : {
       "localizations" : {
         "de" : {
@@ -39574,6 +40146,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖像來自 DuckDuckGo，它只會收到網站的網域。"
+          }
+        }
+      }
+    },
+    "Icons to Add:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzuzufügende Symbole:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iconos por añadir:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icônes à ajouter :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icone da aggiungere:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加するアイコン："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Значков будет добавлено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要添加的图标："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要加入的圖像："
           }
         }
       }
@@ -41186,6 +41810,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無效的 PEM 編碼私鑰"
+          }
+        }
+      }
+    },
+    "Items to Delete:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu löschende Objekte:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos por eliminar:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments à supprimer :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi da eliminare:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除する項目："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объектов будет удалено:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除的项目："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除的項目："
           }
         }
       }
@@ -49833,6 +50509,58 @@
         }
       }
     },
+    "Merge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenführen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併"
+          }
+        }
+      }
+    },
     "Merge Changes" : {
       "localizations" : {
         "de" : {
@@ -49937,6 +50665,110 @@
         }
       }
     },
+    "Merge From File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Datei zusammenführen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar desde archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner depuis un fichier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci da file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルからマージ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединение с файлом"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件合并"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從檔案合併"
+          }
+        }
+      }
+    },
+    "Merge From File…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Datei zusammenführen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinar desde archivo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusionner depuis un fichier…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unisci da file…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルからマージ…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить с файлом…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件合并…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從檔案合併…"
+          }
+        }
+      }
+    },
     "Merge the pending changes before reloading this cloud database." : {
       "localizations" : {
         "de" : {
@@ -49991,6 +50823,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新載入此雲端資料庫之前，請先合併待處理的變更。"
+          }
+        }
+      }
+    },
+    "Merging" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird zusammengeführt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combinando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fusion en cours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unione in corso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ中"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединение"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在合并"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在合併"
           }
         }
       }
@@ -74960,6 +75844,58 @@
         }
       }
     },
+    "The attachments in this file can't be read, so nothing was merged. Open the file in KeePassXC, save it in the KDBX 4 format, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anhänge in dieser Datei können nicht gelesen werden, daher wurde nichts zusammengeführt. Öffne die Datei in KeePassXC, sichere sie im Format KDBX 4 und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden leer los archivos adjuntos de este archivo, así que no se combinó nada. Abre el archivo en KeePassXC, guárdalo en el formato KDBX 4 e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les pièces jointes de ce fichier sont illisibles, rien n’a donc été fusionné. Ouvrez le fichier dans KeePassXC, enregistrez-le au format KDBX 4, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli allegati di questo file non sono leggibili, quindi non è stato unito nulla. Apri il file in KeePassXC, salvalo nel formato KDBX 4 e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルの添付ファイルを読み取れないため、何もマージされませんでした。KeePassXCでファイルを開き、KDBX 4形式で保存してから、もう一度お試しください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вложения в этом файле не читаются, поэтому ничего не объединено. Откройте файл в KeePassXC, сохраните его в формате KDBX 4 и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此文件中的附件，因此未合并任何内容。请在 KeePassXC 中打开该文件，将其保存为 KDBX 4 格式，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取此檔案中的附件，因此未合併任何內容。請在 KeePassXC 中開啟該檔案，將其儲存為 KDBX 4 格式，然後重試。"
+          }
+        }
+      }
+    },
     "The change can't be merged right now. Make sure the database is editable and has no unresolved save conflict, then try again." : {
       "localizations" : {
         "de" : {
@@ -75430,6 +76366,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過自動填寫儲存的變更已與雲端副本合併並上傳。"
+          }
+        }
+      }
+    },
+    "The changes were merged and saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderungen wurden zusammengeführt und gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se combinaron y se guardaron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications ont été fusionnées et enregistrées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche sono state unite e salvate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更をマージして保存しました。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения объединены и сохранены."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改已合并并保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更已合併並儲存。"
+          }
+        }
+      }
+    },
+    "The changes were merged but not saved: %@ Use Retry Save on the database to save them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Änderungen wurden zusammengeführt, aber nicht gesichert: %@ Klicke in der Datenbank auf „Sichern erneut versuchen“, um sie zu sichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se combinaron, pero no se guardaron: %@ Usa «Reintentar guardar» en la base de datos para guardarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications ont été fusionnées mais pas enregistrées : %@ Utilisez « Réessayer l'enregistrement » dans la base de données pour les enregistrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche sono state unite ma non salvate: %@ Usa Riprova a salvare sul database per salvarle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更はマージされましたが、保存されていません：%@ データベースで「保存を再試行」を使って保存してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения объединены, но не сохранены: %@ Используйте «Повторить сохранение» в базе данных, чтобы сохранить их."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改已合并但未保存：%@ 请在数据库中使用“重试保存”来保存它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變更已合併但未儲存：%@ 請在資料庫中使用「重試儲存」來儲存它們。"
           }
         }
       }
@@ -77939,6 +78979,58 @@
         }
       }
     },
+    "The file does not open with this password or key file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei lässt sich mit diesem Passwort oder dieser Schlüsseldatei nicht öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo no se abre con esta contraseña o archivo de clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier ne s’ouvre pas avec ce mot de passe ou ce fichier de clé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file non si apre con questa password o questo file chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このパスワードまたはキーファイルではファイルを開けません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл не открывается с этим паролем или файлом ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法用此密码或密钥文件打开该文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法用此密碼或金鑰檔案開啟該檔案。"
+          }
+        }
+      }
+    },
     "The file is damaged: a quoted value that starts in row %lld never ends. Export your passwords again and retry." : {
       "localizations" : {
         "de" : {
@@ -78688,6 +79780,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新的主金鑰已上傳，但本機副本無法更新。雲端檔案現在需要新的主金鑰。"
+          }
+        }
+      }
+    },
+    "The open database already has everything in this file. There is nothing to merge." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die geöffnete Datenbank enthält bereits alles aus dieser Datei. Es gibt nichts zusammenzuführen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de datos abierta ya tiene todo lo que hay en este archivo. No hay nada que combinar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de données ouverte contient déjà tout ce qui se trouve dans ce fichier. Il n’y a rien à fusionner."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database aperto contiene già tutto ciò che è in questo file. Non c’è nulla da unire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いているデータベースには、このファイルの内容がすでにすべてあります。マージするものはありません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В открытой базе данных уже есть всё из этого файла. Объединять нечего."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开的数据库已包含此文件中的所有内容。没有可合并的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟的資料庫已包含此檔案中的所有內容。沒有可合併的內容。"
           }
         }
       }
@@ -81646,6 +82790,110 @@
         }
       }
     },
+    "This database changed in the meantime. Check the changes below again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datenbank hat sich inzwischen geändert. Prüfe die Änderungen unten noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta base de datos cambió mientras tanto. Vuelve a revisar los cambios de abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette base de données a changé entre-temps. Vérifiez à nouveau les modifications ci-dessous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel frattempo questo database è cambiato. Ricontrolla le modifiche qui sotto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その間にこのデータベースが変更されました。下の変更内容をもう一度確認してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За это время база данных изменилась. Проверьте изменения ниже ещё раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此数据库在此期间已更改。请再次检查下面的更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此資料庫在此期間已更改。請再次檢查下面的變更。"
+          }
+        }
+      }
+    },
+    "This database changed in the meantime. Choose the file again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datenbank hat sich inzwischen geändert. Wähle die Datei noch einmal aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta base de datos cambió mientras tanto. Vuelve a elegir el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette base de données a changé entre-temps. Choisissez à nouveau le fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel frattempo questo database è cambiato. Scegli di nuovo il file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その間にこのデータベースが変更されました。ファイルをもう一度選択してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За это время база данных изменилась. Выберите файл ещё раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此数据库在此期间已更改。请重新选择文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此資料庫在此期間已更改。請重新選擇檔案。"
+          }
+        }
+      }
+    },
     "This database changed outside KeeForge, so the imported entries are not saved yet. Choose how to resolve the save conflict to finish saving them." : {
       "localizations" : {
         "de" : {
@@ -81694,6 +82942,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此資料庫已在 KeeForge 之外被更改，因此匯入的項目尚未儲存。請選擇如何解決儲存衝突以完成儲存。"
+          }
+        }
+      }
+    },
+    "This database changed outside KeeForge, so the merged changes are not saved yet. Choose how to resolve the save conflict to finish saving them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datenbank wurde außerhalb von KeeForge geändert, deshalb sind die zusammengeführten Änderungen noch nicht gesichert. Wähle, wie der Sicherungskonflikt gelöst werden soll, um sie fertig zu sichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta base de datos cambió fuera de KeeForge, así que los cambios combinados aún no se han guardado. Elige cómo resolver el conflicto de guardado para terminar de guardarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette base de données a été modifiée en dehors de KeeForge : les modifications fusionnées ne sont donc pas encore enregistrées. Choisissez comment résoudre le conflit d’enregistrement pour terminer leur enregistrement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo database è cambiato al di fuori di KeeForge, quindi le modifiche unite non sono ancora salvate. Scegli come risolvere il conflitto di salvataggio per completarne il salvataggio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデータベースはKeeForgeの外部で変更されたため、マージした変更はまだ保存されていません。保存の競合の解決方法を選択して、保存を完了してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта база данных изменилась вне KeeForge, поэтому объединённые изменения ещё не сохранены. Выберите, как разрешить конфликт сохранения, чтобы завершить их сохранение."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此数据库已在 KeeForge 之外被更改，因此合并的更改尚未保存。请选择如何解决保存冲突以完成保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此資料庫已在 KeeForge 之外被更改，因此合併的變更尚未儲存。請選擇如何解決儲存衝突以完成儲存。"
           }
         }
       }
@@ -82006,6 +83306,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此資料庫目前無法合併。請改為重新載入，或將變更儲存為衝突副本。"
+          }
+        }
+      }
+    },
+    "This database is not ready to merge right now. Try again in a moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datenbank kann gerade nicht zusammengeführt werden. Versuche es gleich noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta base de datos no está lista para combinarse ahora. Inténtalo de nuevo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette base de données n’est pas prête pour la fusion. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo database non è pronto per l’unione in questo momento. Riprova tra un momento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデータベースは現在マージできません。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас эту базу данных нельзя объединить. Повторите попытку через мгновение."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此数据库现在无法合并。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此資料庫現在無法合併。請稍後再試。"
           }
         }
       }
@@ -83854,6 +85206,110 @@
         }
       }
     },
+    "This file does not open with the master key of the open database. Enter its own." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei lässt sich mit dem Hauptschlüssel der geöffneten Datenbank nicht öffnen. Gib ihren eigenen ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no se abre con la clave maestra de la base de datos abierta. Introduce la suya."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne s’ouvre pas avec la clé principale de la base de données ouverte. Saisissez la sienne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non si apre con la chiave principale del database aperto. Inserisci la sua."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは、開いているデータベースのマスターキーでは開けません。このファイルのキーを入力してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл не открывается мастер-ключом открытой базы данных. Введите его собственный."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件无法用已打开数据库的主密钥打开。请输入它自己的主密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案無法用已開啟資料庫的主金鑰開啟。請輸入它自己的主金鑰。"
+          }
+        }
+      }
+    },
+    "This file is not a copy of the open database. Everything in it will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist keine Kopie der geöffneten Datenbank. Ihr gesamter Inhalt wird hinzugefügt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no es una copia de la base de datos abierta. Se añadirá todo su contenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas une copie de la base de données ouverte. Tout son contenu sera ajouté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non è una copia del database aperto. Verrà aggiunto tutto il suo contenuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは、開いているデータベースのコピーではありません。中身がすべて追加されます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл не является копией открытой базы данных. Будет добавлено всё его содержимое."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件不是已打开数据库的副本。其中的所有内容都会被添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案不是已開啟資料庫的副本。其中的所有內容都會被加入。"
+          }
+        }
+      }
+    },
     "This file is not a text file KeeForge can read." : {
       "localizations" : {
         "de" : {
@@ -84440,6 +85896,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這只是盡力而為：在 macOS 15 及以上版本中，以 ScreenCaptureKit 為基礎的錄影工具仍可擷取該視窗。生效時，KeeForge 的截圖會是黑色或失敗——這正是保護在發揮作用。無論此設定為何，KeeForge 在失去焦點時都會模糊其視窗。"
+          }
+        }
+      }
+    },
+    "This is the database that is already open. Choose another file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist die bereits geöffnete Datenbank. Wähle eine andere Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta es la base de datos que ya está abierta. Elige otro archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est la base de données déjà ouverte. Choisissez un autre fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è il database già aperto. Scegli un altro file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはすでに開いているデータベースです。別のファイルを選択してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это уже открытая база данных. Выберите другой файл."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这就是当前已打开的数据库。请选择其他文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這就是目前已開啟的資料庫。請選擇其他檔案。"
           }
         }
       }

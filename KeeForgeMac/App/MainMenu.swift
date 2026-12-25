@@ -38,6 +38,7 @@ enum MainMenu {
         add(String(localized: "Save"), #selector(DatabaseWindowController.saveDatabase), key: "s", to: file)
         file.addItem(.separator())
         add(String(localized: "Import Passwords…"), #selector(DatabaseWindowController.importPasswords), to: file)
+        add(String(localized: "Merge From File…"), #selector(DatabaseWindowController.mergeFromFile), to: file)
         add(String(localized: "Export…"), #selector(DatabaseWindowController.exportDatabase), to: file)
         add(String(localized: "Export Passkeys…"), #selector(DatabaseWindowController.exportPasskeys), to: file)
         file.addItem(.separator())

@@ -84,19 +84,70 @@ enum KDBXMerger {
         /// two sides cannot be compared. Both sides must be parsed with the
         /// same key.
         case protectedValueUnreadable
+        /// A finished merge was applied to another tree as if it were an edit.
+        case notReplayable
     }
 
     /// Merges `remote` into `local`.
     ///
     /// - Throws: `MergeError` when the two sides cannot be compared.
     static func merge(local: Side, remote: Side, sessionKey: SymmetricKey) throws -> Merged {
-        let pool = AttachmentPoolMerge(local: local, remote: remote)
+        let pool = AttachmentPoolMerge(local: local, remote: aligningRoots(of: remote, with: local))
         return try Engine(
             local: pool.local,
             remote: pool.remote,
             attachmentContentIDs: pool.contentIDs,
             sessionKey: sessionKey
         ).run(mergedPool: pool)
+    }
+
+    // MARK: - Unrelated databases
+
+    /// The database's own root group. The tree's root is synthetic and holds it.
+    private static func databaseRoot(of side: Side) -> KPGroup? {
+        side.rootGroup.groups.count == 1 ? side.rootGroup.groups[0] : nil
+    }
+
+    /// Whether the two sides were never the same database. Merging then adds
+    /// everything one holds to the other.
+    static func areUnrelated(_ local: Side, _ remote: Side) -> Bool {
+        databaseRoot(of: local)?.id != databaseRoot(of: remote)?.id
+    }
+
+    private static func group(withID id: UUID, in group: KPGroup) -> KPGroup? {
+        group.id == id ? group : group.groups.lazy.compactMap { Self.group(withID: id, in: $0) }.first
+    }
+
+    /// Lets the content of an unrelated database's root group and recycle bin
+    /// go into local's. Matched by UUID alone, the foreign root would become a
+    /// second top-level group, which KDBX does not allow, and its deleted
+    /// entries would come back in a plain group.
+    private static func aligningRoots(of remote: Side, with local: Side) -> Side {
+        guard areUnrelated(local, remote),
+              let localRoot = databaseRoot(of: local), let remoteRoot = databaseRoot(of: remote) else { return remote }
+        var replacements = [remoteRoot.id: localRoot]
+        if let remoteBin = remote.meta.recycleBinUUID, let localBin = local.meta.recycleBinUUID, remoteBin != localBin,
+           let bin = group(withID: localBin, in: localRoot) {
+            replacements[remoteBin] = bin
+        }
+
+        func aligned(_ group: KPGroup) -> KPGroup {
+            let children = group.groups.map(aligned)
+            guard let target = replacements[group.id] else {
+                let copy = group.deepCopy()
+                copy.groups = children
+                return copy
+            }
+            // Local's own times, so nothing about local's group changes.
+            let copy = target.deepCopy()
+            copy.entries = group.entries
+            copy.groups = children
+            return copy
+        }
+        var side = remote
+        side.rootGroup = aligned(remote.rootGroup)
+        side.meta.deletedObjects.removeAll { replacements[$0.uuid] != nil }
+        return side
     }
 
     // MARK: - Timestamps
@@ -203,7 +254,7 @@ extension KDBXMerger {
         }
 
         /// `group` itself when no ref changes, otherwise a renumbered copy.
-        private static func renumbering(_ group: KPGroup, _ index: (Int) -> Int) -> KPGroup {
+        static func renumbering(_ group: KPGroup, _ index: (Int) -> Int) -> KPGroup {
             guard refs(in: group).contains(where: { index($0) != $0 }) else { return group }
             func renumber(_ entry: inout KPEntry) {
                 for position in entry.attachments.indices {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- On Mac, merge another database file into the open one with File ▸ Merge From File…, for example a copy a sync tool set aside as a conflict. KeeForge tries the open database's master key first and asks for the file's own password or key file if that doesn't open it, then shows what would change before anything is written. KDBX 3.1 files can be merged too. The other file is never changed.
+
 ### Changes
 
 - "Merge Changes" now also works when the two copies hold different attachments, for example after another KeePass app attached a file. Every attachment keeps its own contents, including files in entry history and files you just added. Before, such a merge was refused.

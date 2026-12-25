@@ -50,10 +50,11 @@ final class MacFilePanels: MacFilePanelPresenting {
         activePanel = nil
     }
 
-    private func choose(_ request: Request) async -> URL? {
+    private func choose(_ request: Request, in directory: URL? = nil) async -> URL? {
         guard activePanel == nil else { return nil }
         let token = generation
         let panel = Self.makePanel(for: request)
+        if let directory { panel.directoryURL = directory }
         activePanel = panel
         let result = await present(panel, window.map(MacWorkspaceAlerts.topmostSheet))
         guard token == generation else { return nil }
@@ -92,6 +93,12 @@ final class MacFilePanels: MacFilePanelPresenting {
 
     func locateDatabase() async -> URL? {
         await choose(.databaseFile)
+    }
+
+    /// Starts in the open database's folder, where a sync tool leaves its
+    /// conflict copies. The sandbox does not let the app list that folder.
+    func chooseDatabaseToMerge(besideDatabaseAt url: URL?) async -> URL? {
+        await choose(.databaseFile, in: url?.deletingLastPathComponent())
     }
 
     static func makePanel(for request: Request) -> NSOpenPanel {

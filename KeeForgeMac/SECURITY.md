@@ -578,6 +578,33 @@ until something replaces it. Mac locks do not use the iOS
 backgrounding exemption that keeps a copy available for pasting. A deferred lock
 has not yet performed that clear.
 
+## Auto-Type
+
+Auto-Type ([MacAutoTypeController](../KeeForge/Services/AutoType/MacAutoTypeController.swift))
+presses the keys of a login in another app: the one the quick search was opened over,
+or the one last in front before KeeForge, which the main window's menu item names. It
+runs only when the user chooses it, takes the same device-owner gate as Copy Password
+(no prompt inside the Authentication Grace Period), and never touches the clipboard.
+
+It needs the permission under Privacy & Security ▸ Accessibility, which KeeForge asks
+for on first use. macOS then lets KeeForge press keys in every app; KeeForge does so
+only for Auto-Type. It cannot read other apps' windows or keys. The permission is tied
+to the app's signature, so an ad-hoc signed build has to be given it again after each
+new build.
+
+The keys go to whatever field has the keyboard in that app: KeeForge cannot see which
+field or website that is, unlike AutoFill and the browser extension, which match the
+site. The user has to check that before starting. Before every key KeeForge
+checks that the app is still in front, that none of its own panels has the keyboard,
+that the database is unlocked and that Escape is not pressed, and stops
+otherwise. macOS delivers a key after that check, so one key can still land in an
+app that comes forward in that instant. With "lock when KeeForge deactivates" on and
+no delay, leaving KeeForge locks the database first and nothing is typed.
+
+The sequence comes from the file, so whoever can write to it chooses which of the
+entry's values are typed, and other entries' values through `{REF:…}`. It cannot run
+anything by itself, but keys such as Return act on what is typed before them.
+
 ## Menu bar quick search
 
 The optional menu bar item and its global shortcut
@@ -680,21 +707,39 @@ signature unless the same entry of the same session is still offered under the
 same lock cycle with the same key attachment, even when another session offers the
 same key. No key file is written to disk and no key is exported.
 
-Supported keys are unencrypted OpenSSH private keys (`openssh-key-v1`) for Ed25519,
+Supported keys are OpenSSH private keys (`openssh-key-v1`) for Ed25519,
 ECDSA P-256/P-384/P-521, and RSA. RSA signs only with `rsa-sha2-256` or
 `rsa-sha2-512`; SHA-1 `ssh-rsa` requests fail. RSA keys outside OpenSSH's own
 1024 to 16384 bit range are rejected when parsed, which also bounds the arithmetic a
-crafted attachment can make a request do. Passphrase-protected keys, PEM and
-PKCS #8 files, and PuTTY keys are listed as unsupported and never served. The agent
+crafted attachment can make a request do. PEM and
+PKCS #8 files and PuTTY keys are listed as unsupported and never served.
+
+A key sealed with a passphrase (`bcrypt` with AES-CTR, AES-CBC or AES-GCM) is opened
+with the entry's password. The password reaches the socket thread encrypted under the
+session key and is in the clear only while the key derivation starts. The opened
+private section is cached encrypted under the same session key, for as long as a
+parsed key would be, and is decrypted and parsed for each use. A derivation takes about
+150 ms at `ssh-keygen`'s default 24 rounds and grows with them; more than 2048 rounds is
+refused, a lock stops one in progress, and a rejected passphrase is remembered instead of being
+tried on every request. The agent
 answers only identity listing and signing; requests to add, remove, or lock keys,
 and protocol extensions, fail.
 
-Like `ssh-agent`, the agent cannot tell one local process from another. Any process
-running as the user that can reach the socket can list the chosen public keys and
-obtain signatures while a database that offers them is unlocked, and there is no
-per-signature confirmation. That also holds for an entry whose `KeeAgent.settings` asks for a
-confirmation or a lifetime in KeeAgent or KeePassXC: KeeForge reads only the key's
-attachment name from that file, and choosing the entry in Settings is the consent. Forwarding the agent to a remote host extends the same ability to that
+Each signature needs the user's answer while "Ask before each use" is on (the
+default) or the entry's `KeeAgent.settings` asks for a confirmation. The confirmation
+([MacSSHAgentPromptPanelController](App/MacSSHAgentPromptPanelController.swift)) floats
+over the app in front, names the key, the database and the connecting program, never takes
+the keyboard by itself, and enables Allow only after 0.7 seconds. Nothing is signed
+without an answer: 60 seconds, a lock, a deselected key, or a client that hangs up
+all count as no. "Allow for 5 minutes" covers one key until then or until its database
+locks, for every program, not only the one that asked. An entry whose `KeeAgent.settings`
+says `AllowUseOfSshKey` false is not offered; its lifetime setting is not applied.
+
+Like `ssh-agent`, the agent cannot tell one local process from another: the program
+named in the confirmation is what macOS reports for the process that connected, and any
+program can start `ssh`. Listing the chosen public keys never asks. Any process
+running as the user that can reach the socket can therefore list them, and obtain
+signatures during those 5 minutes, or at any time while the setting is off and a database that offers them is unlocked. Forwarding the agent to a remote host extends the same ability to that
 host for the length of the connection. A signature is not bound to a destination
 either: `session-bind@openssh.com` is refused like every other extension.
 

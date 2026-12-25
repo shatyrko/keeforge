@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CryptoKit
+import KDBXXML
 import XCTest
 @testable import KeeForge
 
@@ -333,29 +334,49 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
 
     // MARK: - Context menu
 
+    func testARowWithAutoTypeTurnedOffSaysWhy() async throws {
+        let (controller, _, _, tree) = try await makeController(configure: { _, entries in
+            entries[0].unknownXML = OpaqueXMLNodes(nodes: [
+                .init(insertionIndex: 0, xml: "<AutoType><Enabled>False</Enabled></AutoType>"),
+            ])
+        })
+        func autoType(_ entry: KPEntry) throws -> NSMenuItem {
+            try XCTUnwrap(controller.contextMenuItems(forEntryID: entry.id)
+                .first { $0.identifier?.rawValue == EntryRowActions.autoTypeIdentifier })
+        }
+        let off = try autoType(tree.work.entries[0])
+        XCTAssertFalse(controller.validateMenuItem(off))
+        XCTAssertEqual(off.toolTip, String(localized: "Auto-Type is turned off for this entry."))
+        let on = try autoType(tree.work.entries[1])
+        XCTAssertTrue(controller.validateMenuItem(on))
+        XCTAssertNil(on.toolTip)
+    }
+
     func testMenusFollowTheWritableReadOnlyAndRecycleBinGates() async throws {
         let (controller, session, _, tree) = try await makeController()
         let entry = tree.work.entries[0]
 
         XCTAssertEqual(identifiers(controller.contextMenuItems(forEntryID: entry.id)), [
             EntryRowActions.copyUsernameIdentifier, EntryRowActions.copyPasswordIdentifier,
+            EntryRowActions.autoTypeIdentifier,
             EntryRowActions.duplicateIdentifier, EntryRowActions.moveIdentifier, EntryRowActions.moveUpIdentifier,
             EntryRowActions.moveDownIdentifier, EntryRowActions.favoriteIdentifier,
             EntryRowActions.deleteIdentifier,
         ])
         let items = controller.contextMenuItems(forEntryID: entry.id)
         XCTAssertEqual(items.map(\.title), [
-            String(localized: "Copy Username"), String(localized: "Copy Password"), "", String(localized: "Duplicate"),
+            String(localized: "Copy Username"), String(localized: "Copy Password"), String(localized: "Auto-Type"), "",
+            String(localized: "Duplicate"),
             String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"),
             String(localized: "Add to Favorites"), "", String(localized: "Delete"),
         ])
-        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, true, false, false, false, false, false, true, false])
+        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, false, true, false, false, false, false, false, true, false])
         let command: NSEvent.ModifierFlags = .command
         let shift: NSEvent.ModifierFlags = [.command, .shift]
         let option: NSEvent.ModifierFlags = [.command, .option]
         let commandItems = items.filter { $0.isSeparatorItem == false }
-        XCTAssertEqual(commandItems.map(\.keyEquivalent), ["b", "c", "d", "", "\u{F700}", "\u{F701}", "f", "\u{8}"])
-        XCTAssertEqual(commandItems.map(\.keyEquivalentModifierMask), [shift, shift, command, [], option, option, shift, command],
+        XCTAssertEqual(commandItems.map(\.keyEquivalent), ["b", "c", "v", "d", "", "\u{F700}", "\u{F701}", "f", "\u{8}"])
+        XCTAssertEqual(commandItems.map(\.keyEquivalentModifierMask), [shift, shift, shift, command, [], option, option, shift, command],
                        "The menu bar's shortcuts, shown in the row menu")
         let manual = [EntryRowActions.moveUpIdentifier, EntryRowActions.moveDownIdentifier]
         XCTAssertTrue(items.filter { $0.isSeparatorItem == false }.allSatisfy {
@@ -375,6 +396,7 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
         let (readOnly, _, _, readOnlyTree) = try await makeController(readOnly: true)
         XCTAssertEqual(identifiers(readOnly.contextMenuItems(forEntryID: readOnlyTree.work.entries[0].id)), [
             EntryRowActions.copyUsernameIdentifier, EntryRowActions.copyPasswordIdentifier,
+            EntryRowActions.autoTypeIdentifier,
         ])
         XCTAssertEqual(identifiers(readOnly.contextMenuItems(forEntryID: readOnlyTree.gone.id)), [])
     }

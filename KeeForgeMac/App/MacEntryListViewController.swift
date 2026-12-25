@@ -28,6 +28,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     private let showsResultCount: Bool
     private let loadFavicon: @MainActor (String) async -> PlatformImage?
     private let passwordCopyAction = EntrySecretAction()
+    private let autoType: MacAutoTypeController
     private let observation = MacObservation()
     private let noticeObservation = MacObservation()
     private let codeClock: MacVerificationCodeClock
@@ -51,7 +52,8 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         currentSession: @escaping @MainActor () -> DatabaseViewModel?,
         showsResultCount: Bool = MacEntryListViewController.isUITestingResultCountEnabled,
         codeClock: MacVerificationCodeClock = MacVerificationCodeClock(),
-        loadFavicon: @escaping @MainActor (String) async -> PlatformImage? = { await FaviconService.favicon(for: $0) }
+        loadFavicon: @escaping @MainActor (String) async -> PlatformImage? = { await FaviconService.favicon(for: $0) },
+        autoType: MacAutoTypeController = .shared
     ) {
         self.session = session
         self.presentation = presentation
@@ -59,6 +61,7 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         self.showsResultCount = showsResultCount
         self.codeClock = codeClock
         self.loadFavicon = loadFavicon
+        self.autoType = autoType
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -677,6 +680,10 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
             add(0, String(localized: "Copy Password"), EntryRowActions.copyPasswordIdentifier, #selector(copyRowPassword(_:)),
                 key: "c", modifiers: [.command, .shift])
         }
+        if isRecycled == false, session.sessionKey != nil {
+            add(0, autoType.commandTitle, EntryRowActions.autoTypeIdentifier, #selector(autoTypeRow(_:)),
+                key: "v", modifiers: [.command, .shift])
+        }
         if actions.canDuplicate {
             add(1, String(localized: "Duplicate"), EntryRowActions.duplicateIdentifier, #selector(duplicateEntry(_:)),
                 key: "d")
@@ -730,6 +737,10 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
         }
         let actions = EntryRowActions(entryID: entryID, session: session)
         switch menuItem.action {
+        case #selector(autoTypeRow(_:)):
+            let reason = session.entry(withID: entryID).map(session.autoTypeAvailability)?.unavailableReason
+            menuItem.toolTip = reason
+            return reason == nil
         case #selector(copyRowUsername(_:)): return actions.canCopyUsername
         case #selector(copyRowPassword(_:)): return actions.canCopyPassword && passwordCopyAction.isAuthenticating == false
         case #selector(duplicateEntry(_:)): return actions.canDuplicate
@@ -778,6 +789,11 @@ final class MacEntryListViewController: NSViewController, NSTableViewDataSource,
     @objc private func copyRowPassword(_ sender: NSMenuItem) {
         guard let entryID = validatedEntryID(sender) else { return }
         copyPassword(entryID: entryID)
+    }
+
+    @objc private func autoTypeRow(_ sender: NSMenuItem) {
+        guard let entryID = validatedEntryID(sender) else { return }
+        autoType.type(entryID: entryID, in: session)
     }
 
     /// Copies at once, unless the username's field references reach a protected

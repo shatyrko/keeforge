@@ -8,6 +8,8 @@ import SwiftUI
 @MainActor
 protocol MacQuickSearchPanelPresenting: AnyObject {
     var isPanelVisible: Bool { get }
+    /// The app the panel was opened over; nil when that was KeeForge itself.
+    var previousAppProcessID: pid_t? { get }
     var onToggleRequested: (() -> Void)? { get set }
     var onOpenAppRequested: (() -> Void)? { get set }
     var onQuitRequested: (() -> Void)? { get set }
@@ -93,6 +95,7 @@ final class MacQuickAccessController {
 
     @ObservationIgnored private let presenter: MacQuickSearchPanelPresenting
     @ObservationIgnored private let hotKey: MacHotKeyRegistering
+    @ObservationIgnored private let autoType: MacAutoTypeController
     @ObservationIgnored private let activateApp: @MainActor () -> Void
     @ObservationIgnored private let quitApp: @MainActor () -> Void
     @ObservationIgnored private var isStarted = false
@@ -100,6 +103,7 @@ final class MacQuickAccessController {
     init(
         presenter: MacQuickSearchPanelPresenting? = nil,
         hotKey: MacHotKeyRegistering = MacGlobalHotKey(),
+        autoType: MacAutoTypeController = .shared,
         activateApp: @escaping @MainActor () -> Void = {
             if NSApp.isHidden {
                 NSApp.unhide(nil)
@@ -121,6 +125,7 @@ final class MacQuickAccessController {
         self.searchModel = searchModel
         self.presenter = presenter ?? MacQuickSearchPanel(searchModel: searchModel)
         self.hotKey = hotKey
+        self.autoType = autoType
         self.activateApp = activateApp
         self.quitApp = quitApp
         isMenuBarItemEnabled = SettingsService.macMenuBarQuickAccessEnabled
@@ -145,6 +150,14 @@ final class MacQuickAccessController {
         }
         searchModel.onDismiss = { [weak self] in
             self?.presenter.hidePanel(restoringPreviousApp: true)
+        }
+        searchModel.onAutoType = { [weak self] entryID, session in
+            guard let self else { return }
+            autoType.type(
+                entryID: entryID, in: session, target: presenter.previousAppProcessID,
+                willSwitch: { [presenter] in presenter.hidePanel(restoringPreviousApp: false) },
+                didAbort: { [presenter] in presenter.hidePanel(restoringPreviousApp: $0) }
+            )
         }
         searchModel.onShowDatabase = { [weak self] databaseID in
             guard let self else { return false }
@@ -236,8 +249,8 @@ final class MacStatusItemMenu: NSObject {
 ///
 /// Non-activating so a search started from another app leaves that app
 /// frontmost: the panel takes the keyboard, and closing it hands nothing back
-/// because nothing was taken. Only the password copy activates KeeForge, for
-/// its authentication prompt, and the app the user came from is re-activated
+/// because nothing was taken. Only the password copy and Auto-Type activate
+/// KeeForge, for the authentication prompt, and the app the user came from is re-activated
 /// once the prompt ends, whether the copy landed or not.
 @MainActor
 final class MacQuickSearchPanel: NSObject, MacQuickSearchPanelPresenting {
@@ -265,6 +278,8 @@ final class MacQuickSearchPanel: NSObject, MacQuickSearchPanelPresenting {
         statusMenu.onOpenApp = { [weak self] in self?.onOpenAppRequested?() }
         statusMenu.onQuit = { [weak self] in self?.onQuitRequested?() }
     }
+
+    var previousAppProcessID: pid_t? { previousApp?.processIdentifier }
 
     var isPanelVisible: Bool {
         panel?.isVisible == true
@@ -470,7 +485,7 @@ final class MacQuickSearchPanel: NSObject, MacQuickSearchPanelPresenting {
     /// Arrow keys and ⌃P / ⌃N move the selection, Return copies (the password,
     /// or the user name when there is none), ⌘Return opens the entry in
     /// KeeForge, Escape closes, and the main window's ⇧⌘B / ⇧⌘C / ⇧⌘T copy one
-    /// field.
+    /// field and ⇧⌘V types the login.
     nonisolated static func command(for event: NSEvent) -> MacQuickSearchViewModel.Command? {
         let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
         switch Int(event.keyCode) {
@@ -492,6 +507,7 @@ final class MacQuickSearchPanel: NSObject, MacQuickSearchPanelPresenting {
         case ([.command, .shift], "b"): return .copy(.username)
         case ([.command, .shift], "c"): return .copy(.password)
         case ([.command, .shift], "t"): return .copy(.verificationCode)
+        case ([.command, .shift], "v"): return .autoType
         default: return nil
         }
     }

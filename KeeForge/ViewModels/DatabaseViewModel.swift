@@ -1701,11 +1701,13 @@ final class DatabaseViewModel {
     }
 
     /// Resolves through protected values too. Only for a disclosure that has
-    /// passed the session's device-owner gate.
-    func resolvingFieldReferencesIncludingProtectedValues(_ raw: String, in entry: KPEntry) -> String {
+    /// passed the session's device-owner gate. `date` is when a code or a date is for.
+    func resolvingFieldReferencesIncludingProtectedValues(
+        _ raw: String, in entry: KPEntry, date: Date = Date()
+    ) -> String {
         _ = contentRevision
         guard FieldReferenceResolver.containsPlaceholder(raw) else { return raw }
-        return currentFieldReferenceResolver().resolve(raw, for: entry, clearance: .protectedValues).value ?? raw
+        return currentFieldReferenceResolver().resolve(raw, for: entry, clearance: .protectedValues, date: date).value ?? raw
     }
 
     /// The entry's decrypted password with placeholders resolved; empty
@@ -1899,6 +1901,12 @@ final class DatabaseViewModel {
         return inherited.compactMap { tag in
             sources[tag].map { InheritedTagSource(tag: tag, groupID: $0.id, groupName: $0.name) }
         }
+    }
+
+    /// The groups an entry sits in, its own first and the root last. Empty for an unknown entry.
+    func enclosingGroups(forEntryID entryID: UUID) -> [KPGroup] {
+        guard let groupID = parentGroupID(forEntryID: entryID), let root = currentRootGroup else { return [] }
+        return (Self.groupChain(to: groupID, in: root) ?? []).reversed()
     }
 
     /// The groups from `root` down to `groupID`, both included.

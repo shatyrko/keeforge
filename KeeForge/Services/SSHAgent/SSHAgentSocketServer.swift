@@ -28,7 +28,13 @@ final class SSHAgentSocketServer: Sendable {
         let connection: LocalSocketServer.Connection
         let handler: SSHAgentRequestHandler
 
-        func receive(_ frame: Data) { connection.send(handler.response(to: frame)) }
+        func receive(_ frame: Data) {
+            connection.send(handler.response(
+                to: frame,
+                client: { connection.peerProcessID.map(SSHAgentClient.init(processID:)) },
+                isAbandoned: { connection.isPeerGone }
+            ))
+        }
         func connectionClosed() {}
     }
 }

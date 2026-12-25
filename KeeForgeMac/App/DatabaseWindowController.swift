@@ -40,6 +40,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
     private let enrollment: TOTPEnrollmentCoordinator
     private let passkeyImport: PasskeyImportCoordinator
     private let passwordCopyAction: EntrySecretAction
+    private let autoType: MacAutoTypeController
     private let requestClose: @MainActor (NSWindow) -> Void
     private var closeObserver: NSObjectProtocol?
     private var databaseExportTask: Task<Void, Never>?
@@ -84,6 +85,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         passwordCopyAction: EntrySecretAction = EntrySecretAction(),
         previewPanel: any MacPreviewPanelPresenting = MacSystemPreviewPanel(),
         largeType: MacLargeTypePanelController = .shared,
+        autoType: MacAutoTypeController = .shared,
         filePanels: MacFilePanels = MacFilePanels(),
         rememberKeyFile: @escaping @MainActor (URL, DatabaseReference) async -> Void = { _, _ in },
         requestClose: @escaping @MainActor (NSWindow) -> Void = { $0.performClose(nil) }
@@ -93,6 +95,7 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         self.rememberKeyFile = rememberKeyFile
         self.previewPanel = previewPanel
         self.largeType = largeType
+        self.autoType = autoType
         self.windowRegistry = windowRegistry
         self.enrollment = enrollment
         self.passkeyImport = passkeyImport
@@ -288,6 +291,11 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         guard let entryID = commandEntryID else { return }
         commands.copyVerificationCode(entryID: entryID, copy: copyFeedback.recording(.verificationCode, for: entryID))
     }
+    /// Types the login into the app that was in front before KeeForge.
+    @objc func autoTypeEntry(_ sender: Any?) {
+        guard let entryID = commandEntryID, commands.autoTypeAvailability != nil else { return }
+        autoType.type(entryID: entryID, in: session)
+    }
     /// The password through the reveal gate and its rechecks, then the app's Large Type panel over this window.
     @objc func showInLargeType(_ sender: Any?) {
         guard let entryID = commandEntryID else { return }
@@ -380,6 +388,11 @@ final class DatabaseWindowController: NSWindowController, NSMenuItemValidation {
         case #selector(copyPassword): return commands.canCopyPassword
         case #selector(copyURL): return commands.canCopyURL
         case #selector(copyVerificationCode): return commands.canCopyVerificationCode
+        case #selector(autoTypeEntry):
+            let availability = commands.autoTypeAvailability
+            item.title = autoType.commandTitle
+            item.toolTip = availability?.unavailableReason
+            return availability != nil && availability?.unavailableReason == nil
         case #selector(showInLargeType): return commands.canShowPasswordInLargeType
         case #selector(editEntry): return commands.canEditEntry
         case #selector(deleteSelection):

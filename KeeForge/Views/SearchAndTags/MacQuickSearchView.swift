@@ -106,7 +106,7 @@ struct MacQuickSearchView: View {
             Divider()
                 .padding(.horizontal, 12)
 
-            footer
+            footer(hasResult: results.isEmpty == false)
         }
         .onAppear(perform: focusSearchField)
         .onChange(of: model.presentationID) { _, _ in
@@ -295,21 +295,36 @@ struct MacQuickSearchView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private var footer: some View {
-        HStack(spacing: 16) {
+    private func footer(hasResult: Bool) -> some View {
+        HStack(spacing: 12) {
             Label {
                 Text("Copy")
             } icon: {
                 Text(verbatim: "↩")
             }
+            Button {
+                model.perform(.autoType)
+            } label: {
+                Label {
+                    Text("Auto-Type")
+                } icon: {
+                    Text(verbatim: "⇧⌘V")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(hasResult == false)
+            .accessibilityIdentifier("quick-search.auto-type")
             Label {
                 Text("Open in KeeForge")
             } icon: {
                 Text(verbatim: "⌘↩")
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .font(.system(size: 11))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

@@ -179,7 +179,9 @@ on the window presentation's `MacEntryHistorySession`, which closes on lock,
 content or selection changes. Database ▸ Password Generator (an `AppDelegate`
 action, enabled while the command-target database is unlocked) opens the app's
 one `MacPasswordGeneratorPanelController`, a utility `NSPanel` that closes when
-no database is unlocked. The sidebar renders
+no database is unlocked. Edit ▸ Auto-Type, the row
+menu's Auto-Type and ⇧⌘V in the quick search type the login into the app that was
+in front (`KeeForge/Services/AutoType/`). The sidebar renders
 `MacSidebarSnapshot` in a source-list `NSOutlineView` (Library, Groups, Tags and
 Recycle Bin headers, Tags keeping a caption row while there are none; the Recycle
 Bin section is a Deleted Entries row, which selects the bin group, then the
@@ -346,9 +348,11 @@ Setup:
 Key entries: KeeForge looks at an entry's attachments. If the entry has a
 `KeeAgent.settings` attachment (written by KeeAgent, KeePassXC, and Strongbox)
 whose location is an attachment, that attachment is the key; otherwise the first
-attachment that looks like a private key file is. The key must be an unencrypted
+attachment that looks like a private key file is. The key must be an
 OpenSSH private key, the format `ssh-keygen` has written by default since OpenSSH
-7.8: Ed25519, ECDSA P-256/P-384/P-521, or RSA. Passphrase-protected keys, PEM and
+7.8: Ed25519, ECDSA P-256/P-384/P-521, or RSA. If the key has a passphrase, the entry's
+password must be that passphrase, as in KeePassXC; Settings says when it does not open the key. Keys
+sealed with `chacha20-poly1305` or more than 2048 rounds, PEM and
 PKCS #8 files, and PuTTY `.ppk` files show as unsupported, and a key that KeePassXC
 reads from a file outside the database is not offered. The agent uses the key's comment, or the entry title when the key has
 none, as the comment `ssh-add -l` prints.
@@ -359,6 +363,11 @@ Verifying on a Mac, with one key turned on and the database unlocked:
 SSH_AUTH_SOCK="<path from Copy SSH Configuration>" ssh-add -l
 ssh -T git@github.com   # or any host that trusts the key
 ```
+
+KeeForge asks before each use of a key, over whatever app is in front; "Allow for 5
+Minutes" stops it asking for that key for a while, and Settings ▸ SSH Agent ▸ Ask before
+each use turns it off. An entry whose KeeAgent settings ask for a confirmation is asked
+for either way, and one whose settings turn off its use as an SSH key is not offered.
 
 `ssh-add -l` lists the key with the fingerprint Settings shows. Lock the database and
 both commands find no key; quit KeeForge or turn the agent off and they cannot reach

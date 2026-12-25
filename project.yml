@@ -147,8 +147,8 @@ targets:
       # MacLockMonitor.swift (lock
       # lifecycle), MacWindowCloseGuard.swift (window close), the menu bar
       # quick access pair MacQuickAccessController.swift / MacGlobalHotKey.swift,
-      # LocalSocketServer.swift, the SSH agent (Services/SSHAgent) and the
-      # browser bridge (Services/BrowserBridge) are macOS-only: members of
+      # LocalSocketServer.swift, the SSH agent (Services/SSHAgent), Auto-Type
+      # (Services/AutoType) and the browser bridge (Services/BrowserBridge) are macOS-only: members of
       # KeeForgeMac, excluded here.
       - path: KeeForge/App
         excludes: ["README.md", "AGENTS.md"]
@@ -166,6 +166,7 @@ targets:
           - "AppSupport/MacGlobalHotKey.swift"
           - "AppSupport/LocalSocketServer.swift"
           - "SSHAgent/*.swift"
+          - "AutoType/*.swift"
           - "BrowserBridge/*.swift"
       - path: KeeForge/ViewModels
         excludes: ["README.md", "AGENTS.md"]

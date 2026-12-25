@@ -114,7 +114,7 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
     func testOversizedKeeAgentSettingsAreNotRead() throws {
         var settings = Self.keeAgentSettings(selectedType: "attachment", attachmentName: "id_ed25519")
         settings.append(Data(repeating: 0, count: KeeAgentSettings.maximumLength))
-        XCTAssertNil(KeeAgentSettings.keyAttachmentName(in: settings))
+        XCTAssertNil(KeeAgentSettings(settings))
 
         let handler = makeHandler([
             source("Server", [
@@ -127,6 +127,64 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
 
         XCTAssertEqual(identities.map(\.blob), [Keys.rsa.publicKeyData])
+    }
+
+    /// KeeAgent writes UTF-16 with or without a byte order mark, KeePassXC UTF-8;
+    /// a declaration that names the other encoding does not matter.
+    func testKeeAgentSettingsAreReadInEveryEncodingTheyComeIn() throws {
+        let document = """
+        <?xml version="1.0" encoding="utf-16"?>
+        <EntrySettings>
+          <AllowUseOfSshKey>false</AllowUseOfSshKey>
+          <UseConfirmConstraintWhenAdding>true</UseConfirmConstraintWhenAdding>
+          <Location><SelectedType>attachment</SelectedType><AttachmentName>id_“ключ”</AttachmentName></Location>
+        </EntrySettings>
+        """
+        let encodings: [String.Encoding] = [.utf8, .utf16, .utf16LittleEndian, .utf16BigEndian]
+        for encoding in encodings {
+            for text in [document, document.replacingOccurrences(of: "utf-16", with: "UTF-8")] {
+                let settings = try XCTUnwrap(KeeAgentSettings(try XCTUnwrap(text.data(using: encoding))), "\(encoding)")
+                XCTAssertEqual(settings.keyAttachmentName, "id_“ключ”")
+                XCTAssertFalse(settings.allowsUse)
+                XCTAssertTrue(settings.asksForConfirmation)
+            }
+        }
+        let empty = try XCTUnwrap(KeeAgentSettings(Data("<EntrySettings/>".utf8)))
+        XCTAssertTrue(empty.allowsUse, "Only an explicit false withholds a key the user chose here")
+        XCTAssertFalse(empty.asksForConfirmation)
+    }
+
+    func testAnEntryWhoseKeeAgentSettingsForbidItsUseIsNotOffered() throws {
+        let forbidden = Data("<EntrySettings><AllowUseOfSshKey>false</AllowUseOfSshKey></EntrySettings>".utf8)
+        let handler = makeHandler([
+            source("Off", ["id_ed25519": Keys.ed25519.fileData, KeeAgentSettings.attachmentName: forbidden]),
+            source("On", ["id_ecdsa": Keys.ecdsaP256.fileData]),
+        ])
+
+        let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
+
+        XCTAssertEqual(identities.map(\.blob), [Keys.ecdsaP256.publicKeyData])
+        XCTAssertEqual(handler.response(to: Self.signRequest(for: Keys.ed25519.publicKeyData, flags: 0)), Self.failure)
+    }
+
+    // MARK: - Approval
+
+    func testASignatureNeedsApprovalAndListingDoesNot() throws {
+        let asking = Data("<EntrySettings><UseConfirmConstraintWhenAdding>true</UseConfirmConstraintWhenAdding></EntrySettings>".utf8)
+        let offered = source("Laptop", ["id": Keys.ed25519.fileData, KeeAgentSettings.attachmentName: asking])
+        let asked = OSAllocatedUnfairLock(initialState: [SSHAgentApprovalRequest]())
+        let handler = SSHAgentRequestHandler(keySources: { [offered] }, keyCache: SSHAgentKeyCache(), approve: { request, _ in
+            asked.withLock { $0.append(request) }
+            return false
+        })
+
+        XCTAssertEqual(try Self.identities(in: handler.response(to: Self.requestIdentities)).count, 1)
+        XCTAssertTrue(asked.withLock { $0.isEmpty })
+
+        XCTAssertEqual(handler.response(to: Self.signRequest(for: Keys.ed25519.publicKeyData, flags: 0)), Self.failure)
+        let request = try XCTUnwrap(asked.withLock { $0.first })
+        XCTAssertEqual(request.entryID, offered.entryID)
+        XCTAssertTrue(request.entryAsksForConfirmation)
     }
 
     // MARK: - Signing
@@ -240,7 +298,7 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let cache = SSHAgentKeyCache()
         let offered = source("Laptop", ["id_ed25519": Keys.ed25519.fileData])
         let planted = try SSHAgentKey(privateKeyFile: Keys.ecdsaP256.fileData)
-        cache.store(planted, for: offered, privateKeyFile: Keys.ed25519.fileData, generation: cache.generation)
+        cache.store(.key(planted), for: offered, privateKeyFile: Keys.ed25519.fileData, generation: cache.generation)
         let handler = SSHAgentRequestHandler(keySources: { [offered] }, keyCache: cache)
 
         let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
@@ -254,10 +312,10 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let offered = source("Server", ["id_ed25519": Keys.ed25519.fileData], id: entryID)
         let handler = SSHAgentRequestHandler(keySources: { [offered] }, keyCache: cache)
         _ = handler.response(to: Self.requestIdentities)
-        XCTAssertNotNil(cache.key(for: offered, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNotNil(cache.content(for: offered, privateKeyFile: Keys.ed25519.fileData))
 
         let replaced = source("Server", ["id_ecdsa": Keys.ecdsaP256.fileData], id: entryID)
-        XCTAssertNil(cache.key(for: replaced, privateKeyFile: Keys.ecdsaP256.fileData), "Another file is another key")
+        XCTAssertNil(cache.content(for: replaced, privateKeyFile: Keys.ecdsaP256.fileData), "Another file is another key")
         cache.keep(only: [replaced])
         XCTAssertTrue(cache.isEmpty, "The old private key must leave memory when its attachment changes")
         let afterLock = SSHAgentKeySource(
@@ -266,13 +324,13 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
             attachments: offered.attachments,
             lease: SSHAgentLease(session: offered.lease.session, lockCycleID: offered.lease.lockCycleID + 1)
         )
-        XCTAssertNil(cache.key(for: afterLock, privateKeyFile: Keys.ed25519.fileData), "A later lock cycle starts over")
+        XCTAssertNil(cache.content(for: afterLock, privateKeyFile: Keys.ed25519.fileData), "A later lock cycle starts over")
 
         // Replacing the attachment makes the next request parse the new file.
         let replacing = SSHAgentRequestHandler(keySources: { [replaced] }, keyCache: cache)
         let identities = try Self.identities(in: replacing.response(to: Self.requestIdentities))
         XCTAssertEqual(identities.map(\.blob), [Keys.ecdsaP256.publicKeyData])
-        XCTAssertNil(cache.key(for: offered, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNil(cache.content(for: offered, privateKeyFile: Keys.ed25519.fileData))
     }
 
     func testKeysOfEntriesNoLongerOfferedLeaveTheCache() {
@@ -282,13 +340,13 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let offered = OSAllocatedUnfairLock(initialState: [kept, dropped])
         let handler = SSHAgentRequestHandler(keySources: { offered.withLock { $0 } }, keyCache: cache)
         _ = handler.response(to: Self.requestIdentities)
-        XCTAssertNotNil(cache.key(for: dropped, privateKeyFile: Keys.rsaWrittenByCryptography.fileData))
+        XCTAssertNotNil(cache.content(for: dropped, privateKeyFile: Keys.rsaWrittenByCryptography.fileData))
 
         offered.withLock { $0 = [kept] }
         _ = handler.response(to: Self.requestIdentities)
 
-        XCTAssertNotNil(cache.key(for: kept, privateKeyFile: Keys.ed25519.fileData))
-        XCTAssertNil(cache.key(for: dropped, privateKeyFile: Keys.rsaWrittenByCryptography.fileData))
+        XCTAssertNotNil(cache.content(for: kept, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNil(cache.content(for: dropped, privateKeyFile: Keys.rsaWrittenByCryptography.fileData))
 
         offered.withLock { $0 = [] }
         _ = handler.response(to: Self.requestIdentities)
@@ -312,6 +370,83 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         XCTAssertTrue(cache.isEmpty)
     }
 
+    // MARK: - Keys with a passphrase
+
+    func testAKeyWithAPassphraseIsListedAndSignsWithIt() throws {
+        let sealed = try sealedSource(passphrase: Keys.unicodePassphrase)
+        let handler = makeHandler([sealed])
+
+        let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
+        XCTAssertEqual(identities.map(\.blob), [Keys.sealedCTR.publicKeyData])
+        XCTAssertEqual(identities.map(\.comment), [Keys.sealedCTR.comment])
+
+        let signed = handler.response(to: Self.signRequest(for: Keys.sealedCTR.publicKeyData, flags: 0))
+        XCTAssertEqual(signed.first, SSHAgentRequestHandler.MessageType.signResponse.rawValue)
+    }
+
+    func testAKeyWithAWrongPassphraseIsNotOffered() throws {
+        let handler = makeHandler([try sealedSource(passphrase: "wrong"), source("Laptop", ["id": Keys.ed25519.fileData])])
+
+        let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
+
+        XCTAssertEqual(identities.map(\.blob), [Keys.ed25519.publicKeyData])
+        XCTAssertEqual(handler.response(to: Self.signRequest(for: Keys.sealedCTR.publicKeyData, flags: 0)), Self.failure)
+    }
+
+    /// The cache holds only ciphertext under the session key, and it is what a later request opens.
+    func testAnOpenedKeyIsKeptEncryptedUnderTheSessionKey() throws {
+        let cache = SSHAgentKeyCache()
+        let sealed = try sealedSource(passphrase: Keys.unicodePassphrase)
+        let handler = SSHAgentRequestHandler(keySources: { [sealed] }, keyCache: cache)
+        _ = handler.response(to: Self.requestIdentities)
+
+        guard case .sealedPrivateSection(let value)? = cache.content(for: sealed, privateKeyFile: Keys.sealedCTR.fileData) else {
+            return XCTFail("Expected the opened private section to be cached encrypted")
+        }
+        let section = try value.decryptData(using: try XCTUnwrap(sealed.passphrase).sessionKey)
+        XCTAssertNotNil(section.range(of: Data("ssh-ed25519".utf8)))
+        XCTAssertNil(value.sealedData.range(of: Data("ssh-ed25519".utf8)))
+
+        // With a passphrase that would no longer open the file, only the cached section can answer.
+        var later = sealed
+        let sessionKey = try XCTUnwrap(sealed.passphrase).sessionKey
+        later.passphrase = SSHAgentPassphrase(value: try .encrypt("wrong", using: sessionKey), sessionKey: sessionKey)
+        let key = try cache.openedKey(for: later, privateKeyFile: Keys.sealedCTR.fileData, generation: cache.generation) { false }
+        XCTAssertEqual(key.publicKeyBlob, Keys.sealedCTR.publicKeyData)
+    }
+
+    func testARejectedPassphraseIsNotTriedAgain() throws {
+        let cache = SSHAgentKeyCache()
+        let sealed = try sealedSource(passphrase: "wrong")
+        let file = Keys.sealedCTR.fileData
+        XCTAssertThrowsError(try cache.openedKey(for: sealed, privateKeyFile: file, generation: cache.generation) { false })
+
+        // A second derivation would be cancelled, not refused.
+        XCTAssertThrowsError(try cache.openedKey(for: sealed, privateKeyFile: file, generation: cache.generation) { true }) {
+            XCTAssertEqual($0 as? SSHAgentKeyError, .wrongPassphrase)
+        }
+    }
+
+    /// A lock lands while the passphrase is being worked through: nothing is kept.
+    func testOpeningStopsWhenTheSessionsKeysAreDropped() throws {
+        let cache = SSHAgentKeyCache()
+        let sealed = try sealedSource(passphrase: Keys.unicodePassphrase)
+        let handler = SSHAgentRequestHandler(keySources: {
+            cache.removeAll(forSession: sealed.lease.session)
+            return [sealed]
+        }, keyCache: cache)
+
+        XCTAssertEqual(try Self.identities(in: handler.response(to: Self.requestIdentities)).count, 0)
+        XCTAssertTrue(cache.isEmpty)
+    }
+
+    private func sealedSource(passphrase: String) throws -> SSHAgentKeySource {
+        let sessionKey = SymmetricKey(size: .bits256)
+        var sealed = source("Vault", ["id_ed25519": Keys.sealedCTR.fileData])
+        sealed.passphrase = SSHAgentPassphrase(value: try .encrypt(passphrase, using: sessionKey), sessionKey: sessionKey)
+        return sealed
+    }
+
     // MARK: - Several sessions
 
     /// Copies of one database share entry UUIDs; each session's key is kept
@@ -326,13 +461,13 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
 
         XCTAssertEqual(identities.map(\.blob), [Keys.ed25519.publicKeyData, Keys.ecdsaP256.publicKeyData])
-        XCTAssertNotNil(cache.key(for: first, privateKeyFile: Keys.ed25519.fileData))
-        XCTAssertNotNil(cache.key(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
+        XCTAssertNotNil(cache.content(for: first, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNotNil(cache.content(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
 
         cache.removeAll(forSession: first.lease.session)
 
-        XCTAssertNil(cache.key(for: first, privateKeyFile: Keys.ed25519.fileData))
-        XCTAssertNotNil(cache.key(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
+        XCTAssertNil(cache.content(for: first, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNotNil(cache.content(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
     }
 
     /// A key two sessions offer is listed once. Signing takes whichever
@@ -383,8 +518,8 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
 
         XCTAssertEqual(identities.map(\.blob), [Keys.ed25519.publicKeyData, Keys.ecdsaP256.publicKeyData])
-        XCTAssertNil(cache.key(for: first, privateKeyFile: Keys.ed25519.fileData))
-        XCTAssertNotNil(cache.key(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
+        XCTAssertNil(cache.content(for: first, privateKeyFile: Keys.ed25519.fileData))
+        XCTAssertNotNil(cache.content(for: second, privateKeyFile: Keys.ecdsaP256.fileData))
     }
 
     // MARK: - Refused requests

@@ -97,6 +97,7 @@ Apple renames some of these, and KeeForge follows Apple:
 | read-only | schreibgeschützt | lecture seule | solo lectura | sola lettura | только чтение | 読み取り専用 | 只读 | 唯讀 |
 | clipboard | Zwischenablage | presse-papiers | portapapeles | appunti | буфер обмена | クリップボード | 剪贴板 | 剪貼板 |
 | screen capture | Bildschirmaufnahme | capture d'écran | captura de pantalla | acquisizione dello schermo | запись экрана | 画面キャプチャ | 屏幕捕捉 | 螢幕擷取 |
+| Auto-Type (typing a login into another app; not AutoFill) | Auto-Type | saisie automatique | autoescritura | digitazione automatica | автоввод | 自動タイプ | 自动键入 | 自動鍵入 |
 | SSH agent | SSH-Agent | agent SSH | agente SSH | agente SSH | SSH-агент | SSH エージェント | SSH 代理 | SSH 代理程式 |
 
 ## AutoFill, Passkeys, and Codes

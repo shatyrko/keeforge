@@ -21,6 +21,7 @@ final class AppDelegate: NSResponder, NSApplicationDelegate, NSMenuItemValidatio
                                                on: self?.settingsWindowController?.window)
     }
     private let macSSHAgent = MacSSHAgentController()
+    private let sshAgentPrompt = MacSSHAgentPromptPanelController()
     private let appAppearance = MacAppAppearance()
     private(set) lazy var windowCoordinator: MacWindowCoordinator = {
         let options = MacWindowLaunchOptions(arguments: ProcessInfo.processInfo.arguments)
@@ -83,7 +84,10 @@ final class AppDelegate: NSResponder, NSApplicationDelegate, NSMenuItemValidatio
         macWindowCloseGuard.start()
         macQuickAccess.sessionForDatabase = { sessionStore.session(for: $0) }
         macQuickAccess.start()
+        MacAutoTypeController.shared.onNotice = MacAutoTypeAlerts.show
+        MacAutoTypeController.shared.start()
         macSSHAgent.sessionsProvider = { sessionStore.openSessions }
+        macSSHAgent.approvals.presenter = { [sshAgentPrompt] in sshAgentPrompt.present($0, answer: $1) }
         macSSHAgent.start()
         macBrowserBridge.sessionsProvider = { sessionStore.openSessions }
         let browserBridgePrompts = MacBrowserBridgePrompts(source: macBrowserBridge,

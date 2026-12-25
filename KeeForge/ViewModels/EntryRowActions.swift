@@ -9,6 +9,7 @@ struct EntryRowActions {
     static let copyUsernameIdentifier = "entry-row.copy-username-context"
     static let copyPasswordIdentifier = "entry-row.copy-password-context"
     static let copyVerificationCodeIdentifier = "entry-row.copy-code-context"
+    static let autoTypeIdentifier = "entry-row.auto-type-context"
     static let duplicateIdentifier = "entry-row.duplicate-context"
     static let restoreIdentifier = "entry-row.restore-context"
     static let restoreToGroupIdentifier = "entry-row.restore-to-group-context"

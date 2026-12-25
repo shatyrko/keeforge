@@ -8,7 +8,11 @@ import Observation
 struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
     enum Status: Sendable, Equatable {
         case supported(algorithm: String, fingerprint: String)
-        case passphraseProtected
+        /// Sealed with a passphrase that the entry's password is not.
+        case passphraseRejected
+        case unsupportedEncryption
+        /// The entry's `KeeAgent.settings` turns off its use as an SSH key.
+        case useNotAllowed
         case unsupported
     }
 
@@ -22,15 +26,24 @@ struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
     }
 
     /// `nil` when the entry has no attachment that looks like a private key.
-    init?(source: SSHAgentKeySource) {
+    /// Only a key with a passphrase, which is slow to open, goes through `cache`.
+    init?(source: SSHAgentKeySource, cache: SSHAgentKeyCache = SSHAgentKeyCache(), generation: Int = 0) {
         guard let file = source.privateKeyFile else { return nil }
         id = source.entryID
         title = source.entryTitle
+        guard source.isUseAllowed else {
+            status = .useNotAllowed
+            return
+        }
         do {
-            let key = try SSHAgentKey(privateKeyFile: file)
+            let key = source.passphrase == nil
+                ? try SSHAgentKey(privateKeyFile: file)
+                : try cache.openedKey(for: source, privateKeyFile: file, generation: generation) { Task.isCancelled }
             status = .supported(algorithm: key.algorithm.displayName, fingerprint: key.fingerprint)
-        } catch SSHAgentKeyError.passphraseProtected {
-            status = .passphraseProtected
+        } catch SSHAgentKeyError.passphraseProtected, SSHAgentKeyError.wrongPassphrase {
+            status = .passphraseRejected
+        } catch SSHAgentKeyError.unsupportedEncryption {
+            status = .unsupportedEncryption
         } catch {
             status = .unsupported
         }
@@ -57,6 +70,14 @@ final class MacSSHAgentController {
             guard oldValue != isEnabled else { return }
             SettingsService.setMacSSHAgentEnabled(isEnabled, in: defaults)
             apply()
+        }
+    }
+
+    /// On by default. An entry whose `KeeAgent.settings` wants a confirmation is asked for either way.
+    var asksBeforeEachUse: Bool {
+        didSet {
+            guard oldValue != asksBeforeEachUse else { return }
+            SettingsService.setMacSSHAgentAsksBeforeEachUse(asksBeforeEachUse, in: defaults)
         }
     }
 
@@ -100,6 +121,8 @@ final class MacSSHAgentController {
     private let defaults: UserDefaults
     private let notificationCenter: NotificationCenter
     @ObservationIgnored private let keyCache: SSHAgentKeyCache
+    /// Its `presenter` is the app's confirmation; without one every request that has to ask is denied.
+    @ObservationIgnored let approvals: MacSSHAgentApprovals
     /// Per session, the lease whose end `keyCache` is being watched for.
     @ObservationIgnored private var watchedLeases: [ObjectIdentifier: SSHAgentLease] = [:]
     @ObservationIgnored private var server: SSHAgentSocketServer?
@@ -129,15 +152,32 @@ final class MacSSHAgentController {
         defaults: UserDefaults = .standard,
         notificationCenter: NotificationCenter = .default,
         keyCache: SSHAgentKeyCache = SSHAgentKeyCache(),
+        approvals: MacSSHAgentApprovals? = nil,
         sessionsProvider: @escaping SessionsProvider = { [] }
     ) {
         self.socketPath = socketPath
         self.defaults = defaults
         self.notificationCenter = notificationCenter
         self.keyCache = keyCache
+        self.approvals = approvals ?? MacSSHAgentApprovals()
         self.sessionsProvider = sessionsProvider
         isEnabled = SettingsService.macSSHAgentEnabled(in: defaults)
+        asksBeforeEachUse = SettingsService.macSSHAgentAsksBeforeEachUse(in: defaults)
         selectedEntryIDs = SettingsService.macSSHAgentSelectedEntryIDs(in: defaults)
+        self.approvals.asksBeforeEachUse = { [weak self] in self?.asksBeforeEachUse ?? true }
+        self.approvals.databaseName = { [weak self] in self?.databaseName(offering: $0) }
+    }
+
+    /// The name of the database that still offers the key of a request, under the lease it was made with.
+    private func databaseName(offering request: SSHAgentApprovalRequest) -> String? {
+        guard isEnabled,
+              let session = sessionsProvider().first(where: { ObjectIdentifier($0) == request.lease.session }),
+              session.state == .unlocked,
+              session.isLockPending == false,
+              session.lockCycleID == request.lease.lockCycleID,
+              isSelected(entryID: request.entryID, inDatabase: session.databaseReference.id)
+        else { return nil }
+        return session.databaseReference.displayName
     }
 
     /// The `~/.ssh/config` lines that point every host at this agent.
@@ -257,15 +297,22 @@ final class MacSSHAgentController {
     }
 
     /// Every live entry of `session` whose attachments include a private key,
-    /// supported or not, sorted by title. Keys are parsed off the main actor.
+    /// supported or not, sorted by title. Keys are parsed off the main actor,
+    /// until the calling task is cancelled.
     func candidates(in session: DatabaseViewModel) async -> [MacSSHAgentCandidate] {
         guard session.state == .unlocked else { return [] }
         let lease = SSHAgentLease(session: ObjectIdentifier(session), lockCycleID: session.lockCycleID)
+        emptyKeyCacheWhenLeaseEnds(lease, of: session)
+        let generation = keyCache.generation
         let sources = session.allEntries.compactMap { Self.keySource(for: $0, in: session, lease: lease) }
-        return await Task.detached(priority: .userInitiated) {
-            sources.compactMap(MacSSHAgentCandidate.init(source:))
-                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        }.value
+        return await Self.candidates(from: sources, cache: keyCache, generation: generation)
+    }
+
+    private nonisolated static func candidates(
+        from sources: [SSHAgentKeySource], cache: SSHAgentKeyCache, generation: Int
+    ) async -> [MacSSHAgentCandidate] {
+        sources.compactMap { MacSSHAgentCandidate(source: $0, cache: cache, generation: generation) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     private func apply() {
@@ -278,7 +325,9 @@ final class MacSSHAgentController {
         let handler = SSHAgentRequestHandler(keySources: { [weak self] in
             guard let self else { return [] }
             return Self.onMainActor { self.keySources() }
-        }, keyCache: keyCache)
+        }, keyCache: keyCache, approve: { [approvals] request, isAbandoned in
+            approvals.decide(request, isAbandoned: isAbandoned)
+        })
         let server = SSHAgentSocketServer(path: socketPath, handler: handler)
         do {
             try server.start()
@@ -298,6 +347,7 @@ final class MacSSHAgentController {
         server = nil
         unavailability = nil
         keyCache.removeAll()
+        approvals.denyAll()
     }
 
     /// `queue: nil` runs the handler inside the post, on the main thread
@@ -321,7 +371,22 @@ final class MacSSHAgentController {
             session.attachmentBytes(for: attachment).map { SSHAgentAttachment(name: attachment.name, data: $0) }
         }
         guard attachments.isEmpty == false else { return nil }
-        return SSHAgentKeySource(entryID: entry.id, entryTitle: entry.title, attachments: attachments, lease: lease)
+        var source = SSHAgentKeySource(entryID: entry.id, entryTitle: entry.title, attachments: attachments, lease: lease)
+        source.passphrase = passphrase(of: entry, for: source, in: session)
+        return source
+    }
+
+    /// Like KeePassXC, the entry's password is its key's passphrase; a field
+    /// reference in it is resolved. Read only for a key that needs one.
+    private static func passphrase(
+        of entry: KPEntry, for source: SSHAgentKeySource, in session: DatabaseViewModel
+    ) -> SSHAgentPassphrase? {
+        guard let sessionKey = session.sessionKey,
+              let file = source.privateKeyFile,
+              (try? SSHAgentKeyFile(file))?.isEncrypted == true,
+              let value = try? EncryptedValue.encrypt(session.resolvedPassword(for: entry), using: sessionKey)
+        else { return nil }
+        return SSHAgentPassphrase(value: value, sessionKey: sessionKey)
     }
 
     /// Runs `body` on the main actor from a socket thread, or inline when a

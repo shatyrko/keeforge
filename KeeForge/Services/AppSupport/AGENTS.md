@@ -64,7 +64,7 @@
 - The quick-search panel is a non-activating `NSPanel` with `canBecomeMain == false`: it is not a registered database host and extends no inactivity deadline. It holds no entry data and no session, only the focused database's ID. It searches that one database and shows its locked or no-database state rather than falling back to another open database; results and actions carry their database ID.
 - Every panel close goes through `MacQuickSearchViewModel.panelDidHide()`, which decides whether the search is kept for the next opening. Do not clear or keep the query anywhere else.
 - The panel is outside `ScreenProtectionService`'s key-window sweep, so it sets its own `sharingType` from Block Screen Capture.
-- Only the password copy activates KeeForge (LocalAuthentication needs the active app); the previous app is re-activated when the prompt ends, however it ends.
+- Only the password copy and Auto-Type activate KeeForge (LocalAuthentication needs the active app); the previous app is re-activated when the prompt ends, however it ends.
 - The panel's key monitor leaves every key to the field while an input method is composing (`isComposingText(in:)`), because those keys confirm and cancel candidates.
 - The global shortcut uses Carbon `RegisterEventHotKey`, the only public API that works sandboxed without the Accessibility permission. Registration fails rather than taking a combination another app holds.
 

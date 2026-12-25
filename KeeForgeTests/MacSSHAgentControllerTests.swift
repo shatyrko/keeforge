@@ -345,7 +345,7 @@ final class MacSSHAgentControllerTests: XCTestCase {
         personal.lockRequest(force: true)
 
         XCTAssertFalse(cache.holdsKeys(forSession: ObjectIdentifier(personal)))
-        XCTAssertNotNil(cache.key(for: workSource, privateKeyFile: Keys.rsa.fileData), "The other database's parsed key stays")
+        XCTAssertNotNil(cache.content(for: workSource, privateKeyFile: Keys.rsa.fileData), "The other database's parsed key stays")
         XCTAssertEqual(try Self.identities(in: handler.response(to: Self.requestIdentities)), [Keys.rsa.publicKeyData])
     }
 
@@ -510,8 +510,58 @@ final class MacSSHAgentControllerTests: XCTestCase {
             .supported(algorithm: "RSA 2048", fingerprint: Keys.rsa.fingerprint),
             .supported(algorithm: "Ed25519", fingerprint: Keys.ed25519.fingerprint),
             .unsupported,
-            .passphraseProtected,
+            .passphraseRejected,
         ])
+    }
+
+    /// The entry's password is the key's passphrase, also through a field reference.
+    func testAKeyWithAPassphraseOpensWithTheEntrysPassword() async throws {
+        let sealedID = UUID(), referringID = UUID(), wrongID = UUID()
+        let session = try await makeUnlockedSession { key in
+            func entry(_ id: UUID, _ title: String, _ password: String) -> KPEntry {
+                KPEntry(id: id, title: title, password: (try? .encrypt(password, using: key)) ?? .empty,
+                        attachments: [KPAttachment(name: "id_sealed", ref: 5)])
+            }
+            return [
+                entry(sealedID, "Sealed A", Keys.unicodePassphrase),
+                entry(referringID, "Sealed B", "{REF:P@I:\(sealedID.kdbxHexString)}"),
+                entry(wrongID, "Sealed C", "wrong"),
+            ]
+        }
+        let cache = SSHAgentKeyCache()
+        let controller = try makeController(keyCache: cache)
+
+        let candidates = await controller.candidates(in: session).filter { $0.title.hasPrefix("Sealed") }
+
+        let supported = MacSSHAgentCandidate.Status.supported(algorithm: "Ed25519", fingerprint: Keys.sealedCTR.fingerprint)
+        XCTAssertEqual(candidates.map(\.status), [supported, supported, .passphraseRejected])
+
+        controller.isEnabled = true
+        controller.setSelected(true, entryID: sealedID, inDatabase: session.databaseReference.id)
+        controller.setSelected(true, entryID: wrongID, inDatabase: session.databaseReference.id)
+        controller.start()
+        let answer = try await Self.exchange([Self.requestIdentities], at: controller.socketPath)
+        XCTAssertEqual(try Self.identities(in: try XCTUnwrap(answer.first)), [Keys.sealedCTR.publicKeyData])
+        XCTAssertFalse(cache.isEmpty)
+
+        session.lockRequest(force: true)
+        XCTAssertTrue(cache.isEmpty, "The opened key leaves with the lock")
+    }
+
+    func testListingKeysAfterALockLeavesNothingInTheCache() async throws {
+        let sealedID = UUID()
+        let session = try await makeUnlockedSession { key in
+            [KPEntry(id: sealedID, title: "Sealed", password: (try? .encrypt(Keys.unicodePassphrase, using: key)) ?? .empty,
+                     attachments: [KPAttachment(name: "id_sealed", ref: 5)])]
+        }
+        let cache = SSHAgentKeyCache()
+        let controller = try makeController(keyCache: cache)
+        _ = await controller.candidates(in: session)
+        XCTAssertFalse(cache.isEmpty)
+
+        session.lockRequest(force: true)
+
+        XCTAssertTrue(cache.isEmpty)
     }
 
     func testLockedSessionHasNoCandidates() async throws {
@@ -590,6 +640,91 @@ final class MacSSHAgentControllerTests: XCTestCase {
         let locked = try await Self.exchange([Self.requestIdentities, Self.signRequest(for: Keys.ed25519.publicKeyData)], at: path)
         XCTAssertEqual(try Self.identities(in: locked[0]), [])
         XCTAssertEqual(locked[1], Self.failure)
+    }
+
+    // MARK: - Confirmation
+
+    func testAskingBeforeEachUseIsOnByDefaultAndPersists() throws {
+        let defaults = try XCTUnwrap(defaults)
+        let first = MacSSHAgentController(socketPath: "/tmp/unused", defaults: defaults)
+        XCTAssertTrue(first.asksBeforeEachUse)
+
+        first.asksBeforeEachUse = false
+
+        XCTAssertFalse(MacSSHAgentController(socketPath: "/tmp/unused", defaults: defaults).asksBeforeEachUse)
+    }
+
+    /// `ssh-keygen` waits for the answer, is named in the confirmation, and
+    /// gets a signature only after Allow; a lock answers for the user.
+    func testOpenSSHWaitsForTheConfirmation() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil)
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: "/usr/bin/ssh-keygen"))
+        let session = try await makeUnlockedSession()
+        let controller = try makeController()
+        controller.asksBeforeEachUse = true
+        var prompts: [MacSSHAgentPrompt] = []
+        var isShowing = false
+        var respond: @MainActor (@MainActor (MacSSHAgentPrompt.Answer) -> Void) -> Void = { $0(.allow) }
+        controller.approvals.presenter = { prompt, answer in
+            isShowing = prompt != nil
+            guard let prompt else { return }
+            prompts.append(prompt)
+            respond(answer)
+        }
+        controller.setSelected(true, entryID: ed25519EntryID, inDatabase: session.databaseReference.id)
+        controller.isEnabled = true
+        controller.start()
+        let socketPath = controller.socketPath
+        let directory = try XCTUnwrap(socketDirectory)
+        let publicKeyFile = directory.appendingPathComponent("key.pub").path
+        try Data("ssh-ed25519 \(Keys.ed25519.publicKeyBlob)\n".utf8).write(to: URL(fileURLWithPath: publicKeyFile))
+        func sign(_ name: String) async throws -> Int32 {
+            let message = directory.appendingPathComponent(name)
+            try Keys.message.write(to: message)
+            return try await Self.runTool(
+                "/usr/bin/ssh-keygen", ["-Y", "sign", "-U", "-f", publicKeyFile, "-n", "keeforge-test", message.path],
+                socketPath: socketPath
+            ).status
+        }
+
+        let allowed = try await sign("allowed.txt")
+        XCTAssertEqual(allowed, 0)
+        XCTAssertEqual(prompts.first?.keyTitle, "Laptop")
+        XCTAssertEqual(prompts.first?.client?.programName, "ssh-keygen")
+
+        respond = { $0(.deny) }
+        let denied = try await sign("denied.txt")
+        XCTAssertNotEqual(denied, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("denied.txt.sig").path))
+
+        respond = { _ in session.lockRequest(force: true) }
+        let locked = try await sign("locked.txt")
+        XCTAssertNotEqual(locked, 0)
+        XCTAssertEqual(prompts.count, 3)
+        XCTAssertFalse(isShowing, "The lock takes the confirmation away")
+    }
+
+    /// The client gave up (Ctrl-C) while the confirmation was up.
+    func testAConfirmationIsWithdrawnWhenItsClientDisconnects() async throws {
+        let session = try await makeUnlockedSession()
+        let controller = try makeController()
+        controller.asksBeforeEachUse = true
+        var isShowing = false
+        controller.approvals.presenter = { prompt, _ in isShowing = prompt != nil }
+        controller.setSelected(true, entryID: ed25519EntryID, inDatabase: session.databaseReference.id)
+        controller.isEnabled = true
+        controller.start()
+        let descriptor = try SSHAgentTestClient.connect(at: controller.socketPath)
+        var framed = SSHWireWriter()
+        framed.writeString(Self.signRequest(for: Keys.ed25519.publicKeyData))
+        try SSHAgentTestClient.send(framed.data, on: descriptor)
+        for _ in 0 ..< 300 where isShowing == false { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isShowing)
+
+        close(descriptor)
+
+        for _ in 0 ..< 300 where isShowing { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(isShowing)
     }
 
     /// The agent against OpenSSH's own tools instead of this suite's client:
@@ -923,13 +1058,16 @@ final class MacSSHAgentControllerTests: XCTestCase {
     private static let requestIdentities = Data([SSHAgentRequestHandler.MessageType.requestIdentities.rawValue])
     private static let failure = Data([SSHAgentRequestHandler.MessageType.failure.rawValue])
 
-    private func makeUnlockedSession() async throws -> DatabaseViewModel {
+    private func makeUnlockedSession(
+        adding extraEntries: @escaping @Sendable (SymmetricKey) -> [KPEntry] = { _ in [] }
+    ) async throws -> DatabaseViewModel {
         let pool = [
             Keys.ed25519.fileData,
             Keys.rsa.fileData,
             Keys.ed25519PassphraseProtected.fileData,
             Data(Keys.rsaTraditionalPEM.utf8),
             Data("plain notes".utf8),
+            Keys.sealedCTR.fileData,
         ]
         let entries = [
             KPEntry(id: ed25519EntryID, title: "Laptop", attachments: [KPAttachment(name: "id_ed25519", ref: 0)]),
@@ -943,12 +1081,13 @@ final class MacSSHAgentControllerTests: XCTestCase {
         let session = DatabaseViewModel(
             databaseReference: try TestDatabaseSupport.makeReference(for: url),
             reloadOperation: { reference, _ in
-                DatabaseViewModel.ReloadedDatabase(
+                let sessionKey = SymmetricKey(size: .bits256)
+                return DatabaseViewModel.ReloadedDatabase(
                     reference: reference,
-                    rootGroup: KPGroup(name: "Root", entries: entries),
+                    rootGroup: KPGroup(name: "Root", entries: entries + extraEntries(sessionKey)),
                     meta: KPMeta(),
                     formatVersion: .kdbx4(minor: 1),
-                    sessionKey: SymmetricKey(size: .bits256),
+                    sessionKey: sessionKey,
                     openTimeSHA512: Data("injected-tree-hash".utf8),
                     binaryPool: BinaryPool(rawFields: pool.map { Data([0x01]) + $0 })
                 )
@@ -974,6 +1113,8 @@ final class MacSSHAgentControllerTests: XCTestCase {
             keyCache: keyCache,
             sessionsProvider: { [weak self] in self?.sessions ?? [] }
         )
+        // Tests about confirmations turn it back on; the default is checked on its own.
+        controller.asksBeforeEachUse = false
         self.controller = controller
         return controller
     }

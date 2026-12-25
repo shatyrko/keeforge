@@ -31,6 +31,7 @@ enum SettingsService {
         static let browserBridgeEnabled = "KeeForge.browserBridgeEnabled"
         static let browserBridgePairings = "KeeForge.browserBridgePairings"
         static let macSSHAgentEnabled = "KeeForge.macSSHAgentEnabled"
+        static let macSSHAgentAsksBeforeEachUse = "KeeForge.macSSHAgentAsksBeforeEachUse"
         static let macSSHAgentSelectedEntryIDs = "KeeForge.macSSHAgentSelectedEntryIDs"
     }
 
@@ -606,6 +607,15 @@ enum SettingsService {
 
     static func setMacSSHAgentEnabled(_ isEnabled: Bool, in defaults: UserDefaults) {
         defaults.set(isEnabled, forKey: Key.macSSHAgentEnabled)
+    }
+
+    /// On by default: any program of the user can ask the agent for a signature.
+    static func macSSHAgentAsksBeforeEachUse(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: Key.macSSHAgentAsksBeforeEachUse) as? Bool ?? true
+    }
+
+    static func setMacSSHAgentAsksBeforeEachUse(_ asks: Bool, in defaults: UserDefaults) {
+        defaults.set(asks, forKey: Key.macSSHAgentAsksBeforeEachUse)
     }
 
     /// Entry IDs the agent serves, keyed by `DatabaseReference.id`.

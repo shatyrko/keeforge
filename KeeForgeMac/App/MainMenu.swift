@@ -59,6 +59,7 @@ enum MainMenu {
         add(String(localized: "Copy Password"), #selector(DatabaseWindowController.copyPassword), key: "c", modifiers: [.command, .shift], to: edit)
         add(String(localized: "Copy URL"), #selector(DatabaseWindowController.copyURL), key: "u", modifiers: [.command, .shift], to: edit)
         add(String(localized: "Copy Verification Code"), #selector(DatabaseWindowController.copyVerificationCode), key: "t", modifiers: [.command, .shift], to: edit)
+        add(String(localized: "Auto-Type"), #selector(DatabaseWindowController.autoTypeEntry), key: "v", modifiers: [.command, .shift], to: edit)
         edit.addItem(.separator())
         add(String(localized: "Edit Entry"), #selector(DatabaseWindowController.editEntry), key: "e", to: edit)
         add(String(localized: "Duplicate"), #selector(DatabaseWindowController.duplicateSelectedEntry), key: "d", to: edit)

@@ -484,6 +484,58 @@
         }
       }
     },
+    "“%@” wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ möchte sich mit diesem Schlüssel aus %2$@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» quiere iniciar sesión con esta clave de %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » veut se connecter avec cette clé de %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” vuole accedere con questa chiave di %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」が、%2$@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» запрашивает вход с этим ключом из базы %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”想要使用 %2$@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」想要使用 %2$@ 中的此金鑰登入。"
+          }
+        }
+      }
+    },
     "“%@” will be removed from KeeForge, including its cached copy and saved biometric key." : {
       "localizations" : {
         "de" : {
@@ -532,6 +584,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」將從 KeeForge 中移除，包括其快取副本和已儲存的生物辨識金鑰。"
+          }
+        }
+      }
+    },
+    "“%@”, started from %@, wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“, gestartet von %2$@, möchte sich mit diesem Schlüssel aus %3$@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@», iniciado desde %2$@, quiere iniciar sesión con esta clave de %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ », lancé depuis %2$@, veut se connecter avec cette clé de %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”, avviato da %2$@, vuole accedere con questa chiave di %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ から起動された「%1$@」が、%3$@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» (запущено из %2$@) запрашивает вход с этим ключом из базы %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %2$@ 启动的“%1$@”想要使用 %3$@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 %2$@ 啟動的「%1$@」想要使用 %3$@ 中的此金鑰登入。"
           }
         }
       }
@@ -6612,6 +6716,58 @@
         }
       }
     },
+    "A program wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Programm möchte sich mit diesem Schlüssel aus %@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programa quiere iniciar sesión con esta clave de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programme veut se connecter avec cette clé de %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programma vuole accedere con questa chiave di %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムが、%@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Программа запрашивает вход с этим ключом из базы %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个程序想要使用 %@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某個程式想要使用 %@ 中的此金鑰登入。"
+          }
+        }
+      }
+    },
     "Abandoning this key-file preference recovery disables local writes. It does not change the database master key. Keep any snapshots and unsaved edits you need, then remove and add the database again." : {
       "localizations" : {
         "de" : {
@@ -9346,6 +9502,162 @@
         }
       }
     },
+    "Allow for 5 Minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Minuten erlauben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir 5 minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser 5 minutes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti per 5 minuti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 分間許可"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить на 5 минут"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 5 分钟"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 5 分鐘"
+          }
+        }
+      }
+    },
+    "Allow it only if you just started something that signs in over SSH." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube es nur, wenn du gerade etwas gestartet hast, das sich über SSH anmeldet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permítelo solo si acabas de iniciar algo que se conecta por SSH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N'autorisez que si vous venez de lancer une connexion SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentilo solo se hai appena avviato qualcosa che accede tramite SSH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH でサインインする操作を開始した直後の場合にだけ許可してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешайте, только если вы сами только что начали вход по SSH."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当你刚刚启动了通过 SSH 登录的操作时才允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在你剛剛啟動了透過 SSH 登入的操作時才允許。"
+          }
+        }
+      }
+    },
+    "Allow KeeForge to Type?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge das Tippen erlauben?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que KeeForge escriba?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser KeeForge à saisir ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a KeeForge di digitare?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge にタイプを許可しますか？"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить KeeForge вводить текст?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 KeeForge 键入？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 KeeForge 鍵入？"
+          }
+        }
+      }
+    },
     "Allow only if your browser shows the same code. A paired browser can see the titles and user names of logins for the sites it asks about, can fill a password after you confirm, and can ask you to save a new login." : {
       "localizations" : {
         "de" : {
@@ -10658,6 +10970,58 @@
         }
       }
     },
+    "Ask before each use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor jeder Verwendung fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar antes de cada uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander avant chaque utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi prima di ogni utilizzo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用のたびに確認"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать перед каждым использованием"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次使用前询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次使用前詢問"
+          }
+        }
+      }
+    },
     "Ask for the master password:" : {
       "localizations" : {
         "de" : {
@@ -11440,6 +11804,266 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動鎖定："
+          }
+        }
+      }
+    },
+    "Auto-Type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoescritura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisie automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitazione automatica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動タイプ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоввод"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动键入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動鍵入"
+          }
+        }
+      }
+    },
+    "Auto-Type into %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoescritura en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisie automatique dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitazione automatica in %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に自動タイプ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоввод в %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动键入到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動鍵入到 %@"
+          }
+        }
+      }
+    },
+    "Auto-Type is turned off for this entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type ist für diesen Eintrag deaktiviert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autoescritura está desactivada para esta entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La saisie automatique est désactivée pour cette entrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La digitazione automatica è disattivata per questa voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリでは自動タイプがオフになっています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоввод для этой записи выключен."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目已关闭自动键入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目已關閉自動鍵入。"
+          }
+        }
+      }
+    },
+    "Auto-Type is turned off for this entry’s group." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type ist für die Gruppe dieses Eintrags deaktiviert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autoescritura está desactivada para el grupo de esta entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La saisie automatique est désactivée pour le groupe de cette entrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La digitazione automatica è disattivata per il gruppo di questa voce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリのグループでは自動タイプがオフになっています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоввод для группы этой записи выключен."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目所在的群组已关闭自动键入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目所在的群組已關閉自動鍵入。"
+          }
+        }
+      }
+    },
+    "Auto-Type presses the keys of a login in another app, and macOS asks for your permission first. Turn on KeeForge in System Settings > Privacy & Security > Accessibility, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type drückt die Tasten einer Anmeldung in einer anderen App. macOS verlangt dafür zuerst deine Erlaubnis. Aktiviere KeeForge in den Systemeinstellungen unter „Datenschutz & Sicherheit“ > „Bedienungshilfen“ und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autoescritura pulsa las teclas de un inicio de sesión en otra app, y macOS pide antes tu permiso. Activa KeeForge en Ajustes del Sistema, en «Privacidad y seguridad» > «Accesibilidad», e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La saisie automatique frappe les touches d’un identifiant dans une autre app, et macOS demande d’abord votre autorisation. Activez KeeForge dans Réglages Système, sous « Confidentialité et sécurité » > « Accessibilité », puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La digitazione automatica preme i tasti di un login in un'altra app e macOS chiede prima il tuo permesso. Abilita KeeForge in Impostazioni di Sistema, in Privacy e sicurezza > Accessibilità, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動タイプは別の App でログインのキーを押すため、macOS では事前に許可が必要です。「システム設定」の「プライバシーとセキュリティ」>「アクセシビリティ」で KeeForge を有効にしてから、もう一度お試しください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоввод нажимает клавиши логина в другом приложении, и macOS сначала требует вашего разрешения. Включите KeeForge в Системных настройках в разделе «Конфиденциальность и безопасность» > «Универсальный доступ» и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动键入会在其他 App 中按键输入登录信息，macOS 需要先获得你的许可。请在“系统设置”的“隐私与安全性”>“辅助功能”中启用 KeeForge，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動鍵入會在其他 App 中按鍵輸入登入資訊，macOS 需要先取得你的許可。請在「系統設定」的「隱私權與安全性」>「輔助使用」中啟用 KeeForge，然後重試。"
           }
         }
       }
@@ -17525,6 +18149,58 @@
         }
       }
     },
+    "Click the field to type into in the other app, then come back to KeeForge and choose Auto-Type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke in der anderen App in das Feld, in das getippt werden soll, kehre dann zu KeeForge zurück und wähle Auto-Type."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en el campo de la otra app donde se debe escribir, vuelve a KeeForge y elige Autoescritura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur le champ à remplir dans l’autre app, puis revenez à KeeForge et choisissez Saisie automatique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic sul campo in cui digitare nell'altra app, poi torna a KeeForge e scegli Digitazione automatica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の App でタイプ先のフィールドをクリックしてから KeeForge に戻り、「自動タイプ」を選んでください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щёлкните поле для ввода в другом приложении, затем вернитесь в KeeForge и выберите «Автоввод»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在其他 App 中点按要键入的字段，然后回到 KeeForge 并选取“自动键入”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在其他 App 中按一下要鍵入的欄位，然後回到 KeeForge 並選擇「自動鍵入」。"
+          }
+        }
+      }
+    },
     "Click to record a shortcut with ⌘, ⌥ or ⌃; Escape cancels." : {
       "localizations" : {
         "de" : {
@@ -19545,6 +20221,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在資料庫詳細資訊中確認所需的金鑰檔案偏好設定。資料庫主金鑰維持不變。"
+          }
+        }
+      }
+    },
+    "Confirmation:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätigung:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmación:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmation :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferma:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтверждение:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認："
           }
         }
       }
@@ -21781,6 +22509,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法附加照片"
+          }
+        }
+      }
+    },
+    "Couldn’t Auto-Type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-Type nicht möglich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido usar la autoescritura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisie automatique impossible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitazione automatica non riuscita"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動タイプできませんでした"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось выполнить автоввод"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法自动键入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法自動鍵入"
           }
         }
       }
@@ -42442,6 +43222,58 @@
         }
       }
     },
+    "KeeForge asks before a program signs in with a key. You can allow a key for 5 minutes at a time. An entry set to confirm in KeePassXC or KeeAgent is always asked for." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge fragt, bevor sich ein Programm mit einem Schlüssel anmeldet. Du kannst einen Schlüssel für jeweils 5 Minuten erlauben. Bei Einträgen, die in KeePassXC oder KeeAgent eine Bestätigung verlangen, wird immer gefragt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge pregunta antes de que un programa inicie sesión con una clave. Puedes permitir una clave durante 5 minutos cada vez. Siempre se pregunta por las entradas que piden confirmación en KeePassXC o KeeAgent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge demande avant qu'un programme se connecte avec une clé. Vous pouvez autoriser une clé pour 5 minutes à la fois. Une entrée réglée sur confirmation dans KeePassXC ou KeeAgent fait toujours l'objet d'une demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge chiede prima che un programma acceda con una chiave. Puoi consentire una chiave per 5 minuti alla volta. Per le voci impostate su conferma in KeePassXC o KeeAgent viene sempre chiesto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムが鍵を使ってサインインする前に KeeForge が確認します。鍵は一度に 5 分間許可できます。KeePassXC または KeeAgent で確認が必要に設定されたエントリは常に確認します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge спрашивает, прежде чем программа войдёт с помощью ключа. Ключ можно разрешить на 5 минут. Для записей, которым в KeePassXC или KeeAgent задано подтверждение, запрос появляется всегда."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程序使用密钥登录前，KeeForge 会先询问。你可以每次允许一个密钥 5 分钟。在 KeePassXC 或 KeeAgent 中设为需要确认的条目始终会询问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程式使用金鑰登入前，KeeForge 會先詢問。你可以每次允許一個金鑰 5 分鐘。在 KeePassXC 或 KeeAgent 中設為需要確認的項目一律會詢問。"
+          }
+        }
+      }
+    },
     "KeeForge can no longer reach this browser’s folder" : {
       "localizations" : {
         "de" : {
@@ -42542,6 +43374,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KeeForge 現在可以開啟較舊的 KeePass 3.1 保險庫以及使用 Twofish 保護的資料庫，並在儲存時保留其原始加密方式。"
+          }
+        }
+      }
+    },
+    "KeeForge can’t open this key’s encryption. Set its passphrase again with ssh-keygen -p." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge kann die Verschlüsselung dieses Schlüssels nicht öffnen. Lege seine Passphrase mit ssh-keygen -p neu fest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge no puede abrir el cifrado de esta clave. Vuelve a definir su frase de contraseña con ssh-keygen -p."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne peut pas ouvrir le chiffrement de cette clé. Redéfinissez sa phrase secrète avec ssh-keygen -p."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non può aprire la crittografia di questa chiave. Reimposta la sua passphrase con ssh-keygen -p."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge はこの鍵の暗号化方式を開けません。ssh-keygen -p でパスフレーズを設定し直してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge не может открыть шифрование этого ключа. Задайте его парольную фразу заново с помощью ssh-keygen -p."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 无法打开此密钥的加密方式。请使用 ssh-keygen -p 重新设置其密码短语。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 無法開啟此金鑰的加密方式。請使用 ssh-keygen -p 重新設定其密碼片語。"
           }
         }
       }
@@ -45904,54 +46788,54 @@
         }
       }
     },
-    "KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA keys without a passphrase." : {
+    "KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA. A key with a passphrase needs it as the entry’s password." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge bietet die OpenSSH-Privatschlüssel-Anhänge von Einträgen an: Ed25519-, ECDSA- oder RSA-Schlüssel ohne Passphrase."
+            "value" : "KeeForge bietet die OpenSSH-Privatschlüssel-Anhänge von Einträgen an: Ed25519, ECDSA oder RSA. Bei einem Schlüssel mit Passphrase muss sie das Passwort des Eintrags sein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge ofrece los adjuntos de clave privada OpenSSH de las entradas: claves Ed25519, ECDSA o RSA sin frase de contraseña."
+            "value" : "KeeForge ofrece los adjuntos de clave privada OpenSSH de las entradas: Ed25519, ECDSA o RSA. Si una clave tiene frase de contraseña, esta debe ser la contraseña de la entrada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge propose les pièces jointes de clé privée OpenSSH des entrées : clés Ed25519, ECDSA ou RSA sans phrase secrète."
+            "value" : "KeeForge propose les pièces jointes de clé privée OpenSSH des entrées : Ed25519, ECDSA ou RSA. Si une clé a une phrase secrète, celle-ci doit être le mot de passe de l'entrée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge offre gli allegati con chiave privata OpenSSH delle voci: chiavi Ed25519, ECDSA o RSA senza passphrase."
+            "value" : "KeeForge offre gli allegati con chiave privata OpenSSH delle voci: Ed25519, ECDSA o RSA. Se una chiave ha una passphrase, deve essere la password della voce."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge はエントリに添付された OpenSSH 秘密鍵（パスフレーズなしの Ed25519、ECDSA、RSA 鍵）を提供します。"
+            "value" : "KeeForge はエントリに添付された OpenSSH 秘密鍵（Ed25519、ECDSA、RSA）を提供します。パスフレーズ付きの鍵では、エントリのパスワードをそのパスフレーズにしてください。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge предлагает вложения записей с закрытыми ключами OpenSSH: ключи Ed25519, ECDSA или RSA без парольной фразы."
+            "value" : "KeeForge предлагает вложения записей с закрытыми ключами OpenSSH: Ed25519, ECDSA или RSA. Если у ключа есть парольная фраза, она должна быть паролем записи."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 提供条目中的 OpenSSH 私钥附件：不带密码短语的 Ed25519、ECDSA 或 RSA 密钥。"
+            "value" : "KeeForge 提供条目中的 OpenSSH 私钥附件：Ed25519、ECDSA 或 RSA。如果密钥带有密码短语，条目的密码必须是该密码短语。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 提供項目中的 OpenSSH 私密金鑰附件：不含密碼片語的 Ed25519、ECDSA 或 RSA 金鑰。"
+            "value" : "KeeForge 提供項目中的 OpenSSH 私密金鑰附件：Ed25519、ECDSA 或 RSA。如果金鑰有密碼片語，項目的密碼必須是該密碼片語。"
           }
         }
       }
@@ -46160,6 +47044,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次開啟資料庫時，KeeForge 都會重新整理快取副本；自動填寫僅使用快取副本。"
+          }
+        }
+      }
+    },
+    "KeeForge Still Can’t Type" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge kann noch nicht tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge sigue sin poder escribir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne peut toujours pas saisir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non può ancora digitare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge はまだタイプできません"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge всё ещё не может вводить текст"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 仍无法键入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 仍無法鍵入"
           }
         }
       }
@@ -47583,58 +48519,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金鑰所在資料庫："
-          }
-        }
-      }
-    },
-    "Keys protected by a passphrase are not supported." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einer Passphrase geschützte Schlüssel werden nicht unterstützt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se admiten claves protegidas con una frase de contraseña."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les clés protégées par une phrase de passe ne sont pas prises en charge."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le chiavi protette da passphrase non sono supportate."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "パスフレーズで保護された鍵には対応していません。"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключи, защищённые парольной фразой, не поддерживаются."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持受密码短语保护的密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支援受密碼片語保護的金鑰。"
           }
         }
       }
@@ -57317,6 +58201,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同時開啟多個資料庫"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes del Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages Système"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni di Sistema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定を開く"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Системные настройки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開系統設定"
           }
         }
       }
@@ -79132,6 +80068,58 @@
         }
       }
     },
+    "The database locked when KeeForge left the front. Nothing was typed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datenbank wurde gesperrt, als KeeForge den Vordergrund verließ. Es wurde nichts getippt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de datos se ha bloqueado cuando KeeForge ha dejado el primer plano. No se ha escrito nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La base de données s’est verrouillée quand KeeForge a quitté le premier plan. Rien n’a été saisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il database si è bloccato quando KeeForge ha lasciato il primo piano. Non è stato digitato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge が最前面でなくなったときにデータベースがロックされました。何もタイプされませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "База данных заблокировалась, когда KeeForge ушёл с переднего плана. Ничего не введено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 离开最前面时数据库已锁定。未键入任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 離開最前面時資料庫已鎖定。未鍵入任何內容。"
+          }
+        }
+      }
+    },
     "The database nests its groups or data too deeply to open." : {
       "localizations" : {
         "de" : {
@@ -79655,6 +80643,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "項目的目前內容會保留為新的歷史記錄版本，因此你可以復原此操作。"
+          }
+        }
+      }
+    },
+    "The entry’s password does not open this key. Set it to the key’s passphrase." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort des Eintrags öffnet diesen Schlüssel nicht. Setze es auf die Passphrase des Schlüssels."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña de la entrada no abre esta clave. Cámbiala por la frase de contraseña de la clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe de l'entrée n'ouvre pas cette clé. Remplacez-le par la phrase secrète de la clé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password della voce non apre questa chiave. Impostala sulla passphrase della chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エントリのパスワードではこの鍵を開けません。鍵のパスフレーズに設定してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль записи не открывает этот ключ. Укажите в нём парольную фразу ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条目的密码无法打开此密钥。请将其设为密钥的密码短语。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目的密碼無法開啟此金鑰。請將其設為金鑰的密碼片語。"
           }
         }
       }
@@ -80460,6 +81500,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新的主金鑰已上傳，但本機副本無法更新。雲端檔案現在需要新的主金鑰。"
+          }
+        }
+      }
+    },
+    "The other app did not come to the front. Nothing was typed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die andere App kam nicht in den Vordergrund. Es wurde nichts getippt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La otra app no ha pasado al primer plano. No se ha escrito nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autre app n’est pas passée au premier plan. Rien n’a été saisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'altra app non è passata in primo piano. Non è stato digitato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の App が最前面に来ませんでした。何もタイプされませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое приложение не вышло на передний план. Ничего не введено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他 App 未切换到最前面。未键入任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他 App 未切換到最前面。未鍵入任何內容。"
           }
         }
       }
@@ -85366,6 +86458,58 @@
         }
       }
     },
+    "This entry has no username or password to type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Eintrag hat weder Benutzername noch Passwort zum Tippen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta entrada no tiene nombre de usuario ni contraseña que escribir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette entrée n’a ni nom d’utilisateur ni mot de passe à saisir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa voce non ha né nome utente né password da digitare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリにはタイプするユーザ名もパスワードもありません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этой записи нет ни имени пользователя, ни пароля для ввода."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目没有可键入的用户名或密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目沒有可鍵入的使用者名稱或密碼。"
+          }
+        }
+      }
+    },
     "This entry has no website address to download an icon from. Add one to the entry first." : {
       "localizations" : {
         "de" : {
@@ -85622,6 +86766,214 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此項目將被立即移除，且無法從 KeeForge 回復。"
+          }
+        }
+      }
+    },
+    "This entry’s Auto-Type sequence has a brace without its pair. Nothing was typed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Auto-Type-Sequenz dieses Eintrags fehlt zu einer Klammer das Gegenstück. Es wurde nichts getippt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La secuencia de autoescritura de esta entrada tiene una llave sin su pareja. No se ha escrito nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séquence de saisie automatique de cette entrée contient une accolade sans sa paire. Rien n’a été saisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sequenza di digitazione automatica di questa voce ha una parentesi graffa senza la sua coppia. Non è stato digitato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリの自動タイプシーケンスに対になっていない波かっこがあります。何もタイプされませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В последовательности автоввода этой записи есть непарная фигурная скобка. Ничего не введено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目的自动键入序列中有未配对的大括号。未键入任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目的自動鍵入序列中有未配對的大括號。未鍵入任何內容。"
+          }
+        }
+      }
+    },
+    "This entry’s Auto-Type sequence has a part KeeForge can’t type: %@. Nothing was typed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Auto-Type-Sequenz dieses Eintrags enthält einen Teil, den KeeForge nicht tippen kann: %@. Es wurde nichts getippt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La secuencia de autoescritura de esta entrada tiene una parte que KeeForge no puede escribir: %@. No se ha escrito nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La séquence de saisie automatique de cette entrée contient un élément que KeeForge ne peut pas saisir : %@. Rien n’a été saisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sequenza di digitazione automatica di questa voce ha una parte che KeeForge non può digitare: %@. Non è stato digitato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリの自動タイプシーケンスに KeeForge がタイプできない部分があります：%@。何もタイプされませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В последовательности автоввода этой записи есть часть, которую KeeForge не может ввести: %@. Ничего не введено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目的自动键入序列中有 KeeForge 无法键入的部分：%@。未键入任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目的自動鍵入序列中有 KeeForge 無法鍵入的部分：%@。未鍵入任何內容。"
+          }
+        }
+      }
+    },
+    "This entry’s Auto-Type text is too long. Nothing was typed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Auto-Type-Text dieses Eintrags ist zu lang. Es wurde nichts getippt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto de autoescritura de esta entrada es demasiado largo. No se ha escrito nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte de saisie automatique de cette entrée est trop long. Rien n’a été saisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo di digitazione automatica di questa voce è troppo lungo. Non è stato digitato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリの自動タイプのテキストが長すぎます。何もタイプされませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст автоввода этой записи слишком длинный. Ничего не введено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目的自动键入文本过长。未键入任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目的自動鍵入文字過長。未鍵入任何內容。"
+          }
+        }
+      }
+    },
+    "This entry’s KeeAgent settings do not allow its use as an SSH key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KeeAgent-Einstellungen dieses Eintrags erlauben seine Verwendung als SSH-Schlüssel nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ajustes de KeeAgent de esta entrada no permiten usarla como clave SSH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages KeeAgent de cette entrée n'autorisent pas son utilisation comme clé SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le impostazioni KeeAgent di questa voce non ne consentono l'uso come chiave SSH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリの KeeAgent 設定では、SSH 鍵としての使用が許可されていません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки KeeAgent этой записи не разрешают использовать её как ключ SSH."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目的 KeeAgent 设置不允许将其用作 SSH 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目的 KeeAgent 設定不允許將其用作 SSH 金鑰。"
           }
         }
       }
@@ -89146,6 +90498,58 @@
         }
       }
     },
+    "Turn on KeeForge in System Settings > Privacy & Security > Accessibility. If it is already on there, the permission belongs to an earlier version: remove KeeForge from the list, add it again, then reopen KeeForge." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere KeeForge in den Systemeinstellungen unter „Datenschutz & Sicherheit“ > „Bedienungshilfen“. Ist es dort bereits aktiviert, gehört die Berechtigung zu einer früheren Version: Entferne KeeForge aus der Liste, füge es wieder hinzu und öffne KeeForge neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa KeeForge en Ajustes del Sistema, en «Privacidad y seguridad» > «Accesibilidad». Si ya está activado, el permiso pertenece a una versión anterior: quita KeeForge de la lista, vuelve a añadirlo y abre KeeForge de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez KeeForge dans Réglages Système, sous « Confidentialité et sécurité » > « Accessibilité ». S’il y est déjà activé, l’autorisation appartient à une version antérieure : retirez KeeForge de la liste, ajoutez-le de nouveau, puis rouvrez KeeForge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abilita KeeForge in Impostazioni di Sistema, in Privacy e sicurezza > Accessibilità. Se è già abilitato, il permesso appartiene a una versione precedente: rimuovi KeeForge dall'elenco, aggiungilo di nuovo e riapri KeeForge."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「システム設定」の「プライバシーとセキュリティ」>「アクセシビリティ」で KeeForge を有効にしてください。すでに有効な場合、その許可は以前のバージョンのものです。リストから KeeForge を削除して追加し直し、KeeForge を開き直してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите KeeForge в Системных настройках в разделе «Конфиденциальность и безопасность» > «Универсальный доступ». Если он там уже включён, разрешение относится к предыдущей версии: удалите KeeForge из списка, добавьте его снова и заново откройте KeeForge."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”的“隐私与安全性”>“辅助功能”中启用 KeeForge。如果已经启用，则该权限属于较早的版本：请从列表中移除 KeeForge，重新添加，然后重新打开 KeeForge。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」的「隱私權與安全性」>「輔助使用」中啟用 KeeForge。如果已經啟用，則該權限屬於較早的版本：請從列表中移除 KeeForge，重新加入，然後重新打開 KeeForge。"
+          }
+        }
+      }
+    },
     "Turn on Settings → SSH Agent so `ssh`, `git`, and other tools can use the SSH keys in your unlocked database. Keys stop working as soon as the database locks, and none are written to disk." : {
       "localizations" : {
         "de" : {
@@ -89350,6 +90754,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鍵入快速鍵…"
+          }
+        }
+      }
+    },
+    "Type this login into another app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Anmeldung in eine andere App tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir este inicio de sesión en otra app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir cet identifiant dans une autre app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitare questo login in un'altra app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このログインを別の App にタイプ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ввести этот логин в другом приложении"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此登录信息键入其他 App"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將此登入資訊鍵入其他 App"
           }
         }
       }
@@ -91719,54 +93175,54 @@
         }
       }
     },
-    "Unsupported key format. Use an OpenSSH private key without a passphrase." : {
+    "Unsupported key format. Use an OpenSSH private key." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht unterstütztes Schlüsselformat. Verwende einen privaten OpenSSH-Schlüssel ohne Passphrase."
+            "value" : "Nicht unterstütztes Schlüsselformat. Verwende einen privaten OpenSSH-Schlüssel."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formato de clave no compatible. Usa una clave privada OpenSSH sin frase de contraseña."
+            "value" : "Formato de clave no compatible. Usa una clave privada OpenSSH."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Format de clé non pris en charge. Utilisez une clé privée OpenSSH sans phrase de passe."
+            "value" : "Format de clé non pris en charge. Utilisez une clé privée OpenSSH."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formato della chiave non supportato. Usa una chiave privata OpenSSH senza passphrase."
+            "value" : "Formato della chiave non supportato. Usa una chiave privata OpenSSH."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この鍵の形式には対応していません。パスフレーズのない OpenSSH 秘密鍵を使用してください。"
+            "value" : "この鍵の形式には対応していません。OpenSSH 秘密鍵を使用してください。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Неподдерживаемый формат ключа. Используйте закрытый ключ OpenSSH без парольной фразы."
+            "value" : "Неподдерживаемый формат ключа. Используйте закрытый ключ OpenSSH."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不支持的密钥格式。请使用不带密码短语的 OpenSSH 私钥。"
+            "value" : "不支持的密钥格式。请使用 OpenSSH 私钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不支援的金鑰格式。請使用不含密碼片語的 OpenSSH 私密金鑰。"
+            "value" : "不支援的金鑰格式。請使用 OpenSSH 私密金鑰。"
           }
         }
       }
@@ -93183,6 +94639,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用密碼"
+          }
+        }
+      }
+    },
+    "Use the SSH key “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-Schlüssel „%@“ verwenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar la clave SSH «%@»?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la clé SSH « %@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usare la chiave SSH “%@”?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 鍵「%@」を使用しますか？"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать ключ SSH «%@»?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 SSH 密钥“%@”？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 SSH 金鑰「%@」？"
           }
         }
       }

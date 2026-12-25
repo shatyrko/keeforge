@@ -3510,7 +3510,7 @@ final class DatabaseViewModelTests: XCTestCase {
 
         XCTAssertEqual(
             vm.collectionCounts,
-            DatabaseCollectionCounts(allEntries: 3, verificationCodes: 1, tags: 2, recycleBin: 2)
+            DatabaseCollectionCounts(allEntries: 3, logins: 3, verificationCodes: 1, tags: 2, recycleBin: 2)
         )
     }
 

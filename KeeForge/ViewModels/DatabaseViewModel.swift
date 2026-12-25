@@ -829,8 +829,12 @@ final class DatabaseViewModel {
     private var groupEntryCounts: [UUID: Int] = [:]
     private var searchIndex = EntrySearchIndex(includesProtectedFields: true)
     /// Every entry outside the recycle bin, in tree order. Unlike
-    /// `searchIndex` it keeps entries in groups hidden from search.
+    /// `searchIndex` it keeps entries in groups hidden from search. Entries
+    /// that define a type are in neither.
     private var liveEntries: [KPEntry] = []
+    private(set) var entryTypeCatalog = EntryTypeCatalog()
+    /// `EntryTypeCatalog.typeID(of:)` of each live entry that has one.
+    private var entryTypeIDs: [UUID: String] = [:]
     /// Groups below the visible root, outside the recycle bin.
     private var liveGroupCount = 0
     /// Live (non-recycled) entries carrying each distinct tag, in tree order.
@@ -1809,6 +1813,18 @@ final class DatabaseViewModel {
         return liveEntries
     }
 
+    /// The type of a live entry; nil without one.
+    func entryTypeID(ofEntry entryID: UUID) -> String? {
+        _ = contentRevision
+        return entryTypeIDs[entryID]
+    }
+
+    /// How many live entries each type has, by its id.
+    var entryTypeCounts: [String: Int] {
+        _ = contentRevision
+        return entryTypeIDs.values.reduce(into: [:]) { $0[$1, default: 0] += 1 }
+    }
+
     /// `allEntries` narrowed to the ones that generate a verification code.
     var verificationCodeEntries: [KPEntry] {
         allEntries.filter { $0.totpConfig != nil }
@@ -1835,6 +1851,7 @@ final class DatabaseViewModel {
         let recycleBin = recycleBinGroup
         return DatabaseCollectionCounts(
             allEntries: allEntries.count,
+            logins: allEntries.count - entryTypeIDs.count,
             verificationCodes: allEntries.reduce(0) { $0 + ($1.totpConfig == nil ? 0 : 1) },
             passkeys: allEntries.reduce(0) { $0 + ($1.hasPasskey ? 1 : 0) },
             favorites: allEntries.reduce(0) { $0 + ($1.isFavorite ? 1 : 0) },
@@ -2089,13 +2106,18 @@ final class DatabaseViewModel {
         guard let group = groupIndex[groupID] else { return nil }
         return GroupDeletionSummary(
             name: group.name,
-            entryCount: groupEntryCounts[groupID] ?? group.allEntries.count,
+            entryCount: group.allEntries.count,
             nestedGroupCount: Self.nestedGroupCount(in: group)
         )
     }
 
     func applyEntryEdit(_ edit: EntryEdit) throws {
         stageDraft(try makeWorkingDraft().apply(edit))
+    }
+
+    /// Several edits as one staged change: all of them, or none if one fails.
+    func applyEntryEdits(_ edits: [EntryEdit]) throws {
+        stageDraft(try edits.reduce(makeWorkingDraft()) { try $0.apply($1) })
     }
 
     func createEntry(parentGroupID: UUID, draft payload: EntryDraftPayload) throws -> UUID {
@@ -6083,6 +6105,8 @@ final class DatabaseViewModel {
         var groupEntryCounts: [UUID: Int] = [:]
         var searchIndex: EntrySearchIndex
         var liveEntries: [KPEntry] = []
+        var entryTypeCatalog = EntryTypeCatalog()
+        var entryTypeIDs: [UUID: String] = [:]
         var liveGroupCount = 0
         var tagEntryIDs: [String: [UUID]] = [:]
         var groupInheritedTags: [UUID: [String]] = [:]
@@ -6142,6 +6166,8 @@ final class DatabaseViewModel {
         groupEntryCounts = indexes.groupEntryCounts
         searchIndex = indexes.searchIndex
         liveEntries = indexes.liveEntries
+        entryTypeCatalog = indexes.entryTypeCatalog
+        entryTypeIDs = indexes.entryTypeIDs
         liveGroupCount = indexes.liveGroupCount
         tagEntryIDs = indexes.tagEntryIDs
         groupInheritedTags = indexes.groupInheritedTags
@@ -6163,7 +6189,10 @@ final class DatabaseViewModel {
         var next = DerivedIndexes(includesProtectedFields: includesProtectedFields)
         let recycleBinID = root.recycleBinUUID
         let visibleRootID = visibleRootGroupID(of: root)
+        next.entryTypeCatalog = EntryTypeCatalog(root: root)
 
+        /// Returns how many entries the subtree holds, type definitions left out. A group's own
+        /// count keeps the definitions it lists.
         @discardableResult
         func index(
             group: KPGroup,
@@ -6204,15 +6233,21 @@ final class DatabaseViewModel {
             }
 
             var totalEntryCount = 0
+            var definitionCount = 0
             for entry in group.entries {
                 next.entryIndex[entry.id] = entry
                 next.entryParentGroupIDs[entry.id] = group.id
                 if folderPath.isEmpty == false {
                     next.entryFolderPaths[entry.id] = folderPath
                 }
+                if includeInSearch, next.entryTypeCatalog.definitionIDs.contains(entry.id) {
+                    definitionCount += 1
+                    continue
+                }
                 totalEntryCount += 1
                 if includeInSearch {
                     next.liveEntries.append(entry)
+                    if let typeID = next.entryTypeCatalog.typeID(of: entry) { next.entryTypeIDs[entry.id] = typeID }
                     let tags = Self.effectiveTags(for: entry, inheritedGroupTags: accumulatedTags)
                     // A disabled `<EnableSearching>` hides the entry from the
                     // search corpus (KeePass's reading of the flag) as well as
@@ -6243,7 +6278,7 @@ final class DatabaseViewModel {
                 )
             }
 
-            next.groupEntryCounts[group.id] = totalEntryCount
+            next.groupEntryCounts[group.id] = totalEntryCount + definitionCount
             return totalEntryCount
         }
 
@@ -6268,6 +6303,8 @@ final class DatabaseViewModel {
             visibleRootGroupID: workspaceRootGroupID,
             groupExists: { groupIndex[$0] != nil },
             tagExists: { tagEntryIDs[$0] != nil },
+            collectionExists: { HideableType.collections.contains($0) == false || visibleTypeCollections.contains($0) },
+            entryTypeExists: { id in visibleEntryTypes.contains { $0.id == id } },
             entryIsSelectable: { entryIndex[$0] != nil && recycleBinEntryIDs.contains($0) == false }
         )
     }

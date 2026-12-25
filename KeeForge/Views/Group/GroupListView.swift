@@ -112,6 +112,7 @@ struct GroupListView: View {
         guard viewModel.searchText.isEmpty else { return [] }
         let entries: [KPEntry] = switch collection {
         case .allEntries: viewModel.allEntries
+        case .logins: viewModel.loginEntries
         case .verificationCodes: viewModel.verificationCodeEntries
         case .passkeys: viewModel.passkeyEntries
         case .favorites: viewModel.favoriteEntries
@@ -414,7 +415,7 @@ struct GroupListView: View {
             createIn: group.id,
             knownTags: viewModel.tagsInDisplayOrder,
             inheritedTags: viewModel.inheritedTags(forGroupID: group.id),
-            offersTemplates: true
+            typeOptions: viewModel.entryTypeOptions()
         )
         viewModel.workspace.present(.entry(editor))
     }
@@ -581,6 +582,8 @@ struct GroupListView: View {
         switch collection {
         case .allEntries:
             return allEntriesSummary
+        case .logins:
+            return String(localized: "\(viewModel.collectionCounts.logins) entries")
         case .verificationCodes:
             return String(localized: "\(viewModel.collectionCounts.verificationCodes) entries")
         case .passkeys:
@@ -655,6 +658,13 @@ struct GroupListView: View {
                 summary: allEntriesSummary,
                 emptyTitle: "No Entries",
                 emptyDescription: "This database has no entries."
+            )
+        case .logins:
+            flatEntriesSection(
+                viewModel.loginEntries,
+                summary: String(localized: "Entries without a type appear here."),
+                emptyTitle: "No Logins",
+                emptyDescription: "Entries without a type appear here."
             )
         case .verificationCodes:
             flatEntriesSection(

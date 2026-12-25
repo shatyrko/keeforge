@@ -29,6 +29,7 @@ enum MainMenu {
 
         let file = submenu(String(localized: "File"), in: menu)
         add(String(localized: "New Entry"), #selector(DatabaseWindowController.newEntry), key: "n", to: file)
+        submenu(String(localized: "New Entry of Type"), in: file).delegate = MacEntryTypeMenu.newEntry
         add(String(localized: "New Group"), #selector(DatabaseWindowController.newGroup), key: "n", modifiers: [.command, .shift], to: file)
         file.addItem(.separator())
         add(String(localized: "New Database…"), #selector(AppDelegate.newDatabase), key: "n", modifiers: [.command, .option], to: file)
@@ -68,6 +69,7 @@ enum MainMenu {
         add(String(localized: "Move Up"), #selector(DatabaseWindowController.moveSelectionUp), key: moveUpKey, modifiers: [.command, .option], to: edit)
         add(String(localized: "Move Down"), #selector(DatabaseWindowController.moveSelectionDown), key: moveDownKey, modifiers: [.command, .option], to: edit)
         add(String(localized: "Add to Favorites"), #selector(DatabaseWindowController.toggleFavorite), key: "f", modifiers: [.command, .shift], to: edit)
+        submenu(String(localized: "Set Type"), in: edit).delegate = MacEntryTypeMenu.setType
         add(String(localized: "Delete"), #selector(DatabaseWindowController.deleteSelection), key: "\u{8}", to: edit)
         edit.addItem(.separator())
         add(String(localized: "Find"), #selector(DatabaseWindowController.findEntry), key: "f", to: edit)
@@ -106,6 +108,7 @@ enum MainMenu {
         add(String(localized: "Discard Pending Upload…"), #selector(DatabaseWindowController.discardPendingUpload), to: database)
         database.addItem(.separator())
         add(String(localized: "Database Settings…"), #selector(DatabaseWindowController.showDatabaseSettings), key: "i", to: database)
+        add(String(localized: "Manage Types…"), #selector(DatabaseWindowController.manageTypes), to: database)
         add(String(localized: "Change Master Key…"), #selector(DatabaseWindowController.changeMasterKey), to: database)
         database.addItem(.separator())
         add(String(localized: "Password Generator"), #selector(AppDelegate.showPasswordGenerator), to: database)

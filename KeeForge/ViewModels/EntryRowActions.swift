@@ -143,7 +143,8 @@ struct EntryRowActions {
             sessionKey: sessionKey,
             into: parentGroupID,
             knownTags: session.tagsInDisplayOrder,
-            inheritedTags: session.inheritedTags(forGroupID: parentGroupID)
+            inheritedTags: session.inheritedTags(forGroupID: parentGroupID),
+            typeOptions: session.entryTypeOptions(for: entry)
         )
     }
 
@@ -205,6 +206,30 @@ struct EntryRowActions {
         } catch {
             session.presentSaveError(error)
         }
+    }
+
+    // MARK: - Type
+
+    static let typeIdentifier = "entry-row.type-context"
+
+    /// An edit like a favorite; a type's definition has no type of its own.
+    var canSetType: Bool {
+        canMove && session.isEntryTypeDefinition(entryID) == false
+    }
+
+    /// Nil clears the type. Several entries change at once; then saves.
+    static func setType(_ type: EntryType?, entryIDs: Set<UUID>, session: DatabaseViewModel) {
+        do {
+            guard try session.setEntryType(type, entryIDs: entryIDs) else { return }
+            Task { await session.saveHandlingError() }
+        } catch {
+            session.presentSaveError(error)
+        }
+    }
+
+    /// Whether every one of `entryIDs` has this type; nil is Login.
+    static func haveType(_ type: EntryType?, entryIDs: Set<UUID>, session: DatabaseViewModel) -> Bool {
+        entryIDs.isEmpty == false && entryIDs.allSatisfy { session.entryTypeID(ofEntry: $0) == type?.id }
     }
 
     /// Moving is what a selection is for.

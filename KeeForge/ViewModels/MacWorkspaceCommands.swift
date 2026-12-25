@@ -80,12 +80,17 @@ struct MacWorkspaceCommands {
 
     var canShowCollection: Bool { unfrozen != nil }
 
+    func canShow(_ collection: DatabaseCollection) -> Bool {
+        guard let session = unfrozen else { return false }
+        return HideableType.collections.contains(collection) == false || session.visibleTypeCollections.contains(collection)
+    }
+
     func isShowing(_ collection: DatabaseCollection) -> Bool {
         unlocked?.workspace.selectedCollection == collection
     }
 
     func show(_ collection: DatabaseCollection) {
-        guard let session = unfrozen else { return }
+        guard canShow(collection), let session else { return }
         session.workspace.selectedCollection = collection
     }
 
@@ -101,7 +106,7 @@ struct MacWorkspaceCommands {
         guard canDuplicate, let session, let entryID = session.workspace.commandEntryID,
               let editor = EntryRowActions(entryID: entryID, session: session).makeDuplicateEditor() else { return }
         let selectsInPlace = switch MacEntryListSnapshot.mode(session: session) {
-        case .search, .tag: true
+        case .search, .tag, .entryType: true
         default: false
         }
         presentation.beginEntryDuplicate(editor, in: session, selectingInPlace: selectsInPlace)
@@ -124,6 +129,37 @@ struct MacWorkspaceCommands {
         if let session { MacEntryListSelection.dropHiddenPicks(session: session) }
         guard let pendingMove else { return }
         presentation.pendingMove = pendingMove
+    }
+
+    // MARK: - Types
+
+    func newEntry(ofType type: EntryType?) {
+        guard let session = unfrozen, DatabaseCommands(session: session).canNewEntry else { return }
+        // Login chosen by name is a login even while the sidebar shows a type.
+        presentation.beginNewEntry(ofType: .some(type), in: session)
+    }
+
+    /// Waits for a quiet window like the other sheets.
+    var canManageTypes: Bool {
+        guard let session = unfrozen, !presentation.hasWorkspaceSheet else { return false }
+        return !session.isReadOnly
+    }
+
+    func manageTypes(_ request: MacEntryTypesModel.Request? = nil) {
+        guard canManageTypes else { return }
+        presentation.beginManagingTypes(request)
+    }
+
+    /// What Set Type changes: the picked entries, else the selected one, type definitions left out.
+    var typeTargets: Set<UUID> {
+        guard let session else { return [] }
+        return favoriteTargets.filter { session.isEntryTypeDefinition($0) == false }
+    }
+
+    func setType(_ type: EntryType?) {
+        if let session { MacEntryListSelection.dropHiddenPicks(session: session) }
+        guard let session, typeTargets.isEmpty == false else { return }
+        EntryRowActions.setType(type, entryIDs: typeTargets, session: session)
     }
 
     // MARK: - Favorite

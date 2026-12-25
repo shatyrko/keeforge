@@ -75,7 +75,7 @@ private struct VaultHomeTile: View {
     private var circleColor: AnyShapeStyle {
         switch collection {
         case .allEntries: AnyShapeStyle(.tint)
-        case .verificationCodes, .passkeys, .favorites: AnyShapeStyle(Theme.tileCodes)
+        case .logins, .verificationCodes, .passkeys, .favorites: AnyShapeStyle(Theme.tileCodes)
         case .tags: AnyShapeStyle(Theme.tileTags)
         case .recycleBin: AnyShapeStyle(Theme.tileTrash)
         }

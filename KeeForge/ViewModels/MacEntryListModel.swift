@@ -19,12 +19,13 @@ struct MacEntryListSnapshot: Equatable {
         case search(String)
         case tag(String)
         case collection(DatabaseCollection)
+        case entryType(String)
         case group(UUID)
         case none
 
         var spansGroups: Bool {
             switch self {
-            case .search, .tag, .collection: true
+            case .search, .tag, .collection, .entryType: true
             case .group, .none: false
             }
         }
@@ -55,6 +56,8 @@ struct MacEntryListSnapshot: Equatable {
         case searchPrompt
         case noResults(query: String)
         case noTagEntries
+        case noLogins
+        case noEntriesOfType
         case noVerificationCodes
         case noPasskeys
         case noFavorites
@@ -67,7 +70,8 @@ struct MacEntryListSnapshot: Equatable {
             switch self {
             case .searchPrompt: String(localized: "Search Entries")
             case .noResults: String(localized: "No Results")
-            case .noTagEntries, .noDatabaseEntries, .noGroupEntries: String(localized: "No Entries")
+            case .noTagEntries, .noDatabaseEntries, .noGroupEntries, .noEntriesOfType: String(localized: "No Entries")
+            case .noLogins: String(localized: "No Logins")
             case .noVerificationCodes: String(localized: "No Verification Codes")
             case .noPasskeys: String(localized: "No Passkeys")
             case .noFavorites: String(localized: "No Favorites")
@@ -81,6 +85,8 @@ struct MacEntryListSnapshot: Equatable {
             case .searchPrompt: String(localized: "Type to search by title, username, URL, notes, or tags.")
             case .noResults(let query): String(localized: "No entries matched \"\(query)\".")
             case .noTagEntries: String(localized: "No entries carry this tag anymore.")
+            case .noLogins: String(localized: "Entries without a type appear here.")
+            case .noEntriesOfType: String(localized: "Entries of this type appear here.")
             case .noVerificationCodes: String(localized: "Entries with a verification code appear here.")
             case .noPasskeys: String(localized: "Passkeys saved through AutoFill appear here.")
             case .noFavorites: String(localized: "Entries you add to Favorites appear here.")
@@ -96,10 +102,11 @@ struct MacEntryListSnapshot: Equatable {
             case .searchPrompt: "magnifyingglass"
             case .noResults: "magnifyingglass"
             case .noTagEntries: "tray"
+            case .noLogins: DatabaseCollection.logins.systemImage
             case .noVerificationCodes: DatabaseCollection.verificationCodes.systemImage
             case .noPasskeys: DatabaseCollection.passkeys.systemImage
             case .noFavorites: DatabaseCollection.favorites.systemImage
-            case .noDatabaseEntries, .noGroupEntries: "tray"
+            case .noDatabaseEntries, .noGroupEntries, .noEntriesOfType: "tray"
             case .recycleBinEmpty: "trash"
             case .noGroupSelected: "folder"
             }
@@ -154,13 +161,13 @@ struct MacEntryListSnapshot: Equatable {
     /// Nil while no group is selected.
     let header: Header?
     let footer: Footer?
-    /// An empty group outside the recycle bin offers New Entry when the database takes edits.
+    /// An empty type or an empty group outside the recycle bin offers New Entry when the database takes edits.
     let offersNewEntry: Bool
 
     var rowIdentifier: String {
         switch mode {
         case .search, .tag: "search.entry.navlink"
-        case .collection, .group, .none: "entry.navlink"
+        case .collection, .entryType, .group, .none: "entry.navlink"
         }
     }
 
@@ -169,11 +176,11 @@ struct MacEntryListSnapshot: Equatable {
         return switch mode {
         case .search: "search.results"
         case .tag: "tag-entries.list"
-        case .collection, .group, .none: nil
+        case .collection, .entryType, .group, .none: nil
         }
     }
 
-    /// Search wins over the sidebar, then a tag or collection, then the
+    /// Search wins over the sidebar, then a tag, collection or type, then the
     /// selected group, falling back to the workspace root.
     @MainActor
     static func mode(session: DatabaseViewModel) -> Mode {
@@ -181,6 +188,7 @@ struct MacEntryListSnapshot: Equatable {
         if session.searchText.isEmpty == false { return .search(session.searchText) }
         if let tag = workspace.selectedTag { return .tag(tag) }
         if let collection = workspace.selectedCollection { return .collection(collection) }
+        if let typeID = workspace.selectedEntryTypeID { return .entryType(typeID) }
         guard let groupID = workspace.selectedGroupID ?? session.workspaceRootGroupID,
               session.group(withID: groupID) != nil else { return .none }
         return .group(groupID)
@@ -193,6 +201,7 @@ struct MacEntryListSnapshot: Equatable {
         case .search: session.isSearchQueryEmpty ? [] : session.searchResults
         case .tag(let tag): session.entries(for: .tag(tag))
         case .collection(let collection): session.entries(for: .collection(collection))
+        case .entryType(let typeID): session.entries(for: .entryType(typeID))
         case .group(let groupID): session.entries(for: .group(groupID))
         case .none: []
         }
@@ -205,6 +214,7 @@ struct MacEntryListSnapshot: Equatable {
         case .search: session.isSearchQueryEmpty ? [] : session.searchResults
         case .tag(let tag): session.unsortedEntries(for: .tag(tag))
         case .collection(let collection): session.unsortedEntries(for: .collection(collection))
+        case .entryType(let typeID): session.unsortedEntries(for: .entryType(typeID))
         case .group(let groupID): session.unsortedEntries(for: .group(groupID))
         case .none: []
         }
@@ -235,12 +245,15 @@ struct MacEntryListSnapshot: Equatable {
             emptyState = entries.isEmpty ? .noTagEntries : nil
         case .collection(let collection):
             let empty: EmptyState = switch collection {
+            case .logins: .noLogins
             case .verificationCodes: .noVerificationCodes
             case .passkeys: .noPasskeys
             case .favorites: .noFavorites
             case .allEntries, .tags, .recycleBin: .noDatabaseEntries
             }
             emptyState = entries.isEmpty ? empty : nil
+        case .entryType:
+            emptyState = entries.isEmpty ? .noEntriesOfType : nil
         case .group(let groupID):
             let isRecycleBin = groupID == session.currentRootGroup?.recycleBinUUID
             emptyState = entries.isEmpty ? (isRecycleBin ? .recycleBinEmpty : .noGroupEntries) : nil
@@ -280,7 +293,9 @@ struct MacEntryListSnapshot: Equatable {
         } else {
             nil
         }
-        let offersNewEntry: Bool = if emptyState == .noGroupEntries, case .group(let groupID) = mode {
+        let offersNewEntry: Bool = if emptyState == .noEntriesOfType {
+            DatabaseCommands(session: session).canNewEntry
+        } else if emptyState == .noGroupEntries, case .group(let groupID) = mode {
             session.isGroupInRecycleBin(groupID: groupID) == false && DatabaseCommands(session: session).canNewEntry
         } else {
             false
@@ -348,6 +363,9 @@ struct MacEntryListSnapshot: Equatable {
                 : String(localized: "\(count) entries in \(groupCount) groups")
         case .collection(let collection):
             title = collection.title
+            countLine = String(localized: "\(count) entries")
+        case .entryType(let typeID):
+            title = session.entryTypeCatalog.type(withID: typeID)?.displayName ?? ""
             countLine = String(localized: "\(count) entries")
         case .group(let groupID):
             countLine = String(localized: "\(count) entries")

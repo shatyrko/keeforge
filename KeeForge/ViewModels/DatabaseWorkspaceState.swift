@@ -15,8 +15,10 @@ enum DatabaseRoute: Hashable, Sendable {
 /// the Mac sidebar's Library.
 enum DatabaseCollection: String, Hashable, Sendable {
     case allEntries
+    /// Mac Types section only: entries without a type.
+    case logins
     case verificationCodes
-    /// Mac Library only; no vault tile opens it.
+    /// Mac Types section only; no vault tile opens it.
     case passkeys
     /// Mac Library only: entries tagged `FavoriteTag`.
     case favorites
@@ -37,7 +39,7 @@ enum DatabaseCollection: String, Hashable, Sendable {
             String(localized: "All")
         case .verificationCodes:
             String(localized: "Codes")
-        case .passkeys, .favorites, .tags, .recycleBin:
+        case .logins, .passkeys, .favorites, .tags, .recycleBin:
             title
         }
     }
@@ -46,6 +48,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
         switch self {
         case .allEntries:
             String(localized: "All Entries")
+        case .logins:
+            String(localized: "Logins")
         case .verificationCodes:
             String(localized: "Verification Codes")
         case .passkeys:
@@ -63,6 +67,8 @@ enum DatabaseCollection: String, Hashable, Sendable {
         switch self {
         case .allEntries:
             "key"
+        case .logins:
+            "person.crop.circle"
         case .verificationCodes:
             "timer"
         case .passkeys:
@@ -81,6 +87,7 @@ enum DatabaseCollection: String, Hashable, Sendable {
 /// bin; the recycle bin counts what it lists, its entries and groups.
 struct DatabaseCollectionCounts: Equatable, Sendable {
     var allEntries = 0
+    var logins = 0
     var verificationCodes = 0
     var passkeys = 0
     var favorites = 0
@@ -90,6 +97,7 @@ struct DatabaseCollectionCounts: Equatable, Sendable {
     subscript(collection: DatabaseCollection) -> Int {
         switch collection {
         case .allEntries: allEntries
+        case .logins: logins
         case .verificationCodes: verificationCodes
         case .passkeys: passkeys
         case .favorites: favorites
@@ -161,6 +169,7 @@ final class DatabaseWorkspaceState {
                 if selectedGroupID != nil {
                     selectedTag = nil
                     selectedCollection = nil
+                    selectedEntryTypeID = nil
                 }
             }
             onInteraction?()
@@ -173,6 +182,7 @@ final class DatabaseWorkspaceState {
                 if selectedTag != nil {
                     selectedGroupID = nil
                     selectedCollection = nil
+                    selectedEntryTypeID = nil
                 }
             }
             onInteraction?()
@@ -187,6 +197,21 @@ final class DatabaseWorkspaceState {
                 if selectedCollection != nil {
                     selectedGroupID = nil
                     selectedTag = nil
+                    selectedEntryTypeID = nil
+                }
+            }
+            onInteraction?()
+        }
+    }
+    /// The `EntryType` selected in the Mac sidebar.
+    var selectedEntryTypeID: String? {
+        didSet {
+            if oldValue != selectedEntryTypeID {
+                selectedEntryID = nil
+                if selectedEntryTypeID != nil {
+                    selectedGroupID = nil
+                    selectedTag = nil
+                    selectedCollection = nil
                 }
             }
             onInteraction?()
@@ -264,6 +289,7 @@ final class DatabaseWorkspaceState {
         selectedGroupID = nil
         selectedTag = nil
         selectedCollection = nil
+        selectedEntryTypeID = nil
         selectedEntryID = nil
         entrySelection = nil
     }
@@ -364,6 +390,8 @@ final class DatabaseWorkspaceState {
         visibleRootGroupID: UUID?,
         groupExists: (UUID) -> Bool,
         tagExists: (String) -> Bool,
+        collectionExists: (DatabaseCollection) -> Bool = { _ in true },
+        entryTypeExists: (String) -> Bool = { _ in true },
         entryIsSelectable: (UUID) -> Bool
     ) {
         guard let visibleRootGroupID else {
@@ -377,9 +405,15 @@ final class DatabaseWorkspaceState {
         if let selectedTag, tagExists(selectedTag) == false {
             self.selectedTag = nil
         }
+        if let selectedCollection, collectionExists(selectedCollection) == false {
+            self.selectedCollection = .allEntries
+        }
+        if let selectedEntryTypeID, entryTypeExists(selectedEntryTypeID) == false {
+            self.selectedCollection = .allEntries
+        }
         if let selectedGroupID, groupExists(selectedGroupID) == false {
             self.selectedGroupID = visibleRootGroupID
-        } else if selectedGroupID == nil, selectedTag == nil, selectedCollection == nil {
+        } else if selectedGroupID == nil, selectedTag == nil, selectedCollection == nil, selectedEntryTypeID == nil {
             selectedGroupID = visibleRootGroupID
         }
         // The detail host clears a vanished entry after its editor dismisses.

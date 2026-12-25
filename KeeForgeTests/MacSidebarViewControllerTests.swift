@@ -63,10 +63,12 @@ final class MacSidebarViewControllerTests: MacSidebarSessionTestCase {
         let topLevel = (0..<outline.numberOfChildren(ofItem: nil)).compactMap {
             (outline.child($0, ofItem: nil) as? MacSidebarOutlineItem)?.id
         }
-        XCTAssertEqual(topLevel, [.section(.library), .section(.groups), .section(.tags), .section(.recycleBin)])
+        XCTAssertEqual(topLevel, [.section(.library), .section(.types), .section(.groups), .section(.tags), .section(.recycleBin)])
         XCTAssertEqual(titles(outline, under: .section(.library)),
-                       [DatabaseCollection.allEntries.title, DatabaseCollection.verificationCodes.title,
-                        DatabaseCollection.passkeys.title, DatabaseCollection.favorites.title])
+                       [DatabaseCollection.allEntries.title, DatabaseCollection.favorites.title])
+        XCTAssertEqual(titles(outline, under: .section(.types)),
+                       [DatabaseCollection.logins.title, DatabaseCollection.verificationCodes.title,
+                        DatabaseCollection.passkeys.title] + EntryType.builtIns.map(\.displayName))
         XCTAssertEqual(titles(outline, under: .section(.groups)), ["Root"])
         XCTAssertEqual(titles(outline, under: .section(.tags)), ["Home", "Work"])
         XCTAssertEqual(titles(outline, under: .section(.recycleBin)), [String(localized: "Deleted Entries"), "Old"])

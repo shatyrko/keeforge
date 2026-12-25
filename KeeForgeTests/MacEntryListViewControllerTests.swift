@@ -361,25 +361,25 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
             EntryRowActions.autoTypeIdentifier,
             EntryRowActions.duplicateIdentifier, EntryRowActions.moveIdentifier, EntryRowActions.moveUpIdentifier,
             EntryRowActions.moveDownIdentifier, EntryRowActions.favoriteIdentifier,
-            EntryRowActions.deleteIdentifier,
+            EntryRowActions.typeIdentifier, EntryRowActions.deleteIdentifier,
         ])
         let items = controller.contextMenuItems(forEntryID: entry.id)
         XCTAssertEqual(items.map(\.title), [
             String(localized: "Copy Username"), String(localized: "Copy Password"), String(localized: "Auto-Type"), "",
             String(localized: "Duplicate"),
             String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"),
-            String(localized: "Add to Favorites"), "", String(localized: "Delete"),
+            String(localized: "Add to Favorites"), String(localized: "Set Type"), "", String(localized: "Delete"),
         ])
-        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, false, true, false, false, false, false, false, true, false])
+        XCTAssertEqual(items.map(\.isSeparatorItem), [false, false, false, true, false, false, false, false, false, false, true, false])
         let command: NSEvent.ModifierFlags = .command
         let shift: NSEvent.ModifierFlags = [.command, .shift]
         let option: NSEvent.ModifierFlags = [.command, .option]
-        let commandItems = items.filter { $0.isSeparatorItem == false }
+        let commandItems = items.filter { $0.isSeparatorItem == false && $0.submenu == nil }
         XCTAssertEqual(commandItems.map(\.keyEquivalent), ["b", "c", "v", "d", "", "\u{F700}", "\u{F701}", "f", "\u{8}"])
         XCTAssertEqual(commandItems.map(\.keyEquivalentModifierMask), [shift, shift, shift, command, [], option, option, shift, command],
                        "The menu bar's shortcuts, shown in the row menu")
         let manual = [EntryRowActions.moveUpIdentifier, EntryRowActions.moveDownIdentifier]
-        XCTAssertTrue(items.filter { $0.isSeparatorItem == false }.allSatisfy {
+        XCTAssertTrue(commandItems.allSatisfy {
             controller.validateMenuItem($0) != manual.contains($0.identifier?.rawValue ?? "") && $0.target === controller && $0.image == nil
         }, "Sorted by title, only the manual order is off")
         XCTAssertFalse(identifiers(controller.contextMenuItems(forEntryID: entry.id))
@@ -410,16 +410,16 @@ final class MacEntryListViewControllerTests: MacSidebarSessionTestCase {
         let bulk = controller.contextMenuItems(forRow: 0)
         XCTAssertEqual(identifiers(bulk), [EntryRowActions.moveIdentifier, EntryRowActions.moveUpIdentifier,
                                            EntryRowActions.moveDownIdentifier, EntryRowActions.favoriteIdentifier,
-                                           EntryRowActions.deleteIdentifier])
+                                           EntryRowActions.typeIdentifier, EntryRowActions.deleteIdentifier])
         XCTAssertEqual(bulk.map(\.title), [String(localized: "Move to Group…"), String(localized: "Move Up"), String(localized: "Move Down"),
-                                            String(localized: "Add to Favorites"), "", String(localized: "Delete")])
+                                            String(localized: "Add to Favorites"), String(localized: "Set Type"), "", String(localized: "Delete")])
         XCTAssertEqual(bulk.last?.keyEquivalent, "\u{8}")
         XCTAssertEqual(bulk.last?.keyEquivalentModifierMask, .command)
         XCTAssertNotEqual(bulk.last?.action, #selector(DatabaseWindowController.deleteSelection(_:)),
                           "The menu bar's Delete would reach the list first")
         session.sortOrder = .databaseOrder
         XCTAssertFalse(controller.validateMenuItem(bulk[1]), "The first rows cannot go up")
-        XCTAssertTrue(bulk.enumerated().filter { $0.offset != 1 }.map(\.element).filter { $0.isSeparatorItem == false }.allSatisfy { controller.validateMenuItem($0) })
+        XCTAssertTrue(bulk.enumerated().filter { $0.offset != 1 }.map(\.element).filter { $0.isSeparatorItem == false && $0.submenu == nil }.allSatisfy { controller.validateMenuItem($0) })
         XCTAssertEqual(identifiers(controller.contextMenuItems(forRow: 2)).first, EntryRowActions.copyUsernameIdentifier,
                        "A row outside the selection offers its own items")
         try perform(XCTUnwrap(bulk.first))

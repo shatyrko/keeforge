@@ -15,6 +15,7 @@ final class EntrySecretAction {
         let selectedGroupID = viewModel.workspace.selectedGroupID
         let selectedTag = viewModel.workspace.selectedTag
         let selectedCollection = viewModel.workspace.selectedCollection
+        let selectedEntryTypeID = viewModel.workspace.selectedEntryTypeID
         let navigationPath = viewModel.workspace.navigationPath
         return {
             viewModel.state == .unlocked && viewModel.sessionKey != nil && viewModel.lockCycleID == lockCycleID
@@ -24,6 +25,7 @@ final class EntrySecretAction {
                 && viewModel.workspace.selectedGroupID == selectedGroupID
                 && viewModel.workspace.selectedTag == selectedTag
                 && viewModel.workspace.selectedCollection == selectedCollection
+                && viewModel.workspace.selectedEntryTypeID == selectedEntryTypeID
                 && viewModel.workspace.navigationPath == navigationPath
         }
     }

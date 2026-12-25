@@ -66,6 +66,100 @@ enum SSHAgentTestKeys {
         comment: ""
     )
 
+    /// The passphrases of the four sealed keys below, written by `ssh-keygen -a 4 -Z <cipher>`.
+    static let unicodePassphrase = "Grüße ✓ 日本語"
+    static let plainPassphrase = "plain passphrase"
+
+    /// Ed25519 sealed with `aes256-ctr`, OpenSSH's default, and `unicodePassphrase`.
+    static let sealedCTR = Fixture(
+        privateKeyFile: """
+        -----BEGIN OPENSSH PRIVATE KEY-----
+        b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABCbJfVqRR
+        f6X78erKi7MU7rAAAABAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAINchiAsRuk/Nn4th
+        +DVuT0gcD9VAa7ir8W36LO74RewMAAAAoBGwvXEFsDb/jNoANTWmBjxDpQOKEz4A2l48Vm
+        1viKqtfGW6nuIjpdtWNwYsehYKZ11u8bixNU7uSYdl7bDGWdHrPjw8xnb2M0gyxWkMVot4
+        QI/nuV4BF7WXj0n1DlRBtDLAZV0//P4ck7EI0XPerexlHDqXk7Up3hhnrFgf0ZFYnaSh+h
+        i0SexZ/7YPUvFjHvmit0Ok9FiXet6QV5hj5z4=
+        -----END OPENSSH PRIVATE KEY-----
+        """,
+        publicKeyBlob: "AAAAC3NzaC1lZDI1NTE5AAAAINchiAsRuk/Nn4th+DVuT0gcD9VAa7ir8W36LO74RewM",
+        fingerprint: "SHA256:aN+vL/Gx22FoznHRmYvcScW1D4UZqquFwuVMNAZpmZo",
+        comment: "ctr@keeforge.test"
+    )
+
+    /// ECDSA P-256 sealed with `aes256-cbc` and `plainPassphrase`.
+    static let sealedCBC = Fixture(
+        privateKeyFile: """
+        -----BEGIN OPENSSH PRIVATE KEY-----
+        b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jYmMAAAAGYmNyeXB0AAAAGAAAABB4xQFo3c
+        CNFAnr+UUlbPL6AAAABAAAAAEAAABoAAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlz
+        dHAyNTYAAABBBLsL6L2MTIbYWn+GyDH4c1QnUIEGfaSkjRSKQR2DM+7DuU03WhEUWoto/3
+        ktaYlkoD1gjgeyDxPT8IcNb6ngynAAAACweou5Hk3PwMzYl0eZCrHucxrITjr1p7c2Nv4q
+        KYwS14DEl6FAvcVuuKc5zsiq1In386L5Y3lF4ni9s17ficVmxuyEsBTwy54x1n+cIhUMsx
+        MbKgRRdGF6aioYLJ5ND7OTv4t1PTk3wMX2JNBfVOyAWkN0N2j1dKtdY85m1JpE5FztHlEP
+        1Y/X+F1jFkt5b40j+a3NTIoB27RtaJz0L34JryndGnUpRmdpb8t6HN+PemM=
+        -----END OPENSSH PRIVATE KEY-----
+        """,
+        publicKeyBlob: "AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLsL6L2MTIbYWn+GyDH4c1QnUIEGfaSkjRSKQR2DM+7DuU03WhEUWoto/3ktaYlkoD1gjgeyDxPT8IcNb6ngynA=",
+        fingerprint: "SHA256:kmnpPJ19p3VZmSIW5VJSpEUw/NuIdlYVLKpEWmYGjL0",
+        comment: "cbc@keeforge.test"
+    )
+
+    /// RSA 2048 sealed with `aes256-gcm@openssh.com` and `plainPassphrase`.
+    static let sealedGCM = Fixture(
+        privateKeyFile: """
+        -----BEGIN OPENSSH PRIVATE KEY-----
+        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
+        -----END OPENSSH PRIVATE KEY-----
+        """,
+        publicKeyBlob: "AAAAB3NzaC1yc2EAAAADAQABAAABAQDRzWVCW2o/ikGiT8O2KS/DlQLtZJYEXnitxbc8dejQlB18Y4tyDl6f5llXs7zsPlusw4aU0Id7LUe5CsCMT9qgyQ7eZIoF/ZxUEdAbipg1X46Rxgju+BHM8465uJRpL5JhNN6Oa3B6GsG0hGcbm5jZOGWNI2C8ynDwd4Hk0UKMz0wJ+8Zje3nF7pb8L25XSNktkoGBHcfhYpzN8ezde/gQ5ab/I7CEvbyVqKt1e7Viwm6HP/jZ0Z5BeJmMBHhfSo6UD4JqfaeBLwO+wAQOUEOz9vTTeAwCQGZWaDxq0/evM7Ya+SZO/HrUkP1D47oNcMDgPk2rxet5OV0eUDuMKsPL",
+        fingerprint: "SHA256:ODmbT+e0o/JhWKzC/NmVhumKcvxbaZGvjG/v3YPs57Y",
+        comment: "gcm@keeforge.test"
+    )
+
+    /// Ed25519 sealed with `chacha20-poly1305@openssh.com`, which the agent does not open.
+    static let sealedChaCha = Fixture(
+        privateKeyFile: """
+        -----BEGIN OPENSSH PRIVATE KEY-----
+        b3BlbnNzaC1rZXktdjEAAAAAHWNoYWNoYTIwLXBvbHkxMzA1QG9wZW5zc2guY29tAAAABm
+        JjcnlwdAAAABgAAAAQ3LvF9sR95Ob5QAANw7F8FAAAAAQAAAABAAAAMwAAAAtzc2gtZWQy
+        NTUxOQAAACDv5Full9iFaZayiio7cc+6SBN1Ut9YhRyh35V1SIOXdAAAAJg/jHlgCDdtNp
+        1mcmyL6MeWSeIvKPkiH6fcTS2Rfs2/svVrwEcUFoJez5/U3TGoLwub/IkpsdTj43xnngIG
+        H1JhkMFTw1wppBHgyPHEdEPFE1k1OvvotsYwRS5TZ3iAEYvry6Rb8cmQeUP6aP5ae2GaQd
+        NSJiLugiGL2oab0sqh86fY5r/wJ9M/s9YatSbFmywUdD3RvzTXT1zx+lwjZPKxyTF0yEXM
+        0fM=
+        -----END OPENSSH PRIVATE KEY-----
+        """,
+        publicKeyBlob: "AAAAC3NzaC1lZDI1NTE5AAAAIO/kW6WX2IVplrKKKjtxz7pIE3VS31iFHKHflXVIg5d0",
+        fingerprint: "",
+        comment: "chacha@keeforge.test"
+    )
+
     /// ECDSA on NIST P-256.
     static let ecdsaP256 = Fixture(
         privateKeyFile: """

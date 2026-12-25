@@ -345,7 +345,7 @@ final class MacSSHAgentControllerTests: XCTestCase {
         personal.lockRequest(force: true)
 
         XCTAssertFalse(cache.holdsKeys(forSession: ObjectIdentifier(personal)))
-        XCTAssertNotNil(cache.key(for: workSource, privateKeyFile: Keys.rsa.fileData), "The other database's parsed key stays")
+        XCTAssertNotNil(cache.content(for: workSource, privateKeyFile: Keys.rsa.fileData), "The other database's parsed key stays")
         XCTAssertEqual(try Self.identities(in: handler.response(to: Self.requestIdentities)), [Keys.rsa.publicKeyData])
     }
 
@@ -510,8 +510,58 @@ final class MacSSHAgentControllerTests: XCTestCase {
             .supported(algorithm: "RSA 2048", fingerprint: Keys.rsa.fingerprint),
             .supported(algorithm: "Ed25519", fingerprint: Keys.ed25519.fingerprint),
             .unsupported,
-            .passphraseProtected,
+            .passphraseRejected,
         ])
+    }
+
+    /// The entry's password is the key's passphrase, also through a field reference.
+    func testAKeyWithAPassphraseOpensWithTheEntrysPassword() async throws {
+        let sealedID = UUID(), referringID = UUID(), wrongID = UUID()
+        let session = try await makeUnlockedSession { key in
+            func entry(_ id: UUID, _ title: String, _ password: String) -> KPEntry {
+                KPEntry(id: id, title: title, password: (try? .encrypt(password, using: key)) ?? .empty,
+                        attachments: [KPAttachment(name: "id_sealed", ref: 5)])
+            }
+            return [
+                entry(sealedID, "Sealed A", Keys.unicodePassphrase),
+                entry(referringID, "Sealed B", "{REF:P@I:\(sealedID.kdbxHexString)}"),
+                entry(wrongID, "Sealed C", "wrong"),
+            ]
+        }
+        let cache = SSHAgentKeyCache()
+        let controller = try makeController(keyCache: cache)
+
+        let candidates = await controller.candidates(in: session).filter { $0.title.hasPrefix("Sealed") }
+
+        let supported = MacSSHAgentCandidate.Status.supported(algorithm: "Ed25519", fingerprint: Keys.sealedCTR.fingerprint)
+        XCTAssertEqual(candidates.map(\.status), [supported, supported, .passphraseRejected])
+
+        controller.isEnabled = true
+        controller.setSelected(true, entryID: sealedID, inDatabase: session.databaseReference.id)
+        controller.setSelected(true, entryID: wrongID, inDatabase: session.databaseReference.id)
+        controller.start()
+        let answer = try await Self.exchange([Self.requestIdentities], at: controller.socketPath)
+        XCTAssertEqual(try Self.identities(in: try XCTUnwrap(answer.first)), [Keys.sealedCTR.publicKeyData])
+        XCTAssertFalse(cache.isEmpty)
+
+        session.lockRequest(force: true)
+        XCTAssertTrue(cache.isEmpty, "The opened key leaves with the lock")
+    }
+
+    func testListingKeysAfterALockLeavesNothingInTheCache() async throws {
+        let sealedID = UUID()
+        let session = try await makeUnlockedSession { key in
+            [KPEntry(id: sealedID, title: "Sealed", password: (try? .encrypt(Keys.unicodePassphrase, using: key)) ?? .empty,
+                     attachments: [KPAttachment(name: "id_sealed", ref: 5)])]
+        }
+        let cache = SSHAgentKeyCache()
+        let controller = try makeController(keyCache: cache)
+        _ = await controller.candidates(in: session)
+        XCTAssertFalse(cache.isEmpty)
+
+        session.lockRequest(force: true)
+
+        XCTAssertTrue(cache.isEmpty)
     }
 
     func testLockedSessionHasNoCandidates() async throws {
@@ -923,13 +973,16 @@ final class MacSSHAgentControllerTests: XCTestCase {
     private static let requestIdentities = Data([SSHAgentRequestHandler.MessageType.requestIdentities.rawValue])
     private static let failure = Data([SSHAgentRequestHandler.MessageType.failure.rawValue])
 
-    private func makeUnlockedSession() async throws -> DatabaseViewModel {
+    private func makeUnlockedSession(
+        adding extraEntries: @escaping @Sendable (SymmetricKey) -> [KPEntry] = { _ in [] }
+    ) async throws -> DatabaseViewModel {
         let pool = [
             Keys.ed25519.fileData,
             Keys.rsa.fileData,
             Keys.ed25519PassphraseProtected.fileData,
             Data(Keys.rsaTraditionalPEM.utf8),
             Data("plain notes".utf8),
+            Keys.sealedCTR.fileData,
         ]
         let entries = [
             KPEntry(id: ed25519EntryID, title: "Laptop", attachments: [KPAttachment(name: "id_ed25519", ref: 0)]),
@@ -943,12 +996,13 @@ final class MacSSHAgentControllerTests: XCTestCase {
         let session = DatabaseViewModel(
             databaseReference: try TestDatabaseSupport.makeReference(for: url),
             reloadOperation: { reference, _ in
-                DatabaseViewModel.ReloadedDatabase(
+                let sessionKey = SymmetricKey(size: .bits256)
+                return DatabaseViewModel.ReloadedDatabase(
                     reference: reference,
-                    rootGroup: KPGroup(name: "Root", entries: entries),
+                    rootGroup: KPGroup(name: "Root", entries: entries + extraEntries(sessionKey)),
                     meta: KPMeta(),
                     formatVersion: .kdbx4(minor: 1),
-                    sessionKey: SymmetricKey(size: .bits256),
+                    sessionKey: sessionKey,
                     openTimeSHA512: Data("injected-tree-hash".utf8),
                     binaryPool: BinaryPool(rawFields: pool.map { Data([0x01]) + $0 })
                 )

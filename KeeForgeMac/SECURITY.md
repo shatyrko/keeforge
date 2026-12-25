@@ -674,12 +674,21 @@ signature unless the same entry of the same session is still offered under the
 same lock cycle with the same key attachment, even when another session offers the
 same key. No key file is written to disk and no key is exported.
 
-Supported keys are unencrypted OpenSSH private keys (`openssh-key-v1`) for Ed25519,
+Supported keys are OpenSSH private keys (`openssh-key-v1`) for Ed25519,
 ECDSA P-256/P-384/P-521, and RSA. RSA signs only with `rsa-sha2-256` or
 `rsa-sha2-512`; SHA-1 `ssh-rsa` requests fail. RSA keys outside OpenSSH's own
 1024 to 16384 bit range are rejected when parsed, which also bounds the arithmetic a
-crafted attachment can make a request do. Passphrase-protected keys, PEM and
-PKCS #8 files, and PuTTY keys are listed as unsupported and never served. The agent
+crafted attachment can make a request do. PEM and
+PKCS #8 files and PuTTY keys are listed as unsupported and never served.
+
+A key sealed with a passphrase (`bcrypt` with AES-CTR, AES-CBC or AES-GCM) is opened
+with the entry's password. The password reaches the socket thread encrypted under the
+session key and is in the clear only while the key derivation starts. The opened
+private section is cached encrypted under the same session key, for as long as a
+parsed key would be, and is decrypted and parsed for each use. A derivation takes about
+150 ms at `ssh-keygen`'s default 24 rounds and grows with them; more than 2048 rounds is
+refused, a lock stops one in progress, and a rejected passphrase is remembered instead of being
+tried on every request. The agent
 answers only identity listing and signing; requests to add, remove, or lock keys,
 and protocol extensions, fail.
 

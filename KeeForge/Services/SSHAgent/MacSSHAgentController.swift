@@ -8,7 +8,9 @@ import Observation
 struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
     enum Status: Sendable, Equatable {
         case supported(algorithm: String, fingerprint: String)
-        case passphraseProtected
+        /// Sealed with a passphrase that the entry's password is not.
+        case passphraseRejected
+        case unsupportedEncryption
         case unsupported
     }
 
@@ -22,15 +24,20 @@ struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
     }
 
     /// `nil` when the entry has no attachment that looks like a private key.
-    init?(source: SSHAgentKeySource) {
+    /// Only a key with a passphrase, which is slow to open, goes through `cache`.
+    init?(source: SSHAgentKeySource, cache: SSHAgentKeyCache = SSHAgentKeyCache(), generation: Int = 0) {
         guard let file = source.privateKeyFile else { return nil }
         id = source.entryID
         title = source.entryTitle
         do {
-            let key = try SSHAgentKey(privateKeyFile: file)
+            let key = source.passphrase == nil
+                ? try SSHAgentKey(privateKeyFile: file)
+                : try cache.openedKey(for: source, privateKeyFile: file, generation: generation) { Task.isCancelled }
             status = .supported(algorithm: key.algorithm.displayName, fingerprint: key.fingerprint)
-        } catch SSHAgentKeyError.passphraseProtected {
-            status = .passphraseProtected
+        } catch SSHAgentKeyError.passphraseProtected, SSHAgentKeyError.wrongPassphrase {
+            status = .passphraseRejected
+        } catch SSHAgentKeyError.unsupportedEncryption {
+            status = .unsupportedEncryption
         } catch {
             status = .unsupported
         }
@@ -257,15 +264,22 @@ final class MacSSHAgentController {
     }
 
     /// Every live entry of `session` whose attachments include a private key,
-    /// supported or not, sorted by title. Keys are parsed off the main actor.
+    /// supported or not, sorted by title. Keys are parsed off the main actor,
+    /// until the calling task is cancelled.
     func candidates(in session: DatabaseViewModel) async -> [MacSSHAgentCandidate] {
         guard session.state == .unlocked else { return [] }
         let lease = SSHAgentLease(session: ObjectIdentifier(session), lockCycleID: session.lockCycleID)
+        emptyKeyCacheWhenLeaseEnds(lease, of: session)
+        let generation = keyCache.generation
         let sources = session.allEntries.compactMap { Self.keySource(for: $0, in: session, lease: lease) }
-        return await Task.detached(priority: .userInitiated) {
-            sources.compactMap(MacSSHAgentCandidate.init(source:))
-                .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        }.value
+        return await Self.candidates(from: sources, cache: keyCache, generation: generation)
+    }
+
+    private nonisolated static func candidates(
+        from sources: [SSHAgentKeySource], cache: SSHAgentKeyCache, generation: Int
+    ) async -> [MacSSHAgentCandidate] {
+        sources.compactMap { MacSSHAgentCandidate(source: $0, cache: cache, generation: generation) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
     private func apply() {
@@ -321,7 +335,22 @@ final class MacSSHAgentController {
             session.attachmentBytes(for: attachment).map { SSHAgentAttachment(name: attachment.name, data: $0) }
         }
         guard attachments.isEmpty == false else { return nil }
-        return SSHAgentKeySource(entryID: entry.id, entryTitle: entry.title, attachments: attachments, lease: lease)
+        var source = SSHAgentKeySource(entryID: entry.id, entryTitle: entry.title, attachments: attachments, lease: lease)
+        source.passphrase = passphrase(of: entry, for: source, in: session)
+        return source
+    }
+
+    /// Like KeePassXC, the entry's password is its key's passphrase; a field
+    /// reference in it is resolved. Read only for a key that needs one.
+    private static func passphrase(
+        of entry: KPEntry, for source: SSHAgentKeySource, in session: DatabaseViewModel
+    ) -> SSHAgentPassphrase? {
+        guard let sessionKey = session.sessionKey,
+              let file = source.privateKeyFile,
+              (try? SSHAgentKeyFile(file))?.isEncrypted == true,
+              let value = try? EncryptedValue.encrypt(session.resolvedPassword(for: entry), using: sessionKey)
+        else { return nil }
+        return SSHAgentPassphrase(value: value, sessionKey: sessionKey)
     }
 
     /// Runs `body` on the main actor from a socket thread, or inline when a

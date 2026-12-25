@@ -1,4 +1,5 @@
 #if os(macOS)
+import CryptoKit
 import Foundation
 import os
 
@@ -15,6 +16,13 @@ struct SSHAgentLease: Sendable, Equatable {
     let lockCycleID: Int
 }
 
+/// The entry's password, which opens a key file sealed with a passphrase, as
+/// the session holds it: encrypted under the session key.
+struct SSHAgentPassphrase: Sendable {
+    let value: EncryptedValue
+    let sessionKey: SymmetricKey
+}
+
 /// An entry the user chose to serve, captured from the unlocked session on the
 /// main actor. The key itself is located and parsed off the main actor.
 struct SSHAgentKeySource: Sendable {
@@ -22,6 +30,8 @@ struct SSHAgentKeySource: Sendable {
     let entryTitle: String
     let attachments: [SSHAgentAttachment]
     let lease: SSHAgentLease
+    /// Set only when `privateKeyFile` is sealed with a passphrase.
+    var passphrase: SSHAgentPassphrase?
 
     /// The attachment holding the private key: the one `KeeAgent.settings`
     /// names (KeeAgent, KeePassXC, and Strongbox write it), otherwise the
@@ -106,6 +116,12 @@ enum KeeAgentSettings {
 /// controller drops a session's keys when that session locks, has a lock
 /// pending, or loses a selection, empties the cache when the agent stops, and
 /// each request drops what its own read of the sessions no longer offers.
+///
+/// A key opened with a passphrase is kept as its private section encrypted
+/// under the session key, which goes with the lock too, and is parsed again
+/// for each use; so is a rejected passphrase, because every try costs the
+/// key's full derivation. The passphrase itself is not compared: changing it
+/// changes the session's content, which drops the session's keys.
 final class SSHAgentKeyCache: Sendable {
     private struct Slot: Hashable {
         let session: ObjectIdentifier
@@ -115,7 +131,13 @@ final class SSHAgentKeyCache: Sendable {
     private struct Entry {
         let lease: SSHAgentLease
         let privateKeyFile: Data
-        let key: SSHAgentKey
+        let content: Content
+    }
+
+    enum Content {
+        case key(SSHAgentKey)
+        case sealedPrivateSection(EncryptedValue)
+        case refused(SSHAgentKeyError)
     }
 
     private struct State {
@@ -142,22 +164,68 @@ final class SSHAgentKeyCache: Sendable {
         state.withLockUnchecked { state in state.entries.keys.contains { $0.session == session } }
     }
 
-    func key(for source: SSHAgentKeySource, privateKeyFile: Data) -> SSHAgentKey? {
+    /// Whether nothing covering `session` was dropped since `generation`.
+    func isCurrent(_ generation: Int, forSession session: ObjectIdentifier) -> Bool {
+        state.withLockUnchecked { Self.isCurrent(generation, forSession: session, in: $0) }
+    }
+
+    private static func isCurrent(_ generation: Int, forSession session: ObjectIdentifier, in state: State) -> Bool {
+        state.allDroppedAt <= generation && state.sessionDroppedAt[session, default: 0] <= generation
+    }
+
+    /// The key in `privateKeyFile`, from the cache when it is there. Opening
+    /// one sealed with a passphrase takes a noticeable fraction of a second or
+    /// more, so it stops once `isCancelled` says so.
+    func openedKey(
+        for source: SSHAgentKeySource,
+        privateKeyFile: Data,
+        generation: Int,
+        isCancelled: () -> Bool
+    ) throws -> SSHAgentKey {
+        let cached = content(for: source, privateKeyFile: privateKeyFile)
+        if case .key(let key) = cached { return key }
+        if case .refused(let error) = cached { throw error }
+        let file = try SSHAgentKeyFile(privateKeyFile)
+        guard file.isEncrypted else {
+            let key = try SSHAgentKey(privateKeyFile: privateKeyFile)
+            store(.key(key), for: source, privateKeyFile: privateKeyFile, generation: generation)
+            return key
+        }
+        guard let passphrase = source.passphrase else { throw SSHAgentKeyError.passphraseProtected }
+        if case .sealedPrivateSection(let sealed) = cached,
+           let section = try? sealed.decryptData(using: passphrase.sessionKey) {
+            return try SSHAgentKey(file, privateSection: section)
+        }
+        do {
+            let section = try file.openedPrivateSection(
+                passphrase: passphrase.value.decryptData(using: passphrase.sessionKey), isCancelled: isCancelled
+            )
+            let key = try SSHAgentKey(file, privateSection: section)
+            let sealed = try EncryptedValue.encrypt(section, using: passphrase.sessionKey)
+            store(.sealedPrivateSection(sealed), for: source, privateKeyFile: privateKeyFile, generation: generation)
+            return key
+        } catch let error as SSHAgentKeyError {
+            store(.refused(error), for: source, privateKeyFile: privateKeyFile, generation: generation)
+            throw error
+        }
+    }
+
+    func content(for source: SSHAgentKeySource, privateKeyFile: Data) -> Content? {
         state.withLockUnchecked { state in
             guard let entry = state.entries[Self.slot(for: source)],
                   entry.lease == source.lease,
                   entry.privateKeyFile == privateKeyFile
             else { return nil }
-            return entry.key
+            return entry.content
         }
     }
 
-    func store(_ key: SSHAgentKey, for source: SSHAgentKeySource, privateKeyFile: Data, generation: Int) {
+    func store(_ content: Content, for source: SSHAgentKeySource, privateKeyFile: Data, generation: Int) {
         state.withLockUnchecked { state in
-            guard state.allDroppedAt <= generation,
-                  state.sessionDroppedAt[source.lease.session, default: 0] <= generation
-            else { return }
-            state.entries[Self.slot(for: source)] = Entry(lease: source.lease, privateKeyFile: privateKeyFile, key: key)
+            guard Self.isCurrent(generation, forSession: source.lease.session, in: state) else { return }
+            state.entries[Self.slot(for: source)] = Entry(
+                lease: source.lease, privateKeyFile: privateKeyFile, content: content
+            )
         }
     }
 
@@ -299,13 +367,11 @@ struct SSHAgentRequestHandler: Sendable {
 
         init?(source: SSHAgentKeySource, cache: SSHAgentKeyCache, generation: Int) {
             guard let file = source.privateKeyFile else { return nil }
-            if let cached = cache.key(for: source, privateKeyFile: file) {
-                key = cached
-            } else {
-                guard let parsed = try? SSHAgentKey(privateKeyFile: file) else { return nil }
-                cache.store(parsed, for: source, privateKeyFile: file, generation: generation)
-                key = parsed
-            }
+            guard let key = try? cache.openedKey(
+                for: source, privateKeyFile: file, generation: generation,
+                isCancelled: { cache.isCurrent(generation, forSession: source.lease.session) == false }
+            ) else { return nil }
+            self.key = key
             self.source = source
             privateKeyFile = file
         }

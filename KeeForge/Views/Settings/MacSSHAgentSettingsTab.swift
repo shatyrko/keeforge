@@ -42,7 +42,7 @@ struct MacSSHAgentSettingsTab: View {
                 MacSettingsRow {
                     databasePicker
                     GroupBox { keyRows.padding(4).frame(maxWidth: .infinity, alignment: .leading) }
-                    settingsCaption("KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA keys without a passphrase.")
+                    settingsCaption("KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA. A key with a passphrase needs it as the entry’s password.")
                 } label: {
                     if !controller.concealsKeyList, controller.settingsSessions.count == 1, let session {
                         Text("Keys in \(session.databaseReference.displayName):")
@@ -119,10 +119,12 @@ struct MacSSHAgentSettingsTab: View {
         switch status {
         case .supported(let algorithm, let fingerprint):
             Text(verbatim: "\(algorithm) · \(fingerprint)")
-        case .passphraseProtected:
-            Text("Keys protected by a passphrase are not supported.")
+        case .passphraseRejected:
+            Text("The entry’s password does not open this key. Set it to the key’s passphrase.")
+        case .unsupportedEncryption:
+            Text("KeeForge can’t open this key’s encryption. Set its passphrase again with ssh-keygen -p.")
         case .unsupported:
-            Text("Unsupported key format. Use an OpenSSH private key without a passphrase.")
+            Text("Unsupported key format. Use an OpenSSH private key.")
         }
     }
 

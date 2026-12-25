@@ -6,8 +6,11 @@ import Security
 enum SSHAgentKeyError: Error, Equatable {
     /// Not an OpenSSH private key file (PEM, PKCS#8, PuTTY, or anything else).
     case unsupportedFormat
-    /// An OpenSSH key sealed with a passphrase.
+    /// Sealed with a passphrase, and none was given.
     case passphraseProtected
+    case wrongPassphrase
+    /// Sealed with a cipher, key derivation or round count the agent does not open.
+    case unsupportedEncryption
     case unsupportedKeyType(String)
     /// RSA signatures need the SHA-2 flags; SHA-1 (`ssh-rsa`) is refused.
     case unsupportedSignatureAlgorithm
@@ -15,9 +18,10 @@ enum SSHAgentKeyError: Error, Equatable {
     case signingFailed
 }
 
-/// An unencrypted OpenSSH private key (`-----BEGIN OPENSSH PRIVATE KEY-----`,
-/// the PROTOCOL.key format `ssh-keygen` writes by default) that can sign
-/// agent requests: Ed25519, ECDSA P-256/P-384/P-521, and RSA.
+/// An OpenSSH private key (`-----BEGIN OPENSSH PRIVATE KEY-----`, the
+/// PROTOCOL.key format `ssh-keygen` writes by default), opened with its
+/// passphrase if it has one, that can sign agent requests: Ed25519, ECDSA
+/// P-256/P-384/P-521, and RSA.
 ///
 /// Parsed from bounded attachment bytes and cached only while the same
 /// unlocked session offers the identical key file.
@@ -58,10 +62,6 @@ struct SSHAgentKey {
         case rsa(SecKey)
     }
 
-    private static let header = "-----BEGIN OPENSSH PRIVATE KEY-----"
-    private static let footer = "-----END OPENSSH PRIVATE KEY-----"
-    private static let magic = Data("openssh-key-v1\0".utf8)
-
     /// Several times the largest key the agent takes, an armored RSA 16384
     /// one of about 13 KiB. Checked before anything is decoded, so what a
     /// file that merely starts like a key can make a request do stays small.
@@ -87,28 +87,19 @@ struct SSHAgentKey {
         return firstLine.hasSuffix("PRIVATE KEY-----")
     }
 
-    init(privateKeyFile: Data) throws {
-        guard privateKeyFile.count <= Self.maximumFileLength else {
-            throw SSHAgentKeyError.unsupportedFormat
-        }
-        var outer = SSHWireReader(try Self.decodeArmor(privateKeyFile))
-        guard try outer.readBytes(Self.magic.count) == Self.magic else {
-            throw SSHAgentKeyError.malformed
-        }
-        let cipherName = try outer.readString()
-        let kdfName = try outer.readString()
-        _ = try outer.readString()
-        guard try outer.readUInt32() == 1 else { throw SSHAgentKeyError.malformed }
-        let publicKeyBlob = try outer.readString()
-        let privateSection = try outer.readString()
-        guard outer.isAtEnd else { throw SSHAgentKeyError.malformed }
-        guard cipherName == Data("none".utf8), kdfName == Data("none".utf8) else {
-            throw SSHAgentKeyError.passphraseProtected
-        }
+    init(privateKeyFile: Data, passphrase: Data? = nil) throws {
+        let file = try SSHAgentKeyFile(privateKeyFile)
+        try self.init(file, privateSection: file.openedPrivateSection(passphrase: passphrase, isCancelled: { false }))
+    }
 
+    /// `privateSection` is what `file.openedPrivateSection` returned.
+    init(_ file: SSHAgentKeyFile, privateSection: Data) throws {
+        let publicKeyBlob = file.publicKeyBlob
         var section = SSHWireReader(privateSection)
         let checkInteger = try section.readUInt32()
-        guard try section.readUInt32() == checkInteger else { throw SSHAgentKeyError.malformed }
+        guard try section.readUInt32() == checkInteger else {
+            throw file.isEncrypted ? SSHAgentKeyError.wrongPassphrase : SSHAgentKeyError.malformed
+        }
         let keyType = String(decoding: try section.readString(), as: UTF8.self)
         let (algorithm, privateKey, derivedPublicKeyBlob) = try Self.readPrivateKey(keyType, from: &section)
         let comment = String(decoding: try section.readString(), as: UTF8.self)
@@ -163,21 +154,6 @@ struct SSHAgentKey {
             throw SSHAgentKeyError.signingFailed
         }
         return signature as Data
-    }
-
-    private static func decodeArmor(_ file: Data) throws -> Data {
-        guard let text = String(data: file, encoding: .utf8) else {
-            throw SSHAgentKeyError.unsupportedFormat
-        }
-        let lines = text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard let begin = lines.firstIndex(of: header) else {
-            throw SSHAgentKeyError.unsupportedFormat
-        }
-        guard let end = lines[(begin + 1)...].firstIndex(of: footer),
-              let body = Data(base64Encoded: lines[(begin + 1) ..< end].joined())
-        else { throw SSHAgentKeyError.malformed }
-        return body
     }
 
     private static func readPrivateKey(

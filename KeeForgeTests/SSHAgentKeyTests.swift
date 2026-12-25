@@ -47,6 +47,104 @@ final class SSHAgentKeyTests: XCTestCase {
         }
     }
 
+    func testOpensKeysSealedWithEachCipherMode() throws {
+        for (fixture, passphrase) in [
+            (Keys.sealedCTR, Keys.unicodePassphrase),
+            (Keys.sealedCBC, Keys.plainPassphrase),
+            (Keys.sealedGCM, Keys.plainPassphrase),
+        ] {
+            let key = try SSHAgentKey(privateKeyFile: fixture.fileData, passphrase: Data(passphrase.utf8))
+
+            XCTAssertEqual(key.publicKeyBlob, fixture.publicKeyData)
+            XCTAssertEqual(key.fingerprint, fixture.fingerprint)
+            XCTAssertEqual(key.comment, fixture.comment)
+        }
+    }
+
+    func testWrongMissingAndUnsupportedPassphraseProtectionAreToldApart() {
+        for fixture in [Keys.sealedCTR, Keys.sealedCBC, Keys.sealedGCM] {
+            XCTAssertThrowsError(try SSHAgentKey(privateKeyFile: fixture.fileData, passphrase: Data("wrong".utf8))) {
+                XCTAssertEqual($0 as? SSHAgentKeyError, .wrongPassphrase)
+            }
+            XCTAssertThrowsError(try SSHAgentKey(privateKeyFile: fixture.fileData, passphrase: Data())) {
+                XCTAssertEqual($0 as? SSHAgentKeyError, .passphraseProtected)
+            }
+        }
+        XCTAssertThrowsError(
+            try SSHAgentKey(privateKeyFile: Keys.sealedChaCha.fileData, passphrase: Data(Keys.plainPassphrase.utf8))
+        ) {
+            XCTAssertEqual($0 as? SSHAgentKeyError, .unsupportedEncryption)
+        }
+    }
+
+    /// A crafted round count must not keep a thread busy.
+    func testARoundCountBeyondTheLimitIsRefusedWithoutDeriving() throws {
+        var body = try XCTUnwrap(Self.armoredBody(of: Keys.sealedCTR.privateKeyFile))
+        let options = try XCTUnwrap(body.range(of: Data([0, 0, 0, 0x18, 0, 0, 0, 0x10])))
+        let rounds = options.upperBound + 16
+        body.replaceSubrange(rounds ..< rounds + 4, with: [0xFF, 0xFF, 0xFF, 0xFF])
+
+        XCTAssertThrowsError(
+            try SSHAgentKey(privateKeyFile: Self.armored(body), passphrase: Data(Keys.unicodePassphrase.utf8))
+        ) {
+            XCTAssertEqual($0 as? SSHAgentKeyError, .unsupportedEncryption)
+        }
+    }
+
+    /// The published `bcrypt_pbkdf` vectors, as pyca/bcrypt and OpenBSD test them.
+    func testBcryptPBKDFMatchesThePublishedVectors() throws {
+        let vectors: [(rounds: Int, salt: Data, derived: String)] = [
+            (4, Data("salt".utf8), "5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9"),
+            (4, Data([0]), "c12b566235eee04c212598970a579a67"),
+            (8, Data("salt".utf8), "e1367ec5151a33faac4cc1c144cd23fa15d5548493ecc99b9b5d9c0d3b27bec7"
+                + "6227ea66088b849b20ab7aa478010246e74bba51723fefa9f9474d6508845e8d"),
+        ]
+        for vector in vectors {
+            let derived = try XCTUnwrap(BcryptPBKDF.deriveKey(
+                password: Data("password".utf8), salt: vector.salt, rounds: vector.rounds, length: vector.derived.count / 2
+            ))
+            XCTAssertEqual(derived.map { String(format: "%02x", $0) }.joined(), vector.derived)
+        }
+        XCTAssertNil(BcryptPBKDF.deriveKey(password: Data(), salt: Data([1]), rounds: 1, length: 16))
+        XCTAssertNil(BcryptPBKDF.deriveKey(password: Data([1]), salt: Data([1]), rounds: BcryptPBKDF.maximumRounds + 1, length: 16))
+        XCTAssertNil(BcryptPBKDF.deriveKey(password: Data([1]), salt: Data([1]), rounds: 2, length: 16) { true })
+    }
+
+    /// Keys this Mac's own `ssh-keygen` makes on the spot, over its ciphers, key types and round counts.
+    func testOpensFreshSSHKeygenKeys() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil)
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: "/usr/bin/ssh-keygen"))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("kf-keygen-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // `Process` decomposes its arguments, so no passphrase here has a character with an accent.
+        let cases: [(type: [String], cipher: String, rounds: Int, passphrase: String)] = [
+            (["ed25519"], "aes256-ctr", 1, "short"),
+            (["ed25519"], "aes128-ctr", 16, "пароль с пробелами"),
+            (["ecdsa", "-b", "384"], "aes192-ctr", 3, "🔑 emoji 🔑"),
+            (["ecdsa", "-b", "521"], "aes128-cbc", 2, String(repeating: "long ", count: 40)),
+            (["rsa", "-b", "3072"], "aes256-cbc", 5, "quote\"back\\slash"),
+            (["ed25519"], "aes128-gcm@openssh.com", 7, "鍵の合言葉"),
+        ]
+        for (index, item) in cases.enumerated() {
+            let file = directory.appendingPathComponent("key\(index)")
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh-keygen")
+            process.arguments = ["-q", "-t"] + item.type + [
+                "-a", String(item.rounds), "-Z", item.cipher, "-N", item.passphrase, "-C", item.cipher, "-f", file.path,
+            ]
+            try process.run()
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationStatus, 0, item.cipher)
+            let publicKey = try String(contentsOf: file.appendingPathExtension("pub"), encoding: .utf8)
+
+            let key = try SSHAgentKey(privateKeyFile: try Data(contentsOf: file), passphrase: Data(item.passphrase.utf8))
+
+            XCTAssertEqual(key.publicKeyBlob.base64EncodedString(), String(publicKey.split(separator: " ")[1]), item.cipher)
+            XCTAssertEqual(key.comment, item.cipher)
+        }
+    }
+
     func testOtherPrivateKeyFormatsAreUnsupported() {
         let files = [
             Keys.rsaTraditionalPEM,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- On Mac, the SSH agent opens OpenSSH keys that have a passphrase: like in KeePassXC, the entry's password is the passphrase. Settings → SSH Agent says when the password does not open the key.
+
 ### Fixes
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.

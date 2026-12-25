@@ -344,9 +344,11 @@ Setup:
 Key entries: KeeForge looks at an entry's attachments. If the entry has a
 `KeeAgent.settings` attachment (written by KeeAgent, KeePassXC, and Strongbox)
 whose location is an attachment, that attachment is the key; otherwise the first
-attachment that looks like a private key file is. The key must be an unencrypted
+attachment that looks like a private key file is. The key must be an
 OpenSSH private key, the format `ssh-keygen` has written by default since OpenSSH
-7.8: Ed25519, ECDSA P-256/P-384/P-521, or RSA. Passphrase-protected keys, PEM and
+7.8: Ed25519, ECDSA P-256/P-384/P-521, or RSA. If the key has a passphrase, the entry's
+password must be that passphrase, as in KeePassXC; Settings says when it does not open the key. Keys
+sealed with `chacha20-poly1305` or more than 2048 rounds, PEM and
 PKCS #8 files, and PuTTY `.ppk` files show as unsupported, and a key that KeePassXC
 reads from a file outside the database is not offered. The agent uses the key's comment, or the entry title when the key has
 none, as the comment `ssh-add -l` prints.

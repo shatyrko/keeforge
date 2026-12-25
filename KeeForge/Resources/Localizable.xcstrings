@@ -41554,6 +41554,58 @@
         }
       }
     },
+    "KeeForge can’t open this key’s encryption. Set its passphrase again with ssh-keygen -p." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge kann die Verschlüsselung dieses Schlüssels nicht öffnen. Lege seine Passphrase mit ssh-keygen -p neu fest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge no puede abrir el cifrado de esta clave. Vuelve a definir su frase de contraseña con ssh-keygen -p."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge ne peut pas ouvrir le chiffrement de cette clé. Redéfinissez sa phrase secrète avec ssh-keygen -p."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge non può aprire la crittografia di questa chiave. Reimposta la sua passphrase con ssh-keygen -p."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge はこの鍵の暗号化方式を開けません。ssh-keygen -p でパスフレーズを設定し直してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge не может открыть шифрование этого ключа. Задайте его парольную фразу заново с помощью ssh-keygen -p."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 无法打开此密钥的加密方式。请使用 ssh-keygen -p 重新设置其密码短语。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge 無法開啟此金鑰的加密方式。請使用 ssh-keygen -p 重新設定其密碼片語。"
+          }
+        }
+      }
+    },
     "KeeForge can't read this cloud creation record. Export its encrypted copy if you need it, then discard the record." : {
       "localizations" : {
         "de" : {
@@ -44860,54 +44912,54 @@
         }
       }
     },
-    "KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA keys without a passphrase." : {
+    "KeeForge offers entries' OpenSSH private key attachments: Ed25519, ECDSA or RSA. A key with a passphrase needs it as the entry’s password." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge bietet die OpenSSH-Privatschlüssel-Anhänge von Einträgen an: Ed25519-, ECDSA- oder RSA-Schlüssel ohne Passphrase."
+            "value" : "KeeForge bietet die OpenSSH-Privatschlüssel-Anhänge von Einträgen an: Ed25519, ECDSA oder RSA. Bei einem Schlüssel mit Passphrase muss sie das Passwort des Eintrags sein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge ofrece los adjuntos de clave privada OpenSSH de las entradas: claves Ed25519, ECDSA o RSA sin frase de contraseña."
+            "value" : "KeeForge ofrece los adjuntos de clave privada OpenSSH de las entradas: Ed25519, ECDSA o RSA. Si una clave tiene frase de contraseña, esta debe ser la contraseña de la entrada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge propose les pièces jointes de clé privée OpenSSH des entrées : clés Ed25519, ECDSA ou RSA sans phrase secrète."
+            "value" : "KeeForge propose les pièces jointes de clé privée OpenSSH des entrées : Ed25519, ECDSA ou RSA. Si une clé a une phrase secrète, celle-ci doit être le mot de passe de l'entrée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge offre gli allegati con chiave privata OpenSSH delle voci: chiavi Ed25519, ECDSA o RSA senza passphrase."
+            "value" : "KeeForge offre gli allegati con chiave privata OpenSSH delle voci: Ed25519, ECDSA o RSA. Se una chiave ha una passphrase, deve essere la password della voce."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge はエントリに添付された OpenSSH 秘密鍵（パスフレーズなしの Ed25519、ECDSA、RSA 鍵）を提供します。"
+            "value" : "KeeForge はエントリに添付された OpenSSH 秘密鍵（Ed25519、ECDSA、RSA）を提供します。パスフレーズ付きの鍵では、エントリのパスワードをそのパスフレーズにしてください。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge предлагает вложения записей с закрытыми ключами OpenSSH: ключи Ed25519, ECDSA или RSA без парольной фразы."
+            "value" : "KeeForge предлагает вложения записей с закрытыми ключами OpenSSH: Ed25519, ECDSA или RSA. Если у ключа есть парольная фраза, она должна быть паролем записи."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 提供条目中的 OpenSSH 私钥附件：不带密码短语的 Ed25519、ECDSA 或 RSA 密钥。"
+            "value" : "KeeForge 提供条目中的 OpenSSH 私钥附件：Ed25519、ECDSA 或 RSA。如果密钥带有密码短语，条目的密码必须是该密码短语。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KeeForge 提供項目中的 OpenSSH 私密金鑰附件：不含密碼片語的 Ed25519、ECDSA 或 RSA 金鑰。"
+            "value" : "KeeForge 提供項目中的 OpenSSH 私密金鑰附件：Ed25519、ECDSA 或 RSA。如果金鑰有密碼片語，項目的密碼必須是該密碼片語。"
           }
         }
       }
@@ -46539,58 +46591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金鑰所在資料庫："
-          }
-        }
-      }
-    },
-    "Keys protected by a passphrase are not supported." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einer Passphrase geschützte Schlüssel werden nicht unterstützt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se admiten claves protegidas con una frase de contraseña."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les clés protégées par une phrase de passe ne sont pas prises en charge."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le chiavi protette da passphrase non sono supportate."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "パスフレーズで保護された鍵には対応していません。"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ключи, защищённые парольной фразой, не поддерживаются."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支持受密码短语保护的密钥。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不支援受密碼片語保護的金鑰。"
           }
         }
       }
@@ -78199,6 +78199,58 @@
         }
       }
     },
+    "The entry’s password does not open this key. Set it to the key’s passphrase." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort des Eintrags öffnet diesen Schlüssel nicht. Setze es auf die Passphrase des Schlüssels."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña de la entrada no abre esta clave. Cámbiala por la frase de contraseña de la clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe de l'entrée n'ouvre pas cette clé. Remplacez-le par la phrase secrète de la clé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password della voce non apre questa chiave. Impostala sulla passphrase della chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エントリのパスワードではこの鍵を開けません。鍵のパスフレーズに設定してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль записи не открывает этот ключ. Укажите в нём парольную фразу ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条目的密码无法打开此密钥。请将其设为密钥的密码短语。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目的密碼無法開啟此金鑰。請將其設為金鑰的密碼片語。"
+          }
+        }
+      }
+    },
     "The file contains this change, but its durability or recovery record is unconfirmed. You can make a new explicit save from this version without discarding recovery. Discarding the record does not undo the file change or discard your open draft." : {
       "localizations" : {
         "de" : {
@@ -90051,54 +90103,54 @@
         }
       }
     },
-    "Unsupported key format. Use an OpenSSH private key without a passphrase." : {
+    "Unsupported key format. Use an OpenSSH private key." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht unterstütztes Schlüsselformat. Verwende einen privaten OpenSSH-Schlüssel ohne Passphrase."
+            "value" : "Nicht unterstütztes Schlüsselformat. Verwende einen privaten OpenSSH-Schlüssel."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formato de clave no compatible. Usa una clave privada OpenSSH sin frase de contraseña."
+            "value" : "Formato de clave no compatible. Usa una clave privada OpenSSH."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Format de clé non pris en charge. Utilisez une clé privée OpenSSH sans phrase de passe."
+            "value" : "Format de clé non pris en charge. Utilisez une clé privée OpenSSH."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formato della chiave non supportato. Usa una chiave privata OpenSSH senza passphrase."
+            "value" : "Formato della chiave non supportato. Usa una chiave privata OpenSSH."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この鍵の形式には対応していません。パスフレーズのない OpenSSH 秘密鍵を使用してください。"
+            "value" : "この鍵の形式には対応していません。OpenSSH 秘密鍵を使用してください。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Неподдерживаемый формат ключа. Используйте закрытый ключ OpenSSH без парольной фразы."
+            "value" : "Неподдерживаемый формат ключа. Используйте закрытый ключ OpenSSH."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不支持的密钥格式。请使用不带密码短语的 OpenSSH 私钥。"
+            "value" : "不支持的密钥格式。请使用 OpenSSH 私钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不支援的金鑰格式。請使用不含密碼片語的 OpenSSH 私密金鑰。"
+            "value" : "不支援的金鑰格式。請使用 OpenSSH 私密金鑰。"
           }
         }
       }

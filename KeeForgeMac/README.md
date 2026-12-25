@@ -360,6 +360,11 @@ SSH_AUTH_SOCK="<path from Copy SSH Configuration>" ssh-add -l
 ssh -T git@github.com   # or any host that trusts the key
 ```
 
+KeeForge asks before each use of a key, over whatever app is in front; "Allow for 5
+Minutes" stops it asking for that key for a while, and Settings ▸ SSH Agent ▸ Ask before
+each use turns it off. An entry whose KeeAgent settings ask for a confirmation is asked
+for either way, and one whose settings turn off its use as an SSH key is not offered.
+
 `ssh-add -l` lists the key with the fingerprint Settings shows. Lock the database and
 both commands find no key; quit KeeForge or turn the agent off and they cannot reach
 the agent at all.

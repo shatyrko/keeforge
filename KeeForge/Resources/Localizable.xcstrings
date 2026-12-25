@@ -484,6 +484,58 @@
         }
       }
     },
+    "“%@” wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ möchte sich mit diesem Schlüssel aus %2$@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» quiere iniciar sesión con esta clave de %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » veut se connecter avec cette clé de %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” vuole accedere con questa chiave di %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」が、%2$@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» запрашивает вход с этим ключом из базы %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”想要使用 %2$@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」想要使用 %2$@ 中的此金鑰登入。"
+          }
+        }
+      }
+    },
     "“%@” will be removed from KeeForge, including its cached copy and saved biometric key." : {
       "localizations" : {
         "de" : {
@@ -532,6 +584,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」將從 KeeForge 中移除，包括其快取副本和已儲存的生物辨識金鑰。"
+          }
+        }
+      }
+    },
+    "“%@”, started from %@, wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“, gestartet von %2$@, möchte sich mit diesem Schlüssel aus %3$@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@», iniciado desde %2$@, quiere iniciar sesión con esta clave de %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ », lancé depuis %2$@, veut se connecter avec cette clé de %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”, avviato da %2$@, vuole accedere con questa chiave di %3$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ から起動された「%1$@」が、%3$@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» (запущено из %2$@) запрашивает вход с этим ключом из базы %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %2$@ 启动的“%1$@”想要使用 %3$@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 %2$@ 啟動的「%1$@」想要使用 %3$@ 中的此金鑰登入。"
           }
         }
       }
@@ -6612,6 +6716,58 @@
         }
       }
     },
+    "A program wants to sign in with this key from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Programm möchte sich mit diesem Schlüssel aus %@ anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programa quiere iniciar sesión con esta clave de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programme veut se connecter avec cette clé de %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un programma vuole accedere con questa chiave di %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムが、%@ のこの鍵を使ってサインインしようとしています。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Программа запрашивает вход с этим ключом из базы %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个程序想要使用 %@ 中的此密钥登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某個程式想要使用 %@ 中的此金鑰登入。"
+          }
+        }
+      }
+    },
     "Abandoning this key-file preference recovery disables local writes. It does not change the database master key. Keep any snapshots and unsaved edits you need, then remove and add the database again." : {
       "localizations" : {
         "de" : {
@@ -9294,6 +9450,110 @@
         }
       }
     },
+    "Allow for 5 Minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Minuten erlauben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir 5 minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser 5 minutes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti per 5 minuti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 分間許可"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить на 5 минут"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 5 分钟"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 5 分鐘"
+          }
+        }
+      }
+    },
+    "Allow it only if you just started something that signs in over SSH." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube es nur, wenn du gerade etwas gestartet hast, das sich über SSH anmeldet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permítelo solo si acabas de iniciar algo que se conecta por SSH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N'autorisez que si vous venez de lancer une connexion SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentilo solo se hai appena avviato qualcosa che accede tramite SSH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH でサインインする操作を開始した直後の場合にだけ許可してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешайте, только если вы сами только что начали вход по SSH."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当你刚刚启动了通过 SSH 登录的操作时才允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在你剛剛啟動了透過 SSH 登入的操作時才允許。"
+          }
+        }
+      }
+    },
     "Allow only if your browser shows the same code. A paired browser can see the titles and user names of logins for the sites it asks about, can fill a password after you confirm, and can ask you to save a new login." : {
       "localizations" : {
         "de" : {
@@ -10602,6 +10862,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遞增"
+          }
+        }
+      }
+    },
+    "Ask before each use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor jeder Verwendung fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar antes de cada uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander avant chaque utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi prima di ogni utilizzo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用のたびに確認"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать перед каждым использованием"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次使用前询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次使用前詢問"
           }
         }
       }
@@ -19337,6 +19649,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在資料庫詳細資訊中確認所需的金鑰檔案偏好設定。資料庫主金鑰維持不變。"
+          }
+        }
+      }
+    },
+    "Confirmation:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätigung:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmación:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmation :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferma:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認："
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтверждение:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認："
           }
         }
       }
@@ -41446,6 +41810,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "KeeForge 和 AutoFill 現已全面提供俄文翻譯。"
+          }
+        }
+      }
+    },
+    "KeeForge asks before a program signs in with a key. You can allow a key for 5 minutes at a time. An entry set to confirm in KeePassXC or KeeAgent is always asked for." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge fragt, bevor sich ein Programm mit einem Schlüssel anmeldet. Du kannst einen Schlüssel für jeweils 5 Minuten erlauben. Bei Einträgen, die in KeePassXC oder KeeAgent eine Bestätigung verlangen, wird immer gefragt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge pregunta antes de que un programa inicie sesión con una clave. Puedes permitir una clave durante 5 minutos cada vez. Siempre se pregunta por las entradas que piden confirmación en KeePassXC o KeeAgent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge demande avant qu'un programme se connecte avec une clé. Vous pouvez autoriser une clé pour 5 minutes à la fois. Une entrée réglée sur confirmation dans KeePassXC ou KeeAgent fait toujours l'objet d'une demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge chiede prima che un programma acceda con una chiave. Puoi consentire una chiave per 5 minuti alla volta. Per le voci impostate su conferma in KeePassXC o KeeAgent viene sempre chiesto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムが鍵を使ってサインインする前に KeeForge が確認します。鍵は一度に 5 分間許可できます。KeePassXC または KeeAgent で確認が必要に設定されたエントリは常に確認します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KeeForge спрашивает, прежде чем программа войдёт с помощью ключа. Ключ можно разрешить на 5 минут. Для записей, которым в KeePassXC или KeeAgent задано подтверждение, запрос появляется всегда."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程序使用密钥登录前，KeeForge 会先询问。你可以每次允许一个密钥 5 分钟。在 KeePassXC 或 KeeAgent 中设为需要确认的条目始终会询问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程式使用金鑰登入前，KeeForge 會先詢問。你可以每次允許一個金鑰 5 分鐘。在 KeePassXC 或 KeeAgent 中設為需要確認的項目一律會詢問。"
           }
         }
       }
@@ -84218,6 +84634,58 @@
         }
       }
     },
+    "This entry’s KeeAgent settings do not allow its use as an SSH key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die KeeAgent-Einstellungen dieses Eintrags erlauben seine Verwendung als SSH-Schlüssel nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ajustes de KeeAgent de esta entrada no permiten usarla como clave SSH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages KeeAgent de cette entrée n'autorisent pas son utilisation comme clé SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le impostazioni KeeAgent di questa voce non ne consentono l'uso come chiave SSH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このエントリの KeeAgent 設定では、SSH 鍵としての使用が許可されていません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки KeeAgent этой записи не разрешают использовать её как ключ SSH."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此条目的 KeeAgent 设置不允许将其用作 SSH 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此項目的 KeeAgent 設定不允許將其用作 SSH 金鑰。"
+          }
+        }
+      }
+    },
     "This export file contains no passwords." : {
       "localizations" : {
         "de" : {
@@ -91567,6 +92035,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用密碼"
+          }
+        }
+      }
+    },
+    "Use the SSH key “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-Schlüssel „%@“ verwenden?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar la clave SSH «%@»?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la clé SSH « %@ » ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usare la chiave SSH “%@”?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 鍵「%@」を使用しますか？"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать ключ SSH «%@»?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 SSH 密钥“%@”？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 SSH 金鑰「%@」？"
           }
         }
       }

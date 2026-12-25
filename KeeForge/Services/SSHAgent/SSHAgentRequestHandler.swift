@@ -36,39 +36,87 @@ struct SSHAgentKeySource: Sendable {
     /// The attachment holding the private key: the one `KeeAgent.settings`
     /// names (KeeAgent, KeePassXC, and Strongbox write it), otherwise the
     /// first attachment that looks like a private key file.
-    var privateKeyFile: Data? {
+    let privateKeyFile: Data?
+    /// False when `KeeAgent.settings` turns off the entry's use as a key.
+    let isUseAllowed: Bool
+    /// `KeeAgent.settings` asks for a confirmation of each use.
+    let asksForConfirmation: Bool
+
+    init(entryID: UUID, entryTitle: String, attachments: [SSHAgentAttachment], lease: SSHAgentLease) {
+        self.entryID = entryID
+        self.entryTitle = entryTitle
+        self.attachments = attachments
+        self.lease = lease
         let settingsName = KeeAgentSettings.attachmentName
-        if let settings = attachments.first(where: { $0.name == settingsName }),
-           let keyName = KeeAgentSettings.keyAttachmentName(in: settings.data),
-           let named = attachments.first(where: { $0.name == keyName }) {
-            return named.data
-        }
-        return attachments.first {
+        let settings = attachments.first { $0.name == settingsName }.flatMap { KeeAgentSettings($0.data) }
+        isUseAllowed = settings?.allowsUse ?? true
+        asksForConfirmation = settings?.asksForConfirmation ?? false
+        let named = settings?.keyAttachmentName.flatMap { name in attachments.first { $0.name == name } }
+        privateKeyFile = named?.data ?? attachments.first {
             $0.name != settingsName && SSHAgentKey.looksLikePrivateKey($0.data)
         }?.data
     }
 }
 
-/// Reads the key location from a KeeAgent entry settings attachment. Only an
-/// attachment location is honored; a file path on disk is outside the sandbox.
-enum KeeAgentSettings {
+/// The parts of a KeeAgent entry settings attachment the agent honors: where
+/// the key is, when that is an attachment (a file path on disk is outside the
+/// sandbox), whether the entry may be used as a key, and whether each use
+/// needs a confirmation.
+struct KeeAgentSettings {
     static let attachmentName = "KeeAgent.settings"
     /// KeeAgent and KeePassXC write about a kilobyte. A larger attachment of
     /// that name is not parsed, on any request.
     static let maximumLength = 64 * 1024
 
-    static func keyAttachmentName(in settings: Data) -> String? {
-        guard settings.count <= maximumLength else { return nil }
+    let keyAttachmentName: String?
+    let allowsUse: Bool
+    let asksForConfirmation: Bool
+
+    init?(_ data: Data) {
+        guard data.count <= Self.maximumLength, let document = Self.document(data) else { return nil }
         let reader = Reader()
-        let parser = XMLParser(data: settings)
+        let parser = XMLParser(data: document)
         parser.delegate = reader
-        guard parser.parse(), reader.selectedType.map({ $0 == "attachment" }) ?? true else { return nil }
-        return reader.attachmentName.flatMap { $0.isEmpty ? nil : $0 }
+        guard parser.parse() else { return nil }
+        let isAttachment = reader.values["Location/SelectedType"].map { Self.trimmed($0) == "attachment" } ?? true
+        keyAttachmentName = isAttachment
+            ? reader.values["Location/AttachmentName"].flatMap { $0.isEmpty ? nil : $0 } : nil
+        allowsUse = reader.values["AllowUseOfSshKey"].map(Self.isTrue) ?? true
+        asksForConfirmation = reader.values["UseConfirmConstraintWhenAdding"].map(Self.isTrue) ?? false
+    }
+
+    /// The text as UTF-8 without its XML declaration. KeeAgent writes UTF-16,
+    /// with or without a byte order mark, and KeePassXC UTF-8; the encoding the
+    /// declaration names is not always the one the bytes are in.
+    private static func document(_ data: Data) -> Data? {
+        let head = [UInt8](data.prefix(2))
+        let encoding: String.Encoding = switch head {
+        case [0xFF, 0xFE], [0xFE, 0xFF]: .utf16
+        case let bytes where bytes.count == 2 && bytes[1] == 0: .utf16LittleEndian
+        case let bytes where bytes.count == 2 && bytes[0] == 0: .utf16BigEndian
+        default: .utf8
+        }
+        guard var text = String(data: data, encoding: encoding)?.drop(while: { $0 == "\u{FEFF}" || $0.isWhitespace })
+        else { return nil }
+        if text.hasPrefix("<?xml"), let end = text.range(of: "?>") {
+            text = text[end.upperBound...]
+        }
+        return Data(text.utf8)
+    }
+
+    private static func trimmed(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// As KeePassXC reads it, plus XML's `1`.
+    private static func isTrue(_ value: String) -> Bool {
+        let value = trimmed(value).lowercased()
+        return value.hasPrefix("t") || value == "1"
     }
 
     private final class Reader: NSObject, XMLParserDelegate {
-        private(set) var selectedType: String?
-        private(set) var attachmentName: String?
+        /// Element text by path below `EntrySettings`.
+        private(set) var values: [String: String] = [:]
         private var path: [String] = []
         private var text = ""
 
@@ -93,13 +141,8 @@ enum KeeAgentSettings {
             namespaceURI: String?,
             qualifiedName: String?
         ) {
-            switch path {
-            case ["EntrySettings", "Location", "SelectedType"]:
-                selectedType = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            case ["EntrySettings", "Location", "AttachmentName"]:
-                attachmentName = text
-            default:
-                break
+            if path.first == "EntrySettings", path.count > 1 {
+                values[path.dropFirst().joined(separator: "/")] = text
             }
             path.removeLast()
             text = ""
@@ -278,16 +321,24 @@ struct SSHAgentRequestHandler: Sendable {
     static let maximumMessageLength = 256 * 1024
 
     let keySources: @Sendable () -> [SSHAgentKeySource]
-    var keyCache = SSHAgentKeyCache()
+    let keyCache: SSHAgentKeyCache
+    /// Asked before every signature, and may wait for the user. Nothing is
+    /// signed unless it returns true.
+    let approve: @Sendable (_ request: SSHAgentApprovalRequest, _ isAbandoned: () -> Bool) -> Bool
 
     /// `request` and the result are message bodies without the length prefix.
-    func response(to request: Data) -> Data {
+    /// `isAbandoned` says whether the client stopped waiting for the answer.
+    func response(
+        to request: Data,
+        client: () -> SSHAgentClient? = { nil },
+        isAbandoned: () -> Bool = { false }
+    ) -> Data {
         var reader = SSHWireReader(request)
         switch (try? reader.readByte()).flatMap(MessageType.init(rawValue:)) {
         case .requestIdentities:
             return identitiesAnswer()
         case .signRequest:
-            return (try? signResponse(reading: &reader)) ?? Self.failure
+            return (try? signResponse(reading: &reader, client: client, isAbandoned: isAbandoned)) ?? Self.failure
         default:
             return Self.failure
         }
@@ -320,7 +371,9 @@ struct SSHAgentRequestHandler: Sendable {
         return writer.data
     }
 
-    private func signResponse(reading reader: inout SSHWireReader) throws -> Data {
+    private func signResponse(
+        reading reader: inout SSHWireReader, client: () -> SSHAgentClient?, isAbandoned: () -> Bool
+    ) throws -> Data {
         let publicKeyBlob = try reader.readString()
         let data = try reader.readString()
         let flags = try reader.readUInt32()
@@ -328,11 +381,18 @@ struct SSHAgentRequestHandler: Sendable {
         guard let available = availableKeys().first(where: { $0.key.publicKeyBlob == publicKeyBlob }) else {
             return Self.failure
         }
+        let source = available.source
+        guard approve(SSHAgentApprovalRequest(
+            entryID: source.entryID,
+            entryTitle: source.entryTitle,
+            lease: source.lease,
+            entryAsksForConfirmation: source.asksForConfirmation,
+            client: client()
+        ), isAbandoned) else { return Self.failure }
         let signature = try available.key.signature(for: data, flags: flags)
         // A lock, deselection, or replaced key attachment that lands while
-        // signing withdraws the key before the signature leaves the process,
-        // even when another session still offers the same key.
-        let source = available.source
+        // the user is asked or while signing withdraws the key before the
+        // signature leaves the process, even when another session still offers the same key.
         guard currentSources().sources.contains(where: {
             $0.entryID == source.entryID && $0.lease == source.lease && $0.privateKeyFile == available.privateKeyFile
         }) else {
@@ -347,7 +407,7 @@ struct SSHAgentRequestHandler: Sendable {
     /// One read of the sessions, with the cache brought in line with it.
     private func currentSources() -> (sources: [SSHAgentKeySource], generation: Int) {
         let generation = keyCache.generation
-        let sources = keySources()
+        let sources = keySources().filter(\.isUseAllowed)
         keyCache.keep(only: sources)
         return (sources, generation)
     }

@@ -11,6 +11,8 @@ struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
         /// Sealed with a passphrase that the entry's password is not.
         case passphraseRejected
         case unsupportedEncryption
+        /// The entry's `KeeAgent.settings` turns off its use as an SSH key.
+        case useNotAllowed
         case unsupported
     }
 
@@ -29,6 +31,10 @@ struct MacSSHAgentCandidate: Identifiable, Sendable, Equatable {
         guard let file = source.privateKeyFile else { return nil }
         id = source.entryID
         title = source.entryTitle
+        guard source.isUseAllowed else {
+            status = .useNotAllowed
+            return
+        }
         do {
             let key = source.passphrase == nil
                 ? try SSHAgentKey(privateKeyFile: file)
@@ -64,6 +70,14 @@ final class MacSSHAgentController {
             guard oldValue != isEnabled else { return }
             SettingsService.setMacSSHAgentEnabled(isEnabled, in: defaults)
             apply()
+        }
+    }
+
+    /// On by default. An entry whose `KeeAgent.settings` wants a confirmation is asked for either way.
+    var asksBeforeEachUse: Bool {
+        didSet {
+            guard oldValue != asksBeforeEachUse else { return }
+            SettingsService.setMacSSHAgentAsksBeforeEachUse(asksBeforeEachUse, in: defaults)
         }
     }
 
@@ -107,6 +121,8 @@ final class MacSSHAgentController {
     private let defaults: UserDefaults
     private let notificationCenter: NotificationCenter
     @ObservationIgnored private let keyCache: SSHAgentKeyCache
+    /// Its `presenter` is the app's confirmation; without one every request that has to ask is denied.
+    @ObservationIgnored let approvals: MacSSHAgentApprovals
     /// Per session, the lease whose end `keyCache` is being watched for.
     @ObservationIgnored private var watchedLeases: [ObjectIdentifier: SSHAgentLease] = [:]
     @ObservationIgnored private var server: SSHAgentSocketServer?
@@ -136,15 +152,32 @@ final class MacSSHAgentController {
         defaults: UserDefaults = .standard,
         notificationCenter: NotificationCenter = .default,
         keyCache: SSHAgentKeyCache = SSHAgentKeyCache(),
+        approvals: MacSSHAgentApprovals? = nil,
         sessionsProvider: @escaping SessionsProvider = { [] }
     ) {
         self.socketPath = socketPath
         self.defaults = defaults
         self.notificationCenter = notificationCenter
         self.keyCache = keyCache
+        self.approvals = approvals ?? MacSSHAgentApprovals()
         self.sessionsProvider = sessionsProvider
         isEnabled = SettingsService.macSSHAgentEnabled(in: defaults)
+        asksBeforeEachUse = SettingsService.macSSHAgentAsksBeforeEachUse(in: defaults)
         selectedEntryIDs = SettingsService.macSSHAgentSelectedEntryIDs(in: defaults)
+        self.approvals.asksBeforeEachUse = { [weak self] in self?.asksBeforeEachUse ?? true }
+        self.approvals.databaseName = { [weak self] in self?.databaseName(offering: $0) }
+    }
+
+    /// The name of the database that still offers the key of a request, under the lease it was made with.
+    private func databaseName(offering request: SSHAgentApprovalRequest) -> String? {
+        guard isEnabled,
+              let session = sessionsProvider().first(where: { ObjectIdentifier($0) == request.lease.session }),
+              session.state == .unlocked,
+              session.isLockPending == false,
+              session.lockCycleID == request.lease.lockCycleID,
+              isSelected(entryID: request.entryID, inDatabase: session.databaseReference.id)
+        else { return nil }
+        return session.databaseReference.displayName
     }
 
     /// The `~/.ssh/config` lines that point every host at this agent.
@@ -292,7 +325,9 @@ final class MacSSHAgentController {
         let handler = SSHAgentRequestHandler(keySources: { [weak self] in
             guard let self else { return [] }
             return Self.onMainActor { self.keySources() }
-        }, keyCache: keyCache)
+        }, keyCache: keyCache, approve: { [approvals] request, isAbandoned in
+            approvals.decide(request, isAbandoned: isAbandoned)
+        })
         let server = SSHAgentSocketServer(path: socketPath, handler: handler)
         do {
             try server.start()
@@ -312,6 +347,7 @@ final class MacSSHAgentController {
         server = nil
         unavailability = nil
         keyCache.removeAll()
+        approvals.denyAll()
     }
 
     /// `queue: nil` runs the handler inside the post, on the main thread

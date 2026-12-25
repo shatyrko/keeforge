@@ -46,6 +46,8 @@ final class LocalSocketServer: Sendable {
         /// With a send timeout, writes go out in pieces no larger than the send low-water
         /// mark, after `poll` says that much fits, so waiting on the peer is always observable.
         fileprivate static let boundedWriteSize = 2048
+        /// The process that connected; nil if it had already gone.
+        let peerProcessID: pid_t?
         private let descriptor: Int32
         private let framing: Framing
         /// Milliseconds a send may wait for the peer to read; nil waits as long as it takes.
@@ -54,6 +56,10 @@ final class LocalSocketServer: Sendable {
         private let writer = NSLock()
 
         fileprivate init(descriptor: Int32, framing: Framing, sendTimeout: Duration?) {
+            var processID: pid_t = 0
+            var length = socklen_t(MemoryLayout<pid_t>.size)
+            let result = getsockopt(descriptor, SOL_LOCAL, LOCAL_PEERPID, &processID, &length)
+            peerProcessID = result == 0 && processID > 0 ? processID : nil
             self.descriptor = descriptor
             self.framing = framing
             self.sendTimeout = sendTimeout.map {
@@ -76,6 +82,16 @@ final class LocalSocketServer: Sendable {
         }
 
         fileprivate var isClosed: Bool { lifecycle.withLock { $0.closed } }
+
+        /// Whether the peer hung up or this side closed. For a handler that takes
+        /// long over an answer: the reader notices only at its next read. Bytes
+        /// already sent do not hide a peer that has gone.
+        var isPeerGone: Bool {
+            guard isClosed == false else { return true }
+            // macOS reports a hang-up only to a poll that asks for an event.
+            var entry = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+            return Darwin.poll(&entry, 1, 0) == 1 && entry.revents & Int16(POLLHUP | POLLERR | POLLNVAL) != 0
+        }
 
         func close() {
             lifecycle.withLock { state in

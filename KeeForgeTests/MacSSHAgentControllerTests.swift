@@ -642,6 +642,91 @@ final class MacSSHAgentControllerTests: XCTestCase {
         XCTAssertEqual(locked[1], Self.failure)
     }
 
+    // MARK: - Confirmation
+
+    func testAskingBeforeEachUseIsOnByDefaultAndPersists() throws {
+        let defaults = try XCTUnwrap(defaults)
+        let first = MacSSHAgentController(socketPath: "/tmp/unused", defaults: defaults)
+        XCTAssertTrue(first.asksBeforeEachUse)
+
+        first.asksBeforeEachUse = false
+
+        XCTAssertFalse(MacSSHAgentController(socketPath: "/tmp/unused", defaults: defaults).asksBeforeEachUse)
+    }
+
+    /// `ssh-keygen` waits for the answer, is named in the confirmation, and
+    /// gets a signature only after Allow; a lock answers for the user.
+    func testOpenSSHWaitsForTheConfirmation() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil)
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: "/usr/bin/ssh-keygen"))
+        let session = try await makeUnlockedSession()
+        let controller = try makeController()
+        controller.asksBeforeEachUse = true
+        var prompts: [MacSSHAgentPrompt] = []
+        var isShowing = false
+        var respond: @MainActor (@MainActor (MacSSHAgentPrompt.Answer) -> Void) -> Void = { $0(.allow) }
+        controller.approvals.presenter = { prompt, answer in
+            isShowing = prompt != nil
+            guard let prompt else { return }
+            prompts.append(prompt)
+            respond(answer)
+        }
+        controller.setSelected(true, entryID: ed25519EntryID, inDatabase: session.databaseReference.id)
+        controller.isEnabled = true
+        controller.start()
+        let socketPath = controller.socketPath
+        let directory = try XCTUnwrap(socketDirectory)
+        let publicKeyFile = directory.appendingPathComponent("key.pub").path
+        try Data("ssh-ed25519 \(Keys.ed25519.publicKeyBlob)\n".utf8).write(to: URL(fileURLWithPath: publicKeyFile))
+        func sign(_ name: String) async throws -> Int32 {
+            let message = directory.appendingPathComponent(name)
+            try Keys.message.write(to: message)
+            return try await Self.runTool(
+                "/usr/bin/ssh-keygen", ["-Y", "sign", "-U", "-f", publicKeyFile, "-n", "keeforge-test", message.path],
+                socketPath: socketPath
+            ).status
+        }
+
+        let allowed = try await sign("allowed.txt")
+        XCTAssertEqual(allowed, 0)
+        XCTAssertEqual(prompts.first?.keyTitle, "Laptop")
+        XCTAssertEqual(prompts.first?.client?.programName, "ssh-keygen")
+
+        respond = { $0(.deny) }
+        let denied = try await sign("denied.txt")
+        XCTAssertNotEqual(denied, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("denied.txt.sig").path))
+
+        respond = { _ in session.lockRequest(force: true) }
+        let locked = try await sign("locked.txt")
+        XCTAssertNotEqual(locked, 0)
+        XCTAssertEqual(prompts.count, 3)
+        XCTAssertFalse(isShowing, "The lock takes the confirmation away")
+    }
+
+    /// The client gave up (Ctrl-C) while the confirmation was up.
+    func testAConfirmationIsWithdrawnWhenItsClientDisconnects() async throws {
+        let session = try await makeUnlockedSession()
+        let controller = try makeController()
+        controller.asksBeforeEachUse = true
+        var isShowing = false
+        controller.approvals.presenter = { prompt, _ in isShowing = prompt != nil }
+        controller.setSelected(true, entryID: ed25519EntryID, inDatabase: session.databaseReference.id)
+        controller.isEnabled = true
+        controller.start()
+        let descriptor = try SSHAgentTestClient.connect(at: controller.socketPath)
+        var framed = SSHWireWriter()
+        framed.writeString(Self.signRequest(for: Keys.ed25519.publicKeyData))
+        try SSHAgentTestClient.send(framed.data, on: descriptor)
+        for _ in 0 ..< 300 where isShowing == false { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isShowing)
+
+        close(descriptor)
+
+        for _ in 0 ..< 300 where isShowing { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(isShowing)
+    }
+
     /// The agent against OpenSSH's own tools instead of this suite's client:
     /// `ssh-add -L` lists the chosen keys, and `ssh-keygen -Y sign` gets a
     /// signature for each that `ssh-keygen` itself accepts. RSA goes through
@@ -1028,6 +1113,8 @@ final class MacSSHAgentControllerTests: XCTestCase {
             keyCache: keyCache,
             sessionsProvider: { [weak self] in self?.sessions ?? [] }
         )
+        // Tests about confirmations turn it back on; the default is checked on its own.
+        controller.asksBeforeEachUse = false
         self.controller = controller
         return controller
     }

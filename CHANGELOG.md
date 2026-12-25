@@ -5,6 +5,7 @@
 ### New Features
 
 - On Mac, the SSH agent opens OpenSSH keys that have a passphrase: like in KeePassXC, the entry's password is the passphrase. Settings → SSH Agent says when the password does not open the key.
+- On Mac, the SSH agent asks before each use of a key, naming the key and the program that wants it, and you can allow a key for 5 minutes at a time. Settings → SSH Agent → "Ask before each use" turns this off. An entry's KeeAgent settings are now followed too: one that asks for a confirmation is always asked for, and one that turns off its use as an SSH key is not offered.
 
 ### Fixes
 

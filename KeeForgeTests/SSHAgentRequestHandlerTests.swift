@@ -114,7 +114,7 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
     func testOversizedKeeAgentSettingsAreNotRead() throws {
         var settings = Self.keeAgentSettings(selectedType: "attachment", attachmentName: "id_ed25519")
         settings.append(Data(repeating: 0, count: KeeAgentSettings.maximumLength))
-        XCTAssertNil(KeeAgentSettings.keyAttachmentName(in: settings))
+        XCTAssertNil(KeeAgentSettings(settings))
 
         let handler = makeHandler([
             source("Server", [
@@ -127,6 +127,64 @@ final class SSHAgentRequestHandlerTests: XCTestCase {
         let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
 
         XCTAssertEqual(identities.map(\.blob), [Keys.rsa.publicKeyData])
+    }
+
+    /// KeeAgent writes UTF-16 with or without a byte order mark, KeePassXC UTF-8;
+    /// a declaration that names the other encoding does not matter.
+    func testKeeAgentSettingsAreReadInEveryEncodingTheyComeIn() throws {
+        let document = """
+        <?xml version="1.0" encoding="utf-16"?>
+        <EntrySettings>
+          <AllowUseOfSshKey>false</AllowUseOfSshKey>
+          <UseConfirmConstraintWhenAdding>true</UseConfirmConstraintWhenAdding>
+          <Location><SelectedType>attachment</SelectedType><AttachmentName>id_“ключ”</AttachmentName></Location>
+        </EntrySettings>
+        """
+        let encodings: [String.Encoding] = [.utf8, .utf16, .utf16LittleEndian, .utf16BigEndian]
+        for encoding in encodings {
+            for text in [document, document.replacingOccurrences(of: "utf-16", with: "UTF-8")] {
+                let settings = try XCTUnwrap(KeeAgentSettings(try XCTUnwrap(text.data(using: encoding))), "\(encoding)")
+                XCTAssertEqual(settings.keyAttachmentName, "id_“ключ”")
+                XCTAssertFalse(settings.allowsUse)
+                XCTAssertTrue(settings.asksForConfirmation)
+            }
+        }
+        let empty = try XCTUnwrap(KeeAgentSettings(Data("<EntrySettings/>".utf8)))
+        XCTAssertTrue(empty.allowsUse, "Only an explicit false withholds a key the user chose here")
+        XCTAssertFalse(empty.asksForConfirmation)
+    }
+
+    func testAnEntryWhoseKeeAgentSettingsForbidItsUseIsNotOffered() throws {
+        let forbidden = Data("<EntrySettings><AllowUseOfSshKey>false</AllowUseOfSshKey></EntrySettings>".utf8)
+        let handler = makeHandler([
+            source("Off", ["id_ed25519": Keys.ed25519.fileData, KeeAgentSettings.attachmentName: forbidden]),
+            source("On", ["id_ecdsa": Keys.ecdsaP256.fileData]),
+        ])
+
+        let identities = try Self.identities(in: handler.response(to: Self.requestIdentities))
+
+        XCTAssertEqual(identities.map(\.blob), [Keys.ecdsaP256.publicKeyData])
+        XCTAssertEqual(handler.response(to: Self.signRequest(for: Keys.ed25519.publicKeyData, flags: 0)), Self.failure)
+    }
+
+    // MARK: - Approval
+
+    func testASignatureNeedsApprovalAndListingDoesNot() throws {
+        let asking = Data("<EntrySettings><UseConfirmConstraintWhenAdding>true</UseConfirmConstraintWhenAdding></EntrySettings>".utf8)
+        let offered = source("Laptop", ["id": Keys.ed25519.fileData, KeeAgentSettings.attachmentName: asking])
+        let asked = OSAllocatedUnfairLock(initialState: [SSHAgentApprovalRequest]())
+        let handler = SSHAgentRequestHandler(keySources: { [offered] }, keyCache: SSHAgentKeyCache(), approve: { request, _ in
+            asked.withLock { $0.append(request) }
+            return false
+        })
+
+        XCTAssertEqual(try Self.identities(in: handler.response(to: Self.requestIdentities)).count, 1)
+        XCTAssertTrue(asked.withLock { $0.isEmpty })
+
+        XCTAssertEqual(handler.response(to: Self.signRequest(for: Keys.ed25519.publicKeyData, flags: 0)), Self.failure)
+        let request = try XCTUnwrap(asked.withLock { $0.first })
+        XCTAssertEqual(request.entryID, offered.entryID)
+        XCTAssertTrue(request.entryAsksForConfirmation)
     }
 
     // MARK: - Signing

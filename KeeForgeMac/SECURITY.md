@@ -692,12 +692,21 @@ tried on every request. The agent
 answers only identity listing and signing; requests to add, remove, or lock keys,
 and protocol extensions, fail.
 
-Like `ssh-agent`, the agent cannot tell one local process from another. Any process
-running as the user that can reach the socket can list the chosen public keys and
-obtain signatures while a database that offers them is unlocked, and there is no
-per-signature confirmation. That also holds for an entry whose `KeeAgent.settings` asks for a
-confirmation or a lifetime in KeeAgent or KeePassXC: KeeForge reads only the key's
-attachment name from that file, and choosing the entry in Settings is the consent. Forwarding the agent to a remote host extends the same ability to that
+Each signature needs the user's answer while "Ask before each use" is on (the
+default) or the entry's `KeeAgent.settings` asks for a confirmation. The confirmation
+([MacSSHAgentPromptPanelController](App/MacSSHAgentPromptPanelController.swift)) floats
+over the app in front, names the key, the database and the connecting program, never takes
+the keyboard by itself, and enables Allow only after 0.7 seconds. Nothing is signed
+without an answer: 60 seconds, a lock, a deselected key, or a client that hangs up
+all count as no. "Allow for 5 minutes" covers one key until then or until its database
+locks, for every program, not only the one that asked. An entry whose `KeeAgent.settings`
+says `AllowUseOfSshKey` false is not offered; its lifetime setting is not applied.
+
+Like `ssh-agent`, the agent cannot tell one local process from another: the program
+named in the confirmation is what macOS reports for the process that connected, and any
+program can start `ssh`. Listing the chosen public keys never asks. Any process
+running as the user that can reach the socket can therefore list them, and obtain
+signatures during those 5 minutes, or at any time while the setting is off and a database that offers them is unlocked. Forwarding the agent to a remote host extends the same ability to that
 host for the length of the connection. A signature is not bound to a destination
 either: `session-bind@openssh.com` is refused like every other extension.
 

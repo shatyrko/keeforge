@@ -1,0 +1,40 @@
+name: Retry without a machine
+
+# GitHub cancels a macOS job it finds no machine for within about 15 minutes.
+# Re-runs such jobs of a release run; a job that really failed is left alone.
+
+on:
+  workflow_run:
+    workflows: [Release Mac app]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      API: repos/${{ github.repository }}
+    steps:
+      - name: Re-run the jobs that found no machine
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "$API/actions/runs/$RUN/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id) \(.name)"')
+          missing=0
+          while read -r id name; do
+            [ -n "$id" ] || continue
+            if gh api "$API/check-runs/$id/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "No machine: $name"; missing=1
+            else
+              echo "Really failed or was cancelled: $name"; exit 0
+            fi
+          done <<< "$jobs"
+          [ "$missing" = 1 ] || exit 0
+          gh api -X POST "$API/actions/runs/$RUN/rerun-failed-jobs"

@@ -1,12 +1,10 @@
-name: Build Mac app
+name: Release Mac app
 
-# Builds the Mac app and runs its unit tests side by side. The app is ad-hoc
-# signed (project-self-built.yml) and kept as the `KeeForge-mac` artifact.
+# Builds the Mac app, runs its unit tests, and publishes a release when both
+# succeed. Started by hand. The app is ad-hoc signed (project-self-built.yml).
+# retry-no-machine.yml re-runs the jobs GitHub finds no machine for.
 
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
@@ -14,7 +12,7 @@ permissions:
 
 concurrency:
   group: build-mac-${{ github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   app:
@@ -61,10 +59,11 @@ jobs:
           path: build/app.log
 
   tests:
-    # After the app: GitHub has few Xcode 27 machines, and a job that waits 15
-    # minutes for one is cancelled. Re-run the cancelled ones.
-    needs: app
-    runs-on: xcode-27
+    # The macOS the app is used on. Its Xcode 26.6 compiles the Debug build the
+    # tests need; only the optimized app build needs Xcode 27.
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 75
     # A third of the test classes each. Every part skips the other two thirds, so
     # a class the split misses runs in all of them rather than in none.
@@ -116,3 +115,39 @@ jobs:
           path: build/macos-unit.log
           if-no-files-found: warn
           retention-days: 14
+
+  release:
+    needs: [app, tests]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the release
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -n KeeForge-mac -D app
+          cd app
+          shasum -a 256 KeeForge-mac.zip | tee KeeForge-mac.zip.sha256
+          version=$(unzip -p KeeForge-mac.zip KeeForge.app/Contents/Info.plist \
+            | python3 -c 'import plistlib, sys; print(plistlib.loads(sys.stdin.buffer.read())["CFBundleShortVersionString"])')
+          tag="v$version-fork.$GITHUB_RUN_NUMBER"
+          cat > ../notes.md <<NOTES
+          A modified KeeForge $version for Macs with Apple silicon, not the official app.
+          [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) lists the changes.
+
+          The app is not signed by a registered Apple developer, so macOS blocks a
+          downloaded copy at first. After trying to open it once, allow it in
+          System Settings > Privacy & Security.
+          Touch ID unlock, system AutoFill, the browser extension link and saved
+          WebDAV or FTP passwords do not work in this build.
+
+          All unit tests passed on macOS 26.
+          NOTES
+          gh release create "$tag" KeeForge-mac.zip KeeForge-mac.zip.sha256 \
+            --target "$GITHUB_SHA" --title "KeeForge $version, fork build $GITHUB_RUN_NUMBER" --notes-file ../notes.md

@@ -20,12 +20,13 @@ For the official app, use the App Store or the upstream releases.
 - A file moved into Syncthing's `.stversions` counts as deleted.
 - A write-protected database file is refused before a save starts.
 - Large list changes reload the list instead of animating row by row.
-- Three fixes from upstream's main branch after 1.24.0.
+- Four fixes from upstream's main branch after 1.24.0.
 
 ## Building the Mac app
 
-`.github/workflows/build-mac.yml` builds it on GitHub and keeps it as the
-`KeeForge-mac` artifact. `project-self-built.yml` describes that build: it is
+Start the "Release Mac app" workflow (`.github/workflows/build-mac.yml`) by hand
+on `main`. It builds the app, runs the unit tests and, when both succeed,
+publishes a release with the app. `project-self-built.yml` describes that build: it is
 signed without an Apple team, so Touch ID unlock, system AutoFill, the browser
 extension link and saved WebDAV or FTP passwords do not work in it.
 

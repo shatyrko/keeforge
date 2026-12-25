@@ -8,6 +8,8 @@ struct MacPasswordGeneratorPopover: View {
     let onUse: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var model = PasswordGeneratorModel()
+    /// Not from the environment, which the editor sheet does not carry the panel in.
+    var largeType: MacLargeTypePanelController = .shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -15,6 +17,7 @@ struct MacPasswordGeneratorPopover: View {
                 Text("Password Generator")
                     .font(.headline)
                 Spacer()
+                MacSuggestionLargeTypeButton(model: model, largeType: largeType)
                 regenerateButton
             }
             .padding(.bottom, 10)
@@ -35,7 +38,12 @@ struct MacPasswordGeneratorPopover: View {
         }
         .padding(16)
         .frame(width: 320)
-        .onDisappear { model.close() }
+        // A click in the Large Type panel is outside the popover and would close it, suggestion and all.
+        .interactiveDismissDisabled(largeType.isShowingSuggestion(of: model))
+        .onDisappear {
+            largeType.closeSuggestion(of: model)
+            model.close()
+        }
     }
 
     private var regenerateButton: some View {
@@ -52,6 +60,7 @@ struct MacPasswordGeneratorPanelView: View {
     static let width: CGFloat = 340
 
     let model: PasswordGeneratorModel
+    var largeType: MacLargeTypePanelController = .shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -60,6 +69,7 @@ struct MacPasswordGeneratorPanelView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
+                MacSuggestionLargeTypeButton(model: model, largeType: largeType)
                 MacDetailIconButton(systemImage: "arrow.clockwise", label: String(localized: "Generate Another")) {
                     model.regenerate()
                 }
@@ -83,6 +93,24 @@ struct MacPasswordGeneratorPanelView: View {
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 16, trailing: 16))
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Shows the suggestion in the Large Type panel, as the button beside an entry's password does.
+private struct MacSuggestionLargeTypeButton: View {
+    let model: PasswordGeneratorModel
+    let largeType: MacLargeTypePanelController
+
+    var body: some View {
+        MacDetailIconButton(
+            systemImage: "arrow.up.left.and.arrow.down.right",
+            label: String(localized: "Show in Large Type"),
+            isOn: largeType.isShowingSuggestion(of: model)
+        ) {
+            largeType.showSuggestion(of: model)
+        }
+        .disabled(model.suggestion.isEmpty)
+        .accessibilityIdentifier("password-generator.large-type")
     }
 }
 

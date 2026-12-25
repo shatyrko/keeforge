@@ -41,7 +41,7 @@ struct MacCodeQRView: View {
         }
         .padding(.top, 16)
         .padding(.bottom, 18)
-        .padding(.horizontal, MacLargeTypePanelController.horizontalPadding)
+        .padding(.horizontal, LargeTypeLayout.horizontalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: 16).fill(MacDetailPalette.column))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))

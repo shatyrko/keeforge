@@ -145,6 +145,10 @@ final class MacWorkspaceSheets {
                 guard let self, isCurrent(lockCycle), !session.isReadOnly else { return }
                 try await session.downloadFavicon(forEntryID: entryID)
                 await Task { await self.session.saveHandlingError() }.value
+            }, storeImage: { [weak self] data in
+                guard let self, isCurrent(lockCycle), !session.isReadOnly else { throw CancellationError() }
+                try session.setCustomIcon(imageData: data, forEntryID: entryID)
+                await Task { await self.session.saveHandlingError() }.value
             })
             iconPicker = picker
             shell = picker.shell
@@ -276,7 +280,13 @@ final class MacWorkspaceSheets {
         guard let editor = presentation.groupEditor, let parent = sheet?.window,
               childSheet == nil, !session.isSaving, isCurrent(cycle) else { return }
         let picker = MacIconPickerController(title: editor.trimmedName,
-            model: MacIconPickerModel(purpose: .group, selection: .standard(iconID: editor.iconID)))
+            model: MacIconPickerModel(purpose: .group, selection: .standard(iconID: editor.iconID),
+                                      replacesCustomIcon: editor.iconImage != nil),
+            storeImage: { [weak self] data in
+                guard let self, presentation.groupEditor === editor, isCurrent(session.lockCycleID) else { throw CancellationError() }
+                editor.iconImage = data
+                editorCoordinator?.synchronizeUnsavedChanges()
+            })
         iconPicker = picker
         beginChild(picker.shell, on: parent) { [weak self] confirmed in
             guard let self, confirmed, presentation.groupEditor === editor,

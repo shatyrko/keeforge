@@ -15,12 +15,14 @@ final class MacFilePanels: MacFilePanelPresenting {
         case keyFile
         case databaseFile
         case importFile
+        case iconImage
 
         var allowedContentTypes: [UTType] {
             switch self {
             case .keyFile: DocumentPickerService.keyFilePickerContentTypes
             case .databaseFile: DocumentPickerService.databasePickerContentTypes
             case .importFile: [.commaSeparatedText]
+            case .iconImage: CustomIconImage.contentTypes
             }
         }
     }
@@ -62,6 +64,7 @@ final class MacFilePanels: MacFilePanelPresenting {
     }
 
     func chooseImportFile() async -> URL? { await choose(.importFile) }
+    func chooseIconImage() async -> URL? { await choose(.iconImage) }
     func saveKeyFile(suggestedName: String) async -> URL? { await save(suggestedName, types: [.data]) }
     func saveDatabaseCopy(suggestedName: String) async -> URL? {
         await save(suggestedName, types: DocumentPickerService.databasePickerContentTypes)

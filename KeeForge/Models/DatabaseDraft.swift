@@ -560,32 +560,30 @@ struct DatabaseDraft: Sendable {
             throw DraftError.entryNotFound(entryID)
         }
 
+        let stored = try storingCustomIcon(NewCustomIcon(uuid: iconUUID, imageData: imageData))
+        let updatedEntry = entryDisplaying(.custom(uuid: stored.uuid), entry: entryLocation.entry)
+        let updatedRootGroup = try replacingEntry(at: entryLocation, with: updatedEntry)
+
+        return (updatedRootGroup, stored.meta)
+    }
+
+    /// The icon's UUID in the database and the metadata holding it.
+    private func storingCustomIcon(_ icon: NewCustomIcon) throws -> (uuid: UUID, meta: KPMeta) {
         var meta = currentMetaStorage
-        let resolvedUUID: UUID
         // Lowest UUID among the matches, not the first the dictionary happens to
         // yield: a database can hold the same bytes under two UUIDs, and
         // `Dictionary` order varies per launch, which would make the same edit
         // on the same input produce different file bytes across runs.
-        let duplicates = meta.customIcons.filter { $0.value == imageData }.keys
+        let duplicates = meta.customIcons.filter { $0.value == icon.imageData }.keys
         if let existing = duplicates.min(by: { $0.uuidString < $1.uuidString }) {
-            resolvedUUID = existing
-        } else {
-            guard let unknownXML = CustomIconXML.adding(
-                uuid: iconUUID,
-                imageData: imageData,
-                to: meta
-            ) else {
-                throw DraftError.customIconNotStorable
-            }
-            resolvedUUID = iconUUID
-            meta.customIcons[iconUUID] = imageData
-            meta.unknownXML = unknownXML
+            return (existing, meta)
         }
-
-        let updatedEntry = entryDisplaying(.custom(uuid: resolvedUUID), entry: entryLocation.entry)
-        let updatedRootGroup = try replacingEntry(at: entryLocation, with: updatedEntry)
-
-        return (updatedRootGroup, meta)
+        guard let unknownXML = CustomIconXML.adding(uuid: icon.uuid, imageData: icon.imageData, to: meta) else {
+            throw DraftError.customIconNotStorable
+        }
+        meta.customIcons[icon.uuid] = icon.imageData
+        meta.unknownXML = unknownXML
+        return (icon.uuid, meta)
     }
 
     private func applyUpdateGroup(
@@ -621,6 +619,8 @@ struct DatabaseDraft: Sendable {
         for tag in tags {
             try KDBXDocument.validate(text: tag)
         }
+        var storedIcon: (uuid: UUID, meta: KPMeta)?
+        if case .store(let icon) = draft.customIconChange { storedIcon = try storingCustomIcon(icon) }
         let timestamp = Date.now
         let updatedRootGroup = try rebuildGroup(in: currentRootGroupStorage, targetPath: groupPath[...]) { group in
             var unknownXML = group.unknownXML
@@ -636,12 +636,12 @@ struct DatabaseDraft: Sendable {
             // A `<CustomIconUUID>` outranks `<IconID>`, so it only goes when
             // the user actually picked a different icon — renaming a group must
             // not swap the icon it displays.
-            let iconChanged = draft.iconID != group.iconID
+            let iconChanged = draft.iconID != group.iconID || draft.customIconChange == .remove
             if iconChanged {
                 unknownXML.removeDirectChildren(named: "CustomIconUUID")
             }
 
-            return KPGroup(
+            let updated = KPGroup(
                 id: group.id,
                 name: trimmedName,
                 notes: draft.notes,
@@ -664,9 +664,18 @@ struct DatabaseDraft: Sendable {
                 recycleBinUUID: group.recycleBinUUID,
                 unknownXML: unknownXML
             )
+            if let storedIcon {
+                updated.customIconUUID = storedIcon.uuid
+                var element = KDBXWriter.element(of: updated)
+                element.replaceOpaqueChildren(
+                    named: "CustomIconUUID", with: ["<CustomIconUUID>\(storedIcon.uuid.kdbxBase64String)</CustomIconUUID>"]
+                )
+                updated.unknownXML = element.unknownXML
+            }
+            return updated
         }
 
-        return (updatedRootGroup, currentMetaStorage)
+        return (updatedRootGroup, storedIcon?.meta ?? currentMetaStorage)
     }
 
     private func applyUpdate(

@@ -17,7 +17,13 @@ struct MacGroupEditorView: View {
                         .accessibilityIdentifier("group-edit.name-field")
                     LabeledContent("Icon:") {
                         HStack {
-                            StandardIconView(iconID: form.iconID).font(.title).frame(width: 28, height: 28)
+                            if let image = form.iconImage.flatMap(NSImage.init(data:)) {
+                                Image(nsImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
+                                    .accessibilityLabel("Custom icon")
+                                    .accessibilityIdentifier("group-edit.icon-image")
+                            } else {
+                                StandardIconView(iconID: form.iconID).font(.title).frame(width: 28, height: 28)
+                            }
                             Button("Choose…", action: chooseIcon).accessibilityIdentifier("group-edit.icon-button")
                                 .accessibilityValue(String(form.iconID))
                             Spacer()

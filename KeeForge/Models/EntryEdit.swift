@@ -122,6 +122,18 @@ enum InheritableBoolPayload: String, Codable, Sendable, Equatable {
     }
 }
 
+/// An icon image to store under `uuid`, unless the database already has the same image.
+struct NewCustomIcon: Codable, Sendable, Equatable {
+    let uuid: UUID
+    let imageData: Data
+}
+
+enum GroupCustomIconChange: Codable, Sendable, Equatable {
+    case store(NewCustomIcon)
+    /// Shows `iconID` again.
+    case remove
+}
+
 /// The group editor's whole payload. Separate from the single-field
 /// `setGroupIcon` / `setGroupSearchingEnabled` edits, which the row context
 /// menus still use as shortcuts.
@@ -131,19 +143,23 @@ struct GroupDraftPayload: Codable, Sendable, Equatable {
     var notes: String
     var iconID: Int
     var searchingEnabled: InheritableBoolPayload?
+    /// Nil leaves a custom icon alone unless `iconID` changed.
+    var customIconChange: GroupCustomIconChange?
 
     init(
         name: String = "",
         tags: [String] = [],
         notes: String = "",
         iconID: Int = 48,
-        searchingEnabled: InheritableBoolPayload? = nil
+        searchingEnabled: InheritableBoolPayload? = nil,
+        customIconChange: GroupCustomIconChange? = nil
     ) {
         self.name = name
         self.tags = tags
         self.notes = notes
         self.iconID = iconID
         self.searchingEnabled = searchingEnabled
+        self.customIconChange = customIconChange
     }
 }
 

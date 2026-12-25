@@ -15,6 +15,7 @@ final class GroupEditViewModel {
         var tags: [String]
         var notes: String
         var iconID: Int
+        var iconImage: Data?
         var isHiddenFromAutoFill: Bool
     }
 
@@ -48,7 +49,11 @@ final class GroupEditViewModel {
     /// the payload and toward suggestion exclusion.
     var pendingTagText: String = ""
     var notes: String
-    var iconID: Int
+    var iconID: Int {
+        didSet { iconImage = nil }
+    }
+    /// The custom icon shown instead of `iconID`: the group's, or a new image stored on save.
+    var iconImage: Data?
     /// Whether search and AutoFill skip this group. Seeded from the *effective*
     /// exclusion, so a group hidden by an ancestor opens with the switch on.
     var isHiddenFromAutoFill: Bool
@@ -74,6 +79,7 @@ final class GroupEditViewModel {
         tags: [String] = [],
         notes: String = "",
         iconID: Int = 48,
+        iconImage: Data? = nil,
         searchingEnabled: InheritableBoolPayload? = nil,
         isHiddenFromAutoFill: Bool = false,
         isExclusionInherited: Bool = false,
@@ -84,6 +90,7 @@ final class GroupEditViewModel {
         self.tags = TagNormalizer.tags(from: tags)
         self.notes = notes
         self.iconID = iconID
+        self.iconImage = iconImage
         self.isHiddenFromAutoFill = isHiddenFromAutoFill
         self.isExclusionInherited = isExclusionInherited
         self.originalSearchingEnabled = searchingEnabled
@@ -93,12 +100,14 @@ final class GroupEditViewModel {
             tags: TagNormalizer.tags(from: tags),
             notes: notes,
             iconID: iconID,
+            iconImage: iconImage,
             isHiddenFromAutoFill: isHiddenFromAutoFill
         )
     }
 
     convenience init(
         editing group: KPGroup,
+        iconImage: Data? = nil,
         isHiddenFromAutoFill: Bool,
         isExclusionInherited: Bool = false,
         knownTags: [String] = []
@@ -109,6 +118,7 @@ final class GroupEditViewModel {
             tags: group.tags,
             notes: group.notes,
             iconID: group.iconID,
+            iconImage: iconImage,
             searchingEnabled: Self.payload(for: group.searchingEnabled),
             isHiddenFromAutoFill: isHiddenFromAutoFill,
             isExclusionInherited: isExclusionInherited,
@@ -149,7 +159,9 @@ final class GroupEditViewModel {
             tags: normalizedTags(),
             notes: notes,
             iconID: iconID,
-            searchingEnabled: resolvedSearchingEnabled()
+            searchingEnabled: resolvedSearchingEnabled(),
+            customIconChange: iconImage == originalSnapshot.iconImage ? nil
+                : iconImage.map { .store(NewCustomIcon(uuid: UUID(), imageData: $0)) } ?? .remove
         )
     }
 
@@ -198,6 +210,7 @@ final class GroupEditViewModel {
             tags: normalizedTags(),
             notes: notes,
             iconID: iconID,
+            iconImage: iconImage,
             isHiddenFromAutoFill: isHiddenFromAutoFill
         )
     }

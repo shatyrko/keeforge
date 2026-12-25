@@ -6,7 +6,8 @@ import Observation
 final class MacIconPickerModel {
     enum Purpose { case entry, group }
     let purpose: Purpose
-    let original: EntryIconSelection
+    /// Nil while a custom icon hides the preselected standard one, which can then be chosen.
+    let original: EntryIconSelection?
     var selection: EntryIconSelection
     private(set) var customIcons: [DatabaseViewModel.CustomIcon]
     let standardIconIDs = KPEntry.standardIconNames.keys.sorted()
@@ -27,10 +28,10 @@ final class MacIconPickerModel {
 
     init(
         purpose: Purpose, selection: EntryIconSelection, customIcons: [DatabaseViewModel.CustomIcon] = [],
-        websiteURL: String = "", isWebsiteURLProtected: Bool = false
+        replacesCustomIcon: Bool = false, websiteURL: String = "", isWebsiteURLProtected: Bool = false
     ) {
         self.purpose = purpose
-        original = selection
+        original = replacesCustomIcon ? nil : selection
         self.selection = selection
         self.customIcons = purpose == .group ? [] : customIcons
         websiteHost = purpose == .entry ? FaviconService.extractDomain(from: websiteURL) : nil
@@ -43,7 +44,17 @@ final class MacIconPickerModel {
     }
 
     func download(_ operation: @escaping @MainActor () async throws -> Void, completion: @escaping @MainActor () -> Void) {
-        guard !ended, !isDownloading, websiteHost != nil else { return }
+        guard websiteHost != nil else { return }
+        perform(operation, completion: completion)
+    }
+
+    /// Reads and stores an image of the user's own, busy and failing like a download.
+    func importImage(_ operation: @escaping @MainActor () async throws -> Void, completion: @escaping @MainActor () -> Void) {
+        perform(operation, completion: completion)
+    }
+
+    private func perform(_ operation: @escaping @MainActor () async throws -> Void, completion: @escaping @MainActor () -> Void) {
+        guard !ended, !isDownloading else { return }
         isDownloading = true
         errorMessage = nil
         downloadTask = Task { [weak self] in

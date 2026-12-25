@@ -2577,7 +2577,16 @@ final class DatabaseViewModel {
             throw FaviconDownloadFailure.noIconAvailable
         }
 
-        // Downloading the icon an entry already displays is a no-op for the same
+        try setCustomIcon(imageData: imageData, forEntryID: entryID)
+    }
+
+    /// Stores `imageData`, already encoded for storage, as a custom icon and
+    /// points the entry at it.
+    func setCustomIcon(imageData: Data, forEntryID entryID: UUID) throws {
+        guard isReadOnly == false, let entry = entryIndex[entryID] else {
+            throw FaviconDownloadFailure.entryNotEditable
+        }
+        // Storing the icon an entry already displays is a no-op for the same
         // reason re-picking the current icon is in `setEntryIcon`: the edit would
         // cost a history version, a re-encrypt and a save for no visible change.
         if let current = entry.customIconUUID, currentMeta?.customIcons[current] == imageData {

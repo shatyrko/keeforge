@@ -241,6 +241,7 @@ final class MacWorkspacePresentation {
               groupID != database.recycleBinGroup?.id, !database.isGroupInRecycleBin(groupID: groupID), let group = database.group(withID: groupID) else { return }
         groupEditor = GroupEditViewModel(
             editing: group,
+            iconImage: database.customIconData(for: group),
             isHiddenFromAutoFill: database.isGroupExcludedFromAutoFill(groupID: groupID),
             isExclusionInherited: database.isGroupExclusionInherited(groupID: groupID),
             knownTags: database.tagsInDisplayOrder

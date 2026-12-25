@@ -5,9 +5,17 @@ struct MacIconPickerView: View {
     @Bindable var model: MacIconPickerModel
     var database: DatabaseViewModel?
     var download: (() -> Void)?
+    var chooseImage: (() -> Void)?
+    var importImage: ((URL) -> Void)?
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 10) {
+                    Button("Choose Image…") { chooseImage?() }
+                        .disabled(model.isDownloading)
+                        .accessibilityIdentifier("entry-icon-picker.choose-image")
+                    Text("Or drop an image file here.").font(.caption).foregroundStyle(.secondary)
+                }
                 if model.purpose == .entry {
                     HStack(spacing: 10) {
                         Button("Download Website Icon") { download?() }
@@ -50,6 +58,12 @@ struct MacIconPickerView: View {
             }.padding(4)
         }
         .disabled(model.isDownloading)
+        // Files only: a dragged web address is never fetched.
+        .dropDestination(for: URL.self) { urls, _ in
+            guard model.isDownloading == false, urls.count == 1, let url = urls.first, url.isFileURL, let importImage else { return false }
+            importImage(url)
+            return true
+        }
         .sheet(isPresented: $isManaging, onDismiss: {
             if let database {
                 model.refreshCustomIcons(database.customIcons.filter { NSImage(data: $0.data) != nil })

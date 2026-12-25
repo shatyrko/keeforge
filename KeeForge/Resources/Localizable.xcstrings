@@ -10028,6 +10028,58 @@
         }
       }
     },
+    "Another program changed this database. Lock it and unlock it again with your YubiKey to see the current version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderes Programm hat diese Datenbank geändert. Sperre sie und entsperre sie erneut mit deinem YubiKey, um die aktuelle Version zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro programa modificó esta base de datos. Bloquéala y desbloquéala de nuevo con tu YubiKey para ver la versión actual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre programme a modifié cette base de données. Verrouillez-la, puis déverrouillez-la de nouveau avec votre YubiKey pour voir la version actuelle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro programma ha modificato questo database. Bloccalo e sbloccalo di nuovo con la tua YubiKey per vedere la versione attuale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のプログラムがこのデータベースを変更しました。現在のバージョンを表示するには、ロックしてから YubiKey で再度ロック解除してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другая программа изменила эту базу данных. Заблокируйте её и снова разблокируйте с YubiKey, чтобы увидеть текущую версию."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他程序更改了此数据库。要查看当前版本，请锁定数据库，然后使用 YubiKey 重新解锁。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他程式更改了此資料庫。若要查看目前的版本，請鎖定資料庫，然後使用 YubiKey 重新解鎖。"
+          }
+        }
+      }
+    },
     "Another program saved this database with a different master key. You still see the version from before. Lock the database and unlock it with the new key to see the current one." : {
       "localizations" : {
         "de" : {

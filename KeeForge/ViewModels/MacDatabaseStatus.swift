@@ -180,6 +180,7 @@ struct MacDatabaseStatus: Equatable {
         var syncResult: SyncResult?
         var lastSyncedAt: Date?
         var localFileNeedsUnlock = false
+        var usesHardwareKey = false
         var canSyncNow = false
         var canLock = false
         var canShowSettings = false
@@ -215,6 +216,7 @@ struct MacDatabaseStatus: Equatable {
             } else {
                 storage = .local(filename: session.databaseFilename)
                 localFileNeedsUnlock = session.localFileNeedsUnlock
+                usesHardwareKey = session.sessionUsesHardwareKey
             }
             isReadOnly = session.isReadOnly
             isSaving = session.isSaving
@@ -342,9 +344,10 @@ struct MacDatabaseStatus: Equatable {
     private static func notices(for state: State) -> [Notice] {
         guard case .cloud(let provider) = state.storage else {
             guard state.localFileNeedsUnlock else { return [] }
-            return [Notice(kind: .changedKey, text: String(
-                localized: "Another program saved this database with a different master key. You still see the version from before. Lock the database and unlock it with the new key to see the current one."
-            ), isWarning: true)]
+            let text = state.usesHardwareKey
+                ? String(localized: "Another program changed this database. Lock it and unlock it again with your YubiKey to see the current version.")
+                : String(localized: "Another program saved this database with a different master key. You still see the version from before. Lock the database and unlock it with the new key to see the current one.")
+            return [Notice(kind: .changedKey, text: text, isWarning: true)]
         }
         var notices: [Notice] = []
         if state.needsReconnect {

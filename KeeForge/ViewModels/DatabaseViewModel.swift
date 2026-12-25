@@ -779,8 +779,9 @@ final class DatabaseViewModel {
     @ObservationIgnored private var localFileWatcher: LocalFileWatcher?
     #endif
     @ObservationIgnored private var watchesLocalFile = false
-    /// Another program saved the local file with another master key, so only a
-    /// new unlock can show it. The data from the last readable version stays.
+    /// Another program saved the local file with another master key, or the
+    /// YubiKey has to answer again, so only a new unlock can show it. The data
+    /// from the last readable version stays.
     private(set) var localFileNeedsUnlock = false
     private(set) var unlockStatusMessage: String
     private var entryIndex: [UUID: KPEntry] = [:]
@@ -5134,7 +5135,7 @@ final class DatabaseViewModel {
     func adoptChangedLocalFileIfPossible() async -> Bool {
         func canAdopt() -> Bool {
             state == .unlocked && isLockPending == false && isSaving == false && isDirty == false
-                && hasUnsavedEditor == false && openEditorIDs.isEmpty && saveConflict == nil && sessionUsesHardwareKey == false
+                && hasUnsavedEditor == false && openEditorIDs.isEmpty && saveConflict == nil
         }
         guard state == .unlocked, databaseReference.isCloudBacked == false else { return false }
         guard canAdopt(), isAdoptingChangedLocalFile == false,
@@ -5165,6 +5166,7 @@ final class DatabaseViewModel {
                 ))
             } catch KDBXCrypto.CryptoError.hmacMismatch, KDBXContainer.ParseError.invalidStreamStartBytes {
                 // The header is whole and signed with another key. Damage further in fails otherwise.
+                // Any save elsewhere gives a YubiKey a new challenge, so its key changes every time.
                 return .otherKey
             } catch {
                 return .unreadable

@@ -16,7 +16,6 @@
 ### Fixes
 
 - Merging two versions of an entry that were saved in the same second no longer drops one of them. Both are kept in the entry's history.
-
 - Fix a Mac App Group path comparison that could block database saves or recovery.
 
 ## v1.24.0 (2026-12-08)

@@ -104,6 +104,31 @@ final class HardwareKeyUnlockTests: XCTestCase {
         }
     }
 
+    func testASaveElsewhereAsksForTheYubiKeyAgain() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("a.kdbx")
+        try fixture.data(in: bundle).write(to: file)
+        var reference = try TestDatabaseSupport.makeReference(for: file)
+        reference.hardwareKey = slotTwoOverNFC
+        let vm = DatabaseViewModel(
+            databaseReference: reference,
+            hardwareKeyResponseOperation: { challenge, _ in YubiKeyEmulator.response(to: challenge) },
+            hardwareKeyTransportsProvider: { [.nfc] }
+        )
+        await vm.unlock(password: fixture.password)
+        XCTAssertTrue(vm.sessionUsesHardwareKey)
+
+        // Any other save has another salt, so the old response no longer fits.
+        try KDBXTestFixture.challengeResponseAESKDF.data(in: bundle).write(to: file, options: .atomic)
+        let adopted = await vm.adoptChangedLocalFileIfPossible()
+        XCTAssertFalse(adopted)
+        XCTAssertTrue(vm.localFileNeedsUnlock)
+        XCTAssertEqual(vm.state, .unlocked)
+        XCTAssertTrue(vm.rootGroup?.allEntries.contains { $0.title == "YubiKey Entry" } == true)
+    }
+
     func testLockEndsTheHardwareKeySession() async throws {
         let vm = try makeViewModel(hardwareKey: slotTwoOverNFC) { challenge, _ in
             YubiKeyEmulator.response(to: challenge)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changes
+
+- "Merge Changes" now also works when the two copies hold different attachments, for example after another KeePass app attached a file. Every attachment keeps its own contents, including files in entry history and files you just added. Before, such a merge was refused.
+
 ### Fixes
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.

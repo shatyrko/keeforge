@@ -6050,53 +6050,39 @@ final class DatabaseViewModelTests: XCTestCase {
         let currentCopyAction = "use Share"
         #endif
 
-        for failure in [
-            PendingUploadMergeFailure.changeUnreadable(.backup(backupURL)),
-            .attachmentsDiverged(.backup(backupURL)),
-        ] {
-            // Once the database has been opened the cache is the cloud copy,
-            // so exporting it would hand over the version without the change.
-            XCTAssertFalse(failure.message.contains(currentCopyAction), "\(failure)")
-            XCTAssertTrue(failure.message.contains(backupDate.formatted(.dateTime)), "\(failure)")
-        }
+        // Once the database has been opened the cache is the cloud copy,
+        // so exporting it would hand over the version without the change.
+        let failure = PendingUploadMergeFailure.changeUnreadable(.backup(backupURL))
+        XCTAssertFalse(failure.message.contains(currentCopyAction))
+        XCTAssertTrue(failure.message.contains(backupDate.formatted(.dateTime)))
         XCTAssertTrue(PendingUploadMergeFailure.changeUnreadable(.cache).message.contains(currentCopyAction))
-        XCTAssertTrue(PendingUploadMergeFailure.attachmentsDiverged(.cache).message.contains(currentCopyAction))
     }
 
-    func testMergeAndSaveDeclinedOnDivergedAttachmentPoolKeepsConflictOptions() async throws {
-        let remoteData = try makeRemoteVariantData(
-            binaryPoolFields: [Data([0x00]) + Data("attachment-bytes".utf8)]
-        ) { visibleRoot in
+    func testMergeAndSaveAddsTheOtherCopysAttachmentBehindTheUnsavedOne() async throws {
+        let remoteFile = Data([0x00]) + Data("remote-bytes".utf8)
+        let remoteData = try makeRemoteVariantData(binaryPoolFields: [remoteFile]) { visibleRoot in
             var entry = KPEntry(title: "Remote Entry With Attachment")
-            entry.attachments = [KPAttachment(name: "note.txt", ref: 0)]
+            entry.attachments = [KPAttachment(name: "remote.txt", ref: 0)]
             visibleRoot.entries.append(entry)
         }
-        let remoteHash = FileDigest.sha512(remoteData)
-        let recorder = MergeSaveRecorder(results: [
-            .conflict(remoteSHA512: remoteHash, remoteData: remoteData),
-        ])
-        let vm = try makeViewModel(
-            localSaveOperation: { draft, _, _, openTimeSHA512, reconciledRemoteSHA512, _, _ in
-                recorder.record(
-                    openTimeSHA512: openTimeSHA512,
-                    reconciledRemoteSHA512: reconciledRemoteSHA512,
-                    expectedRev: nil,
-                    rootGroup: draft.rootGroup
-                )
-            }
-        )
+        let setup = try mergeSetup(remoteData: remoteData)
+        await setup.vm.unlock(password: fixturePassword)
+        try addUnsavedAttachment(in: setup.vm, name: "local.txt", bytes: Data("local-bytes".utf8))
+        try await setup.vm.save()
 
-        await vm.unlock(password: fixturePassword)
-        vm.draft = try makeDirtyDraft(from: vm, entryTitle: "Declined Merge Entry")
-        try await vm.save()
+        try await setup.vm.mergeAndSave()
 
-        try await vm.mergeAndSave()
-
-        XCTAssertEqual(vm.mergeFailure, .attachmentsDiverged)
-        XCTAssertEqual(recorder.recordedCalls.count, 1, "A declined merge must not write.")
-        XCTAssertEqual(vm.saveConflict, SaveConflict(remoteSHA512: remoteHash, remoteData: remoteData))
-        XCTAssertNotNil(vm.draft)
-        XCTAssertNil(vm.mergeSummaryMessage)
+        XCTAssertNil(setup.vm.mergeFailure)
+        XCTAssertNil(setup.vm.saveConflict)
+        let pool = [Data([0x01]) + Data("local-bytes".utf8), remoteFile]
+        XCTAssertEqual(setup.pools.recorded.last, pool, "The merged pool is the one written")
+        XCTAssertEqual(setup.vm.binaryPool?.rawFields, pool)
+        let entries = try XCTUnwrap(setup.vm.rootGroup).allEntries
+        for (name, bytes) in [("local.txt", "local-bytes"), ("remote.txt", "remote-bytes")] {
+            let attachment = try XCTUnwrap(entries.flatMap(\.attachments).first { $0.name == name })
+            let data = await setup.vm.attachmentData(for: attachment)
+            XCTAssertEqual(data, Data(bytes.utf8), name)
+        }
     }
 
     func testAddedAttachmentOpensBeforeSaveAndSavesWithThePool() async throws {
@@ -6443,7 +6429,7 @@ final class DatabaseViewModelTests: XCTestCase {
         XCTAssertNil(vm.saveConflict)
     }
 
-    func testMergeAndSaveRefusesARemoteRefIntoAFileTheUnsavedEditAdded() async throws {
+    func testMergeAndSaveKeepsAMissingRemoteAttachmentMissing() async throws {
         // The remote keeps the opened (empty) pool but carries a dangling ref
         // 0, the index the unsaved edit's file took in the draft's pool.
         let remoteData = try makeRemoteVariantData { visibleRoot in
@@ -6451,14 +6437,35 @@ final class DatabaseViewModelTests: XCTestCase {
             entry.attachments = [KPAttachment(name: "missing.txt", ref: 0)]
             visibleRoot.entries.append(entry)
         }
-        let remoteHash = FileDigest.sha512(remoteData)
+        let setup = try mergeSetup(remoteData: remoteData)
+        await setup.vm.unlock(password: fixturePassword)
+        XCTAssertEqual(setup.vm.binaryPool?.rawFields.count, 0, "Fixture precondition: the opened database has no attachments")
+        try addUnsavedAttachment(in: setup.vm, name: "local.txt", bytes: Data("local-bytes".utf8))
+        try await setup.vm.save()
+
+        try await setup.vm.mergeAndSave()
+
+        XCTAssertNil(setup.vm.mergeFailure)
+        let entries = try XCTUnwrap(setup.vm.rootGroup).allEntries
+        let missing = try XCTUnwrap(entries.flatMap(\.attachments).first { $0.name == "missing.txt" })
+        let missingData = await setup.vm.attachmentData(for: missing)
+        XCTAssertNil(missingData, "A missing file must not turn into another entry's file")
+        let kept = try XCTUnwrap(entries.flatMap(\.attachments).first { $0.name == "local.txt" })
+        let keptData = await setup.vm.attachmentData(for: kept)
+        XCTAssertEqual(keptData, Data("local-bytes".utf8))
+    }
+
+    /// A session whose first save reports `remoteData` as the conflict.
+    private func mergeSetup(remoteData: Data) throws -> (vm: DatabaseViewModel, pools: DraftPoolRecorder) {
         let recorder = MergeSaveRecorder(results: [
-            .conflict(remoteSHA512: remoteHash, remoteData: remoteData),
+            .conflict(remoteSHA512: FileDigest.sha512(remoteData), remoteData: remoteData),
             .saved(newSHA512: FileDigest.sha512(Data("merged".utf8))),
         ])
+        let pools = DraftPoolRecorder()
         let vm = try makeViewModel(
             localSaveOperation: { draft, _, _, openTimeSHA512, reconciledRemoteSHA512, _, _ in
-                recorder.record(
+                pools.record(draft.binaryPoolFields)
+                return recorder.record(
                     openTimeSHA512: openTimeSHA512,
                     reconciledRemoteSHA512: reconciledRemoteSHA512,
                     expectedRev: nil,
@@ -6466,18 +6473,7 @@ final class DatabaseViewModelTests: XCTestCase {
                 )
             }
         )
-        await vm.unlock(password: fixturePassword)
-        XCTAssertEqual(vm.binaryPool?.rawFields.count, 0, "Fixture precondition: the opened database has no attachments")
-        try addUnsavedAttachment(in: vm, name: "local.txt", bytes: Data("local-bytes".utf8))
-        try await vm.save()
-        XCTAssertNotNil(vm.saveConflict)
-
-        try await vm.mergeAndSave()
-
-        XCTAssertEqual(vm.mergeFailure, .attachmentsDiverged)
-        XCTAssertEqual(recorder.recordedCalls.count, 1, "A declined merge must not write.")
-        XCTAssertNotNil(vm.saveConflict)
-        XCTAssertNotNil(vm.draft)
+        return (vm, pools)
     }
 
     private func addUnsavedAttachment(in vm: DatabaseViewModel, name: String, bytes: Data) throws {
@@ -11190,7 +11186,8 @@ final class DatabaseViewModelTests: XCTestCase {
             meta: KPMeta(
                 recycleBin: rootGroup.recycleBinUUID.map { .group($0) }
             ),
-            sessionKey: sessionKey
+            sessionKey: sessionKey,
+            binaryPoolFields: viewModel.binaryPool?.rawFields
         )
     }
 

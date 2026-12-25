@@ -901,131 +901,127 @@ final class KDBXMergerTests: XCTestCase {
         XCTAssertEqual(merged.summary.danglingIconReferences, 1)
     }
 
-    // MARK: - Blockers
+    // MARK: - Attachments
 
-    func test_merge_declinesWhenBinaryPoolsDivergeAndAttachmentsAreReferenced() throws {
-        var localAlpha = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
-        localAlpha.attachments = [KPAttachment(name: "note.txt", ref: 0)]
-        let local = KDBXMerger.Side(
-            rootGroup: try makeTree(work: [localAlpha]),
-            meta: KPMeta(),
-            binaryPoolFields: [Data([0x00, 0x41])]
+    func test_merge_joinsPoolsAndKeepsEveryAttachmentsBytes() throws {
+        // Both files use refs 0 and 1 for different files, in history too.
+        var local = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
+        local.attachments = [KPAttachment(name: "a.txt", ref: 0)]
+        var localVersion = try makeEntry(id: alphaID, title: "Alpha v1", modified: time(5))
+        localVersion.attachments = [KPAttachment(name: "a-old.txt", ref: 1)]
+        local.history = [localVersion]
+        var remoteAlpha = try makeEntry(id: alphaID, title: "Remote Alpha", modified: time(20))
+        remoteAlpha.attachments = [KPAttachment(name: "b.txt", ref: 0), KPAttachment(name: "shared.txt", ref: 2)]
+        var remoteVersion = try makeEntry(id: alphaID, title: "Remote v1", modified: time(6))
+        remoteVersion.attachments = [KPAttachment(name: "b-old.txt", ref: 1)]
+        remoteAlpha.history = [remoteVersion]
+        var remoteBeta = try makeEntry(id: betaID, title: "Beta", modified: time(20))
+        remoteBeta.attachments = [KPAttachment(name: "b2.txt", ref: 1)]
+        let localPool = [file("A"), file("A-old"), file("shared")]
+        let remotePool = [file("B"), file("B-old"), file("shared"), file("unused")]
+
+        let merged = try mergedResult(
+            local: try side(work: [local], pool: localPool), remote: try side(work: [remoteAlpha, remoteBeta], pool: remotePool)
         )
-        let remote = KDBXMerger.Side(
-            rootGroup: try makeTree(work: [localAlpha]),
-            meta: KPMeta(),
-            binaryPoolFields: [Data([0x00, 0x42])]
-        )
 
-        let outcome = try KDBXMerger.merge(local: local, remote: remote, sessionKey: sessionKey)
-
-        guard case .declined(let blockers) = outcome else {
-            return XCTFail("Expected a decline, got \(outcome)")
-        }
-        XCTAssertEqual(blockers, [.attachmentPoolDivergence])
+        XCTAssertEqual(merged.binaryPoolFields, localPool + [file("B"), file("B-old")])
+        XCTAssertEqual(contents(of: merged, entry: alphaID), [
+            "Remote Alpha": ["b.txt": "B", "shared.txt": "shared"],
+            "Alpha": ["a.txt": "A"], "Alpha v1": ["a-old.txt": "A-old"], "Remote v1": ["b-old.txt": "B-old"],
+        ])
+        XCTAssertEqual(contents(of: merged, entry: betaID), ["Beta": ["b2.txt": "B-old"]])
     }
 
-    func test_merge_declinesWhenOnlyAHistoryVersionReferencesAnAttachment() throws {
-        var historic = try makeEntry(id: alphaID, title: "Alpha v1", modified: time(5))
-        historic.attachments = [KPAttachment(name: "note.txt", ref: 0)]
-        var localAlpha = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
-        localAlpha.history = [historic]
-
-        let outcome = try KDBXMerger.merge(
-            local: KDBXMerger.Side(
-                rootGroup: try makeTree(work: [localAlpha]),
-                meta: KPMeta(),
-                binaryPoolFields: [Data([0x00, 0x41])]
-            ),
-            remote: KDBXMerger.Side(
-                rootGroup: try makeTree(work: [localAlpha]),
-                meta: KPMeta(),
-                binaryPoolFields: []
-            ),
-            sessionKey: sessionKey
-        )
-
-        guard case .declined(let blockers) = outcome else {
-            return XCTFail("Expected a decline, got \(outcome)")
-        }
-        XCTAssertEqual(blockers, [.attachmentPoolDivergence])
-    }
-
-    func test_merge_divergentPoolsAreNotABlockerWithoutAttachmentReferences() throws {
-        let local = KDBXMerger.Side(
-            rootGroup: try makeTree(work: [makeEntry(id: alphaID, title: "Alpha", modified: time(10))]),
-            meta: KPMeta(),
-            binaryPoolFields: [Data([0x00, 0x41])]
-        )
-        let remote = KDBXMerger.Side(
-            rootGroup: try makeTree(work: [makeEntry(id: alphaID, title: "Remote Alpha", modified: time(20))]),
-            meta: KPMeta(),
-            binaryPoolFields: [Data([0x00, 0x42]), Data([0x00, 0x43])]
-        )
-
-        let merged = try mergedResult(local: local, remote: remote)
-
-        XCTAssertEqual(try XCTUnwrap(findEntry(alphaID, in: merged.rootGroup)).title, "Remote Alpha")
-    }
-
-    func test_merge_declinesWhenARemoteRefPointsIntoThePoolLocalAppended() throws {
-        // Local appended a file at index 0 in an unsaved edit; the remote,
-        // with the pool the session opened, carries a dangling ref 0.
-        var localAlpha = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
-        localAlpha.attachments = [KPAttachment(name: "local.txt", ref: 0)]
-        var remoteBeta = try makeEntry(id: betaID, title: "Beta", modified: time(10))
-        remoteBeta.attachments = [KPAttachment(name: "missing.txt", ref: 0)]
-
-        let outcome = try KDBXMerger.merge(
-            local: KDBXMerger.Side(rootGroup: try makeTree(work: [localAlpha]), meta: KPMeta(), binaryPoolFields: [Data([0x01, 0x41])]),
-            remote: KDBXMerger.Side(rootGroup: try makeTree(work: [remoteBeta]), meta: KPMeta(), binaryPoolFields: []),
-            sessionKey: sessionKey
-        )
-
-        guard case .declined(let blockers) = outcome else {
-            return XCTFail("Expected a decline, got \(outcome)")
-        }
-        XCTAssertEqual(blockers, [.attachmentPoolDivergence])
-    }
-
-    func test_merge_acceptsARemotePoolTheLocalPoolOnlyExtends() throws {
-        var localAlpha = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
-        localAlpha.attachments = [KPAttachment(name: "added.txt", ref: 1)]
-        var remoteBeta = try makeEntry(id: betaID, title: "Beta", modified: time(10))
-        remoteBeta.attachments = [
-            KPAttachment(name: "shared.txt", ref: 0),
-            // Past the local pool too, so it stays dangling after the merge.
-            KPAttachment(name: "missing.txt", ref: 5),
+    func test_merge_attachmentsAtOtherIndexesAreNotAChange() throws {
+        var local = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
+        local.attachments = [KPAttachment(name: "a.txt", ref: 0), KPAttachment(name: "b.txt", ref: 2)]
+        var remote = local
+        // Another client's order, numbering and protection flag; same files.
+        remote.attachments = [
+            KPAttachment(name: "b.txt", ref: 0, insertionIndex: 9), KPAttachment(name: "a.txt", ref: 1, insertionIndex: 9),
         ]
+        remote.lastModificationTime = time(20)
 
         let merged = try mergedResult(
-            local: KDBXMerger.Side(
-                rootGroup: try makeTree(work: [localAlpha]),
-                meta: KPMeta(),
-                binaryPoolFields: [Data([0x00, 0x41]), Data([0x01, 0x42])]
-            ),
-            remote: KDBXMerger.Side(
-                rootGroup: try makeTree(work: [remoteBeta]),
-                meta: KPMeta(),
-                binaryPoolFields: [Data([0x00, 0x41])]
-            )
+            local: try side(work: [local], pool: [file("A"), file("B"), file("B")]),
+            remote: try side(work: [remote], pool: [file("B"), file("A", flag: 0)])
         )
 
-        XCTAssertEqual(try XCTUnwrap(findEntry(alphaID, in: merged.rootGroup)).attachments, localAlpha.attachments)
-        XCTAssertEqual(try XCTUnwrap(findEntry(betaID, in: merged.rootGroup)).attachments, remoteBeta.attachments)
+        XCTAssertEqual(merged.summary, KDBXMerger.Summary())
+        XCTAssertEqual(contents(of: merged, entry: alphaID), ["Alpha": ["a.txt": "A", "b.txt": "B"]])
     }
 
-    func test_merge_identicalPoolsWithAttachmentsAreNotABlocker() throws {
-        var localAlpha = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
-        localAlpha.attachments = [KPAttachment(name: "note.txt", ref: 0)]
-        let pool = [Data([0x00, 0x41])]
-
+    func test_merge_keepsTheProtectionFlagOfAnAppendedFile() throws {
+        var beta = try makeEntry(id: betaID, title: "Beta", modified: time(10))
+        beta.attachments = [KPAttachment(name: "b.txt", ref: 0)]
         let merged = try mergedResult(
-            local: KDBXMerger.Side(rootGroup: try makeTree(work: [localAlpha]), meta: KPMeta(), binaryPoolFields: pool),
-            remote: KDBXMerger.Side(rootGroup: try makeTree(work: [localAlpha]), meta: KPMeta(), binaryPoolFields: pool)
+            local: try side(work: [], pool: [file("B", flag: 1)]), remote: try side(work: [beta], pool: [file("B", flag: 0)])
         )
+        XCTAssertEqual(merged.binaryPoolFields, [file("B", flag: 1), file("B", flag: 0)])
+        XCTAssertEqual(findEntry(betaID, in: merged.rootGroup)?.attachments.first?.ref, 1)
+    }
 
-        XCTAssertEqual(try XCTUnwrap(findEntry(alphaID, in: merged.rootGroup)).attachments, localAlpha.attachments)
+    func test_merge_aMissingAttachmentNeverGainsAFile() throws {
+        // Local's missing file has the number the remote's file is appended at,
+        // the remote's missing one the number of a file only local has.
+        var local = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
+        local.attachments = [KPAttachment(name: "local-missing.txt", ref: 2), KPAttachment(name: "local.txt", ref: 1)]
+        var remote = try makeEntry(id: betaID, title: "Beta", modified: time(10))
+        remote.attachments = [
+            KPAttachment(name: "remote.txt", ref: 0), KPAttachment(name: "remote-missing.txt", ref: 1),
+            KPAttachment(name: "far.txt", ref: 50),
+        ]
+        let remoteSide = try side(work: [remote], pool: [file("R")])
+
+        let merged = try mergedResult(local: try side(work: [local], pool: [file("L0"), file("L1")]), remote: remoteSide)
+
+        XCTAssertEqual(contents(of: merged, entry: alphaID), ["Alpha": ["local-missing.txt": nil, "local.txt": "L1"]])
+        XCTAssertEqual(contents(of: merged, entry: betaID), [
+            "Beta": ["remote.txt": "R", "remote-missing.txt": nil, "far.txt": nil],
+        ])
+        XCTAssertEqual(findEntry(betaID, in: merged.rootGroup)?.attachments.last?.ref, 50, "An unambiguous number stays")
+
+        let again = try mergedResult(
+            local: .init(rootGroup: merged.rootGroup, meta: merged.meta, binaryPoolFields: merged.binaryPoolFields),
+            remote: remoteSide
+        )
+        XCTAssertFalse(again.summary.hasChanges)
+        XCTAssertEqual(again.binaryPoolFields, merged.binaryPoolFields)
+        XCTAssertEqual(snapshot(of: again.rootGroup), snapshot(of: merged.rootGroup))
+        XCTAssertEqual(findEntry(alphaID, in: again.rootGroup)?.attachments, findEntry(alphaID, in: merged.rootGroup)?.attachments)
+    }
+
+    func test_merge_doesNotBringBackTheFilesOfADeletedEntry() throws {
+        var remote = try makeEntry(id: alphaID, title: "Alpha", modified: time(10))
+        remote.attachments = [KPAttachment(name: "gone.txt", ref: 0)]
+        var beta = try makeEntry(id: betaID, title: "Beta", modified: time(10))
+        beta.attachments = [KPAttachment(name: "b.txt", ref: 1)]
+        var local = try side(work: [], pool: [])
+        local.meta.deletedObjects = [KPDeletedObject(uuid: alphaID, deletionTime: time(20))]
+
+        let merged = try mergedResult(local: local, remote: try side(work: [remote, beta], pool: [file("gone"), file("B")]))
+
+        XCTAssertEqual(merged.binaryPoolFields, [file("B")])
+        XCTAssertEqual(contents(of: merged, entry: betaID), ["Beta": ["b.txt": "B"]])
+    }
+
+    private func file(_ text: String, flag: UInt8 = 1) -> Data {
+        Data([flag]) + Data(text.utf8)
+    }
+
+    private func side(work: [KPEntry], pool: [Data]) throws -> KDBXMerger.Side {
+        KDBXMerger.Side(rootGroup: try makeTree(work: work), meta: KPMeta(), binaryPoolFields: pool)
+    }
+
+    /// Each version's attachment names and texts, `nil` for a missing file.
+    private func contents(of merged: KDBXMerger.Merged, entry id: UUID) -> [String: [String: String?]] {
+        let pool = BinaryPool(rawFields: merged.binaryPoolFields)
+        guard let entry = findEntry(id, in: merged.rootGroup) else { return [:] }
+        return Dictionary(uniqueKeysWithValues: ([entry] + entry.history).map { version in
+            (version.title, Dictionary(uniqueKeysWithValues: version.attachments.map {
+                ($0.name, pool[$0.ref].map { String(decoding: $0.data, as: UTF8.self) })
+            }))
+        })
     }
 
     // MARK: - Idempotence and isolation
@@ -1091,21 +1087,9 @@ final class KDBXMergerTests: XCTestCase {
 
     private func mergedResult(
         local: KDBXMerger.Side,
-        remote: KDBXMerger.Side,
-        file: StaticString = #filePath,
-        line: UInt = #line
+        remote: KDBXMerger.Side
     ) throws -> KDBXMerger.Merged {
-        let outcome = try KDBXMerger.merge(local: local, remote: remote, sessionKey: sessionKey)
-        switch outcome {
-        case .merged(let merged): return merged
-        case .declined(let blockers):
-            XCTFail("Unexpected decline: \(blockers)", file: file, line: line)
-            throw MergeTestError.unexpectedDecline
-        }
-    }
-
-    private enum MergeTestError: Error {
-        case unexpectedDecline
+        try KDBXMerger.merge(local: local, remote: remote, sessionKey: sessionKey)
     }
 
     private func time(_ offset: TimeInterval) -> Date {

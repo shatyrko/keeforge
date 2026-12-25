@@ -75,11 +75,6 @@ final class KDBXMergerOracleTests: XCTestCase {
         "recycle-vs-edit": SpecOutcome(adoptsRemoteRecycleBinUUID: true),
     ]
 
-    /// Divergent binary pools with live attachment references: the writer
-    /// re-emits the pool of the file it replaces and cannot renumber refs, so
-    /// the engine declines instead of grafting a ref that could dangle.
-    private static let decliningScenarioIDs: Set<String> = ["attachment-divergence"]
-
     /// Scenarios whose two sides hold the same content, so the merge is a
     /// no-op and must not mark the database dirty.
     private static let unchangedScenarioIDs: Set<String> = ["identical-no-changes"]
@@ -127,7 +122,6 @@ final class KDBXMergerOracleTests: XCTestCase {
             Set(manifest.scenarios.filter { !$0.oracleMatchesSpec }.map(\.id)),
             "every oracleMatchesSpec:false scenario needs a SpecOutcome, and only those"
         )
-        XCTAssertTrue(Self.decliningScenarioIDs.isSubset(of: declared))
         XCTAssertTrue(Self.unchangedScenarioIDs.isSubset(of: declared))
     }
 
@@ -172,24 +166,14 @@ final class KDBXMergerOracleTests: XCTestCase {
             binaryPoolFields: remoteParse.header.innerHeaderBinaryFields
         )
 
-        let outcome = try KDBXMerger.merge(local: localSide, remote: remoteSide, sessionKey: sessionKey)
+        let merged = try KDBXMerger.merge(local: localSide, remote: remoteSide, sessionKey: sessionKey)
 
-        guard !Self.decliningScenarioIDs.contains(scenario.id) else {
-            guard case .declined(let blockers) = outcome else {
-                XCTFail("\(scenario.id): expected the merge to be declined")
-                return
-            }
-            XCTAssertEqual(blockers, [.attachmentPoolDivergence], "\(scenario.id): unexpected blockers")
-            return
-        }
-        guard case .merged(let merged) = outcome else {
-            XCTFail("\(scenario.id): expected a merged result, got \(outcome)")
-            return
-        }
-
-        let local = try SemanticTree(rootGroup: localParse.rootGroup, meta: localParse.meta, sessionKey: sessionKey)
-        let remote = try SemanticTree(rootGroup: remoteParse.rootGroup, meta: remoteParse.meta, sessionKey: sessionKey)
-        let result = try SemanticTree(rootGroup: merged.rootGroup, meta: merged.meta, sessionKey: sessionKey)
+        let local = try SemanticTree(localSide, sessionKey: sessionKey)
+        let remote = try SemanticTree(remoteSide, sessionKey: sessionKey)
+        let result = try SemanticTree(
+            KDBXMerger.Side(rootGroup: merged.rootGroup, meta: merged.meta, binaryPoolFields: merged.binaryPoolFields),
+            sessionKey: sessionKey
+        )
 
         if Self.unchangedScenarioIDs.contains(scenario.id) {
             XCTAssertFalse(
@@ -204,8 +188,11 @@ final class KDBXMergerOracleTests: XCTestCase {
 
         let referenceParse = try parse("merged-reference")
         let reference = try SemanticTree(
-            rootGroup: referenceParse.rootGroup,
-            meta: referenceParse.meta,
+            KDBXMerger.Side(
+                rootGroup: referenceParse.rootGroup,
+                meta: referenceParse.meta,
+                binaryPoolFields: referenceParse.header.innerHeaderBinaryFields
+            ),
             sessionKey: sessionKey
         )
         assertSemanticallyEqual(
@@ -228,7 +215,6 @@ final class KDBXMergerOracleTests: XCTestCase {
         assertTombstonesResolve(result, local: local, remote: remote, scenario: scenario.id)
         try assertIdempotent(
             merged,
-            localSide: localSide,
             remoteSide: remoteSide,
             sessionKey: sessionKey,
             expected: result,
@@ -397,31 +383,29 @@ final class KDBXMergerOracleTests: XCTestCase {
 
     private func assertIdempotent(
         _ merged: KDBXMerger.Merged,
-        localSide: KDBXMerger.Side,
         remoteSide: KDBXMerger.Side,
         sessionKey: SymmetricKey,
         expected: SemanticTree,
         scenario: String
     ) throws {
-        let second = try KDBXMerger.merge(
+        let again = try KDBXMerger.merge(
             local: KDBXMerger.Side(
                 rootGroup: merged.rootGroup,
                 meta: merged.meta,
-                binaryPoolFields: localSide.binaryPoolFields
+                binaryPoolFields: merged.binaryPoolFields
             ),
             remote: remoteSide,
             sessionKey: sessionKey
         )
-        guard case .merged(let again) = second else {
-            XCTFail("\(scenario): re-merging the merged result must not decline")
-            return
-        }
 
         XCTAssertFalse(
             again.summary.hasChanges,
             "\(scenario): merging the same remote twice must report no second change, got \(again.summary)"
         )
-        let repeated = try SemanticTree(rootGroup: again.rootGroup, meta: again.meta, sessionKey: sessionKey)
+        let repeated = try SemanticTree(
+            KDBXMerger.Side(rootGroup: again.rootGroup, meta: again.meta, binaryPoolFields: again.binaryPoolFields),
+            sessionKey: sessionKey
+        )
         assertSemanticallyEqual(
             repeated,
             expected,
@@ -489,19 +473,19 @@ final class KDBXMergerOracleTests: XCTestCase {
         var tombstones: [UUID: Date] = [:]
         var recycleBinUUID: UUID?
 
-        init(rootGroup: KPGroup, meta: KPMeta, sessionKey: SymmetricKey) throws {
-            recycleBinUUID = meta.recycleBinUUID
-            for tombstone in meta.deletedObjects {
+        init(_ side: KDBXMerger.Side, sessionKey: SymmetricKey) throws {
+            recycleBinUUID = side.meta.recycleBinUUID
+            for tombstone in side.meta.deletedObjects {
                 tombstones[tombstone.uuid] = KDBXMerger.truncatedToSeconds(tombstone.deletionTime)
             }
-            try capture(rootGroup, parentID: nil, sessionKey: sessionKey)
+            try capture(side.rootGroup, parentID: nil, pool: BinaryPool(rawFields: side.binaryPoolFields), sessionKey: sessionKey)
         }
 
         func contains(_ id: UUID) -> Bool {
             entries[id] != nil || groups[id] != nil
         }
 
-        private mutating func capture(_ group: KPGroup, parentID: UUID?, sessionKey: SymmetricKey) throws {
+        private mutating func capture(_ group: KPGroup, parentID: UUID?, pool: BinaryPool, sessionKey: SymmetricKey) throws {
             groups[group.id] = GroupFacts(
                 parentID: parentID,
                 name: group.name,
@@ -517,18 +501,18 @@ final class KDBXMergerOracleTests: XCTestCase {
             for entry in group.entries {
                 entries[entry.id] = EntryFacts(
                     parentID: group.id,
-                    current: try Self.version(of: entry, sessionKey: sessionKey),
-                    history: try entry.history.map { try Self.version(of: $0, sessionKey: sessionKey) },
+                    current: try Self.version(of: entry, pool: pool, sessionKey: sessionKey),
+                    history: try entry.history.map { try Self.version(of: $0, pool: pool, sessionKey: sessionKey) },
                     locationChanged: Self.seconds(entry.locationChanged)
                 )
             }
 
             for child in group.groups {
-                try capture(child, parentID: group.id, sessionKey: sessionKey)
+                try capture(child, parentID: group.id, pool: pool, sessionKey: sessionKey)
             }
         }
 
-        private static func version(of entry: KPEntry, sessionKey: SymmetricKey) throws -> Version {
+        private static func version(of entry: KPEntry, pool: BinaryPool, sessionKey: SymmetricKey) throws -> Version {
             var totp: String?
             if let config = entry.totpConfig {
                 totp = [
@@ -555,7 +539,7 @@ final class KDBXMergerOracleTests: XCTestCase {
                 expiryTime: seconds(entry.expiryTime),
                 creationTime: seconds(entry.creationTime),
                 lastModificationTime: seconds(entry.lastModificationTime),
-                attachments: entry.attachments.map { "\($0.name)#\($0.ref)" }
+                attachments: entry.attachments.map { "\($0.name): \(pool[$0.ref]?.data.base64EncodedString() ?? "missing")" }
             )
         }
 

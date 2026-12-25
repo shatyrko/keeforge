@@ -1163,18 +1163,11 @@ enum LocalDatabaseSaver {
                 notes: "Injected save conflict \(sequence)"
             )
         )
-        var header = parsed.header
-        if DatabaseListStore.uiTestLocalSaveConflictDivergesPool {
-            // Leading byte is the pool entry's flags field; the rest is filler.
-            header.innerHeaderBinaryFields.append(
-                Data([0x00]) + Data("keeforge-ui-test-divergent-binary-\(sequence)".utf8)
-            )
-        }
         return try KDBXWriter.write(
             rootGroup: parsed.rootGroup,
             meta: parsed.meta,
-            compositeKey: compositeKey,
-            header: header,
+            compositeKey: DatabaseListStore.uiTestLocalSaveConflictUsesOtherKey ? SymmetricKey(size: .bits256) : compositeKey,
+            header: parsed.header,
             sessionKey: sessionKey,
             kdfPolicy: kdfPolicy
         )

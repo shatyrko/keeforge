@@ -1693,15 +1693,13 @@ enum KDBXCompatibilitySupport {
             deleted.deletedObjects = deleted.deletedObjects.map {
                 $0.uuid == named ? KPDeletedObject(uuid: named, deletionTime: deletedAt) : $0
             }
-            let outcome = try KDBXMerger.merge(
+            return try KDBXMerger.merge(
                 local: .init(rootGroup: loaded.rootGroup.deepCopy(), meta: deleted,
                              binaryPoolFields: loaded.header.innerHeaderBinaryFields),
                 remote: .init(rootGroup: loaded.rootGroup, meta: loaded.meta,
                               binaryPoolFields: loaded.header.innerHeaderBinaryFields),
                 sessionKey: loaded.sessionKey
             )
-            guard case .merged(let result) = outcome else { throw MergeScenarioError.declined }
-            return result
         }
 
         return Scenario(
@@ -1956,14 +1954,11 @@ enum KDBXCompatibilitySupport {
                     meta: loaded.meta,
                     binaryPoolFields: loaded.header.innerHeaderBinaryFields
                 )
-                let outcome = try KDBXMerger.merge(
+                let merged = try KDBXMerger.merge(
                     local: local,
                     remote: try makeMergeRemoteSide(loaded),
                     sessionKey: loaded.sessionKey
                 )
-                guard case .merged(let merged) = outcome else {
-                    throw MergeScenarioError.declined
-                }
                 XCTAssertTrue(merged.summary.hasChanges, "merge-remote-divergence: the pair does diverge")
                 return (merged.rootGroup, merged.meta)
             },
@@ -2019,14 +2014,6 @@ enum KDBXCompatibilitySupport {
                 )
             }
         )
-    }
-
-    enum MergeScenarioError: Error, CustomStringConvertible {
-        case declined
-
-        var description: String {
-            "merge-remote-divergence: the engine declined a pair it must be able to merge."
-        }
     }
 
     /// The remote side of the merge scenario: the same database as another

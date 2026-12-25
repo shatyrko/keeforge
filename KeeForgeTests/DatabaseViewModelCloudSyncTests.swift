@@ -501,34 +501,21 @@ final class DatabaseViewModelCloudSyncTests: XCTestCase {
         XCTAssertEqual(try PendingUploadQueue.readJournal(for: setup.reference.id).count, 1)
     }
 
-    func testMergePendingUploadsWithDivergedAttachmentsWritesNothing() async throws {
+    func testMergePendingUploadsKeepsTheAttachmentsOfBothSides() async throws {
         let setup = try await pendingMergeSetup(payload: mergeVariant(title: "Attachment Source", pool: [Data([0]) + Data("attachment".utf8)], attachment: true), sourceAfterUnlock: true)
         defer { setup.vm.lock() }
-        try await setup.vm.mergePendingUploads()
-        XCTAssertEqual(setup.vm.pendingUploadMergeFailure, .attachmentsDiverged(.cache))
-        XCTAssertEqual(setup.encryptions.value, 0)
-        XCTAssertEqual(setup.replacements.value, 0)
-        XCTAssertEqual(try PendingUploadQueue.readJournal(for: setup.reference.id).count, 1)
-    }
-
-    func testMergePendingUploadsRefusesARemoteRefIntoAFileTheUnsavedEditAdded() async throws {
-        let setup = try await pendingMergeSetup(payload: mergeVariant(title: "Dangling Attachment Source", attachment: true), sourceAfterUnlock: true)
-        defer { setup.vm.lock() }
-        XCTAssertEqual(setup.vm.binaryPool?.rawFields.count, 0)
         let entry = try XCTUnwrap(setup.vm.currentRootGroup?.allEntries.first)
         try setup.vm.applyEntryEdit(.updateEntry(entryID: entry.id,
             draft: EntryDraftPayload(title: entry.title, password: "local",
                 attachments: [.new(name: "local.txt", data: Data("local-bytes".utf8))])))
-        let edits = try XCTUnwrap(setup.vm.draft).pendingEdits
-        let localPool = try XCTUnwrap(setup.vm.draft?.binaryPoolFields)
-        XCTAssertEqual(localPool.count, 1)
         try await setup.vm.mergePendingUploads()
-        XCTAssertEqual(setup.vm.pendingUploadMergeFailure, .attachmentsDiverged(.cache))
-        XCTAssertEqual(setup.encryptions.value, 0)
-        XCTAssertEqual(setup.replacements.value, 0)
-        XCTAssertTrue(setup.vm.isDirty)
-        XCTAssertEqual(setup.vm.draft?.pendingEdits, edits)
-        XCTAssertEqual(setup.vm.draft?.binaryPoolFields, localPool)
+        _ = try mergedJournal(setup, titles: ["Attachment Source"])
+        let entries = try XCTUnwrap(setup.vm.rootGroup).allEntries
+        for (name, bytes) in [("note.txt", "attachment"), ("local.txt", "local-bytes")] {
+            let attachment = try XCTUnwrap(entries.flatMap(\.attachments).first { $0.name == name })
+            let data = await setup.vm.attachmentData(for: attachment)
+            XCTAssertEqual(data, Data(bytes.utf8), name)
+        }
     }
 
     func testAnOrdinarySaveRetainsTheConflictedSourceUntilExplicitOwnedMerge() async throws {
@@ -854,7 +841,7 @@ final class DatabaseViewModelCloudSyncTests: XCTestCase {
             sources: sources, remote: remote, draft: draft, compositeKey: key, sessionKey: session)
         let authentication = authenticated.1
         let mergedDraft = DatabaseDraft(rootGroup: authenticated.0.rootGroup, meta: authenticated.0.meta,
-            sessionKey: session, binaryPoolFields: draft.binaryPoolFields)
+            sessionKey: session, binaryPoolFields: authenticated.0.binaryPoolFields)
         let context = try await Task.detached { try CloudDatabaseSaver.MergeContext.capture(authentication) }.value
         defer { context.finish() }
         let result = try await CloudDatabaseSaver.$mergeContext.withValue(context) {
@@ -893,7 +880,7 @@ final class DatabaseViewModelCloudSyncTests: XCTestCase {
             sources: sources, remote: remote, draft: draft, compositeKey: key, sessionKey: session)
         let authentication = authenticated.1
         let mergedDraft = DatabaseDraft(rootGroup: authenticated.0.rootGroup, meta: authenticated.0.meta,
-            sessionKey: session, binaryPoolFields: draft.binaryPoolFields)
+            sessionKey: session, binaryPoolFields: authenticated.0.binaryPoolFields)
         let context = try await Task.detached { try CloudDatabaseSaver.MergeContext.capture(authentication) }.value
         defer { context.finish() }
         let foreign = try makeStoredManualReference(fileID: "/foreign-merge.kdbx", autoFillEnabled: false)
@@ -970,7 +957,7 @@ final class DatabaseViewModelCloudSyncTests: XCTestCase {
                 let old = try await Task.detached { try CloudDatabaseSaver.MergeContext.capture(authenticated.1) }.value
                 defer { old.finish() }
                 let mergedDraft = DatabaseDraft(rootGroup: authenticated.0.rootGroup, meta: authenticated.0.meta,
-                    sessionKey: session, binaryPoolFields: draft.binaryPoolFields)
+                    sessionKey: session, binaryPoolFields: authenticated.0.binaryPoolFields)
                 // A different invocation settles A before the captured invocation resumes.
                 phase = "merge-pending.before"
                 try await setup.vm.mergePendingUploads()

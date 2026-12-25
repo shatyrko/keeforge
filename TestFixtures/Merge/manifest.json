@@ -351,10 +351,9 @@
         "local: edit /Personal/Gamma notes"
       ],
       "assertions": [
-        "KeeForge must DECLINE this merge: the binary pools differ and an entry references an attachment, so grafted references could dangle",
-        "the merged reference is generated for completeness only and is not an expected KeeForge output"
+        "Gamma keeps the local notes; the remote version lands in its history with merge-note.txt",
+        "that attachment still resolves to the remote's bytes in the merged pool"
       ],
-      "oracleLimitation": "In the reference the local edit is newer, so the attachment-carrying remote version lands in history: the merged file keeps a binary in its pool that only a history item references. That is exactly the dangling-reference risk KeeForge declines on.",
       "oracleMatchesSpec": true,
       "files": {
         "local": "attachment-divergence/local.kdbx",

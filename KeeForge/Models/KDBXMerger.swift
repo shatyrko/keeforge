@@ -14,19 +14,17 @@ import KDBXXML
 /// aliases neither of them. It has no actor isolation — parsing and comparing
 /// secrets belongs off the main actor, so callers run it on a detached task.
 ///
-/// Safety property: when the result cannot be proven lossless the engine
-/// declines rather than guessing. Losing sides of entry conflicts land in entry
-/// history, so a merge never drops a version the file already held.
+/// Losing sides of entry conflicts land in entry history, so a merge never
+/// drops a version the file already held. The merged tree comes with its own
+/// binary pool, so an attachment keeps the bytes it had on its own side.
 enum KDBXMerger {
     /// One parsed side of the merge.
     struct Side: Sendable {
         var rootGroup: KPGroup
         var meta: KPMeta
-        /// The side's KDBX4 inner-header binary pool, verbatim
-        /// (`KDBXContainer.Header.innerHeaderBinaryFields`); on the local side,
-        /// the pool the merged tree will be written with, including files an
-        /// unsaved edit appended. Used only for the divergence check: refs are
-        /// never renumbered.
+        /// The pool this side's attachment refs point into, verbatim
+        /// (`KDBXContainer.Header.innerHeaderBinaryFields`); on the local side
+        /// including files an unsaved edit appended.
         var binaryPoolFields: [Data]
 
         init(rootGroup: KPGroup, meta: KPMeta, binaryPoolFields: [Data] = []) {
@@ -75,22 +73,10 @@ enum KDBXMerger {
     struct Merged: Sendable {
         let rootGroup: KPGroup
         let meta: KPMeta
+        /// The pool the merged tree's attachments point into, and the only one
+        /// it may be written with: local's, then the remote files it lacked.
+        let binaryPoolFields: [Data]
         let summary: Summary
-    }
-
-    /// Why a merge could not be proven safe. Remote parse failure and KDBX 3.1
-    /// are detected before the engine runs and are not modelled here.
-    enum Blocker: Sendable, Hashable {
-        /// The two inner-header binary pools differ and something references an
-        /// attachment, or local extends remote and a remote ref points into the
-        /// extension. KeeForge writes the local side's pool and cannot renumber
-        /// refs, so a grafted ref could point at other data.
-        case attachmentPoolDivergence
-    }
-
-    enum Outcome: Sendable {
-        case merged(Merged)
-        case declined([Blocker])
     }
 
     enum MergeError: Error, Equatable {
@@ -102,55 +88,15 @@ enum KDBXMerger {
 
     /// Merges `remote` into `local`.
     ///
-    /// - Returns: `.merged` with a tree/meta pair built for a pristine draft
-    ///   save, or `.declined` listing what stopped it.
     /// - Throws: `MergeError` when the two sides cannot be compared.
-    static func merge(local: Side, remote: Side, sessionKey: SymmetricKey) throws -> Outcome {
-        let declined = blockers(local: local, remote: remote)
-        guard declined.isEmpty else { return .declined(declined) }
-
-        let engine = Engine(local: local, remote: remote, sessionKey: sessionKey)
-        return .merged(try engine.run())
-    }
-
-    // MARK: - Blockers
-
-    private static func blockers(local: Side, remote: Side) -> [Blocker] {
-        guard local.binaryPoolFields != remote.binaryPoolFields else { return [] }
-        if local.binaryPoolFields.starts(with: remote.binaryPoolFields) {
-            // Local only appended (files added in unsaved edits): remote refs
-            // below its own count mean the same bytes in the local pool, and
-            // ones past the local count stay dangling. A remote ref into the
-            // appended range would be handed a local file it never held.
-            let appended = remote.binaryPoolFields.count..<local.binaryPoolFields.count
-            return attachmentRefs(in: remote.rootGroup).contains(where: appended.contains)
-                ? [.attachmentPoolDivergence]
-                : []
-        }
-        guard referencesAttachments(local.rootGroup) || referencesAttachments(remote.rootGroup) else {
-            // Divergent pools nothing points into cannot dangle.
-            return []
-        }
-        return [.attachmentPoolDivergence]
-    }
-
-    private static func attachmentRefs(in group: KPGroup) -> Set<Int> {
-        var refs = Set<Int>()
-        for entry in group.allEntries {
-            refs.formUnion(entry.attachments.map(\.ref))
-            for version in entry.history {
-                refs.formUnion(version.attachments.map(\.ref))
-            }
-        }
-        return refs
-    }
-
-    private static func referencesAttachments(_ group: KPGroup) -> Bool {
-        for entry in group.entries {
-            if !entry.attachments.isEmpty { return true }
-            if entry.history.contains(where: { !$0.attachments.isEmpty }) { return true }
-        }
-        return group.groups.contains(where: referencesAttachments)
+    static func merge(local: Side, remote: Side, sessionKey: SymmetricKey) throws -> Merged {
+        let pool = AttachmentPoolMerge(local: local, remote: remote)
+        return try Engine(
+            local: pool.local,
+            remote: pool.remote,
+            attachmentContentIDs: pool.contentIDs,
+            sessionKey: sessionKey
+        ).run(mergedPool: pool)
     }
 
     // MARK: - Timestamps
@@ -170,6 +116,112 @@ enum KDBXMerger {
     }
 }
 
+// MARK: - Attachments
+
+extension KDBXMerger {
+    /// Gives both sides' attachments one numbering before their entries mix.
+    ///
+    /// Attachment refs are pool indexes, so a remote ref means nothing in
+    /// local's pool. Local's pool stays as it is and in front, remote files it
+    /// lacks follow, and every remote ref is renumbered to match. Fields are
+    /// compared whole, memory-protection flag included.
+    struct AttachmentPoolMerge {
+        /// Where a dangling ref goes when the joined pool would otherwise give
+        /// it a file. Far outside any pool, and a number every client can read.
+        static let danglingRef = Int(Int32.max)
+
+        let local: Side
+        let remote: Side
+        /// Pool index to content identity, the protection flag aside: equal
+        /// numbers mean equal files, wherever a pool stores them twice.
+        let contentIDs: [Int]
+        private let fields: [Data]
+        private let localCount: Int
+
+        init(local: Side, remote: Side) {
+            var fields = local.binaryPoolFields
+            var indexByField = Dictionary(
+                fields.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first }
+            )
+            var remoteIndexes: [Int: Int] = [:]
+            for ref in Self.refs(in: remote.rootGroup).sorted() where remote.binaryPoolFields.indices.contains(ref) {
+                let field = remote.binaryPoolFields[ref]
+                let sameNumber = fields.indices.contains(ref) && fields[ref] == field
+                if let index = sameNumber ? ref : indexByField[field] {
+                    remoteIndexes[ref] = index
+                } else {
+                    indexByField[field] = fields.count
+                    remoteIndexes[ref] = fields.count
+                    fields.append(field)
+                }
+            }
+
+            func renumbered(_ side: Side, _ indexes: [Int: Int]) -> Side {
+                var side = side
+                side.binaryPoolFields = fields
+                side.rootGroup = Self.renumbering(side.rootGroup) { ref in
+                    indexes[ref] ?? (fields.indices.contains(ref) ? Self.danglingRef : ref)
+                }
+                return side
+            }
+            self.local = renumbered(
+                local, Dictionary(uniqueKeysWithValues: local.binaryPoolFields.indices.map { ($0, $0) })
+            )
+            self.remote = renumbered(remote, remoteIndexes)
+            self.fields = fields
+
+            var idByContent: [Data: Int] = [:]
+            contentIDs = fields.enumerated().map { index, field in
+                let content = field.dropFirst()
+                if let id = idByContent[content] { return id }
+                idByContent[content] = index
+                return index
+            }
+            localCount = local.binaryPoolFields.count
+        }
+
+        /// Drops appended files the merged tree ended up not using, such as
+        /// those of an entry the other side deleted.
+        func compacted(_ root: KPGroup) -> (rootGroup: KPGroup, fields: [Data]) {
+            let used = Self.refs(in: root)
+            var kept = Array(fields.prefix(localCount))
+            var indexes: [Int: Int] = [:]
+            for ref in localCount..<fields.count where used.contains(ref) {
+                indexes[ref] = kept.count
+                kept.append(fields[ref])
+            }
+            return (Self.renumbering(root) { indexes[$0] ?? $0 }, kept)
+        }
+
+        private static func refs(in group: KPGroup) -> Set<Int> {
+            var refs = Set<Int>()
+            for entry in group.allEntries {
+                refs.formUnion(entry.attachments.map(\.ref))
+                for version in entry.history { refs.formUnion(version.attachments.map(\.ref)) }
+            }
+            return refs
+        }
+
+        /// `group` itself when no ref changes, otherwise a renumbered copy.
+        private static func renumbering(_ group: KPGroup, _ index: (Int) -> Int) -> KPGroup {
+            guard refs(in: group).contains(where: { index($0) != $0 }) else { return group }
+            func renumber(_ entry: inout KPEntry) {
+                for position in entry.attachments.indices {
+                    entry.attachments[position].ref = index(entry.attachments[position].ref)
+                }
+                for position in entry.history.indices { renumber(&entry.history[position]) }
+            }
+            func visit(_ group: KPGroup) {
+                for position in group.entries.indices { renumber(&group.entries[position]) }
+                group.groups.forEach(visit)
+            }
+            let copy = group.deepCopy()
+            visit(copy)
+            return copy
+        }
+    }
+}
+
 // MARK: - Engine
 
 extension KDBXMerger {
@@ -182,6 +234,7 @@ extension KDBXMerger {
         let local: Side
         let remote: Side
         let sessionKey: SymmetricKey
+        private let attachmentContentIDs: [Int]
         private let deletedIconUUIDs: Set<UUID>
 
         private let root: KPGroup
@@ -224,7 +277,8 @@ extension KDBXMerger {
             })
         }
 
-        init(local: Side, remote: Side, sessionKey: SymmetricKey) {
+        init(local: Side, remote: Side, attachmentContentIDs: [Int], sessionKey: SymmetricKey) {
+            self.attachmentContentIDs = attachmentContentIDs
             self.local = local
             self.remote = remote
             self.sessionKey = sessionKey
@@ -236,7 +290,7 @@ extension KDBXMerger {
             self.meta = local.meta
         }
 
-        func run() throws -> Merged {
+        func run(mergedPool: AttachmentPoolMerge) throws -> Merged {
             indexTree()
             mergeGroups()
             try mergeEntries()
@@ -244,7 +298,10 @@ extension KDBXMerger {
             mergeMeta()
 
             root.recycleBinUUID = meta.recycleBinUUID
-            return Merged(rootGroup: root, meta: meta, summary: summary)
+            let written = mergedPool.compacted(root)
+            return Merged(
+                rootGroup: written.rootGroup, meta: meta, binaryPoolFields: written.fields, summary: summary
+            )
         }
 
         // MARK: Index
@@ -702,7 +759,7 @@ extension KDBXMerger {
                   lhs.expires == rhs.expires,
                   sameInstant(lhs.expiryTime, rhs.expiryTime),
                   lhs.protectedStringKeys == rhs.protectedStringKeys,
-                  lhs.attachments == rhs.attachments,
+                  sameAttachments(lhs.attachments, rhs.attachments),
                   PreviousParentGroupXML.removing(from: lhs.unknownXML) == PreviousParentGroupXML.removing(from: rhs.unknownXML)
             else { return false }
 
@@ -717,6 +774,22 @@ extension KDBXMerger {
             else { return false }
 
             return try hasEqualTOTP(lhs.totpConfig, rhs.totpConfig)
+        }
+
+        /// Names and bytes, in any order: other clients sort attachments by name.
+        private func sameAttachments(_ lhs: [KPAttachment], _ rhs: [KPAttachment]) -> Bool {
+            struct Content: Hashable {
+                let name: String
+                let id: Int?
+            }
+            func contents(_ attachments: [KPAttachment]) -> [Content: Int] {
+                attachments.reduce(into: [:]) { counts, attachment in
+                    let id = attachmentContentIDs.indices.contains(attachment.ref)
+                        ? attachmentContentIDs[attachment.ref] : nil
+                    counts[Content(name: attachment.name, id: id), default: 0] += 1
+                }
+            }
+            return lhs.count == rhs.count && contents(lhs) == contents(rhs)
         }
 
         private func hasEqualTOTP(_ lhs: TOTPConfig?, _ rhs: TOTPConfig?) throws -> Bool {

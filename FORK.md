@@ -17,6 +17,7 @@ For the official app, use the App Store or the upstream releases.
 - An open menu no longer holds back the inactivity lock.
 - A local database is reloaded when another program changed its file, on
   returning to the app and with nothing unsaved.
+- Two copies of a database with different attachments can be merged.
 - A file moved into Syncthing's `.stversions` counts as deleted.
 - A write-protected database file is refused before a save starts.
 - Large list changes reload the list instead of animating row by row.

@@ -30,7 +30,7 @@ Base commands and repo-wide policy (`-only-testing:` always, no full UI suite un
 | `UI_TEST_DEVICE_OWNER_AUTH_PENDING=1` | Re-arms the reveal/copy gate with an authentication that never completes, to assert nothing is disclosed before it succeeds. |
 | `UI_TEST_ENABLE_QUICK_LAUNCH=1` | Turns Quick Launch on; never rely on the single-database default. |
 | `UI_TEST_SHOW_WHATS_NEW=1`, `UI_TEST_SHOW_AUTOFILL_TIP=1`, `UI_TEST_SHOW_MAC_APP_SUGGESTION=1` | Force a surface that `-ui-testing` otherwise hides. |
-| `UI_TEST_LOCAL_SAVE_CONFLICT_COUNT=<n>`, `UI_TEST_LOCAL_SAVE_CONFLICT_DIVERGES_POOL=1` | Inject real save conflicts; see below. |
+| `UI_TEST_LOCAL_SAVE_CONFLICT_COUNT=<n>`, `UI_TEST_LOCAL_SAVE_CONFLICT_OTHER_KEY=1` | Inject real save conflicts; see below. |
 | `UI_TEST_CLOUD_*_JSON`, `UI_TEST_DROPBOX_PAYLOAD_JSON`, `UI_TEST_WEBDAV_PAYLOAD_JSON` | Seed the mock cloud providers; `CloudSyncBaseUITests` and `WebDAVSyncBaseUITests` build the payloads. |
 | `-autofill-store-inspector` | DEBUG only: replaces the app root with the AutoFill store inspector. |
 | `-autofill-picker-harness` | DEBUG only: replaces the app root with the AutoFill picker (`AutoFillSearchView`) over in-memory entries for a request from `login.example.com`, reporting its callbacks in `autofill-harness.result`. Used by `AutoFillPickerUITests` and `MacAutoFillPickerUITests`. |
@@ -91,7 +91,7 @@ xcrun xcresulttool export attachments --path <xcresult> --output-path <fresh-dir
 
 ### Injected save conflicts
 
-`UI_TEST_LOCAL_SAVE_CONFLICT_COUNT=<n>` makes `LocalDatabaseSaver` rewrite the file on disk before its hash comparison for the first `n` saves, adding a `UI Test Conflict <n>` entry, so the conflict and any merge run against real divergent bytes. `..._DIVERGES_POOL=1` also grows the binary pool, which makes `KDBXMerger` decline on a fixture with attachments. Set the count to exactly the conflicts wanted: a merge saves again, and a leftover count injects another version into that save.
+`UI_TEST_LOCAL_SAVE_CONFLICT_COUNT=<n>` makes `LocalDatabaseSaver` rewrite the file on disk before its hash comparison for the first `n` saves, adding a `UI Test Conflict <n>` entry, so the conflict and any merge run against real divergent bytes. `..._OTHER_KEY=1` also encrypts that copy with another master key, so the merge cannot open it and is refused. Set the count to exactly the conflicts wanted: a merge saves again, and a leftover count injects another version into that save.
 
 ### Not automatable
 

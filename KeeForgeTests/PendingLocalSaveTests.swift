@@ -1527,14 +1527,11 @@ final class PendingLocalSaveTests: XCTestCase {
         let original = try Data(contentsOf: old)
         let moved = old.deletingLastPathComponent().appendingPathComponent("moved-tail-\(UUID().uuidString).kdbx")
         try FileManager.default.moveItem(at: old, to: moved)
-        let diverged = try makeVariantData(of: original,
-            binaryPoolFields: [Data([0]) + Data("diverged-attachment".utf8)]) { root in
-                var entry = KPEntry(title: "Diverged Tail Source")
-                entry.attachments = [KPAttachment(name: "note.txt", ref: 0)]
-                root.entries.append(entry)
-            }
+        let unreadable = try makeVariantData(of: original, password: "another password") {
+            $0.entries.append(KPEntry(title: "Unreadable Tail Source"))
+        }
         let mergeable = try makeVariantData(of: original) { $0.entries.append(KPEntry(title: "Tail Passkey")) }
-        try seedPendingSave(diverged, for: reference, now: Date(timeIntervalSince1970: 1_800_000_000))
+        try seedPendingSave(unreadable, for: reference, now: Date(timeIntervalSince1970: 1_800_000_000))
         _ = try seedAcceptedSource(mergeable, for: reference.id, now: Date(timeIntervalSince1970: 1_800_000_060))
         let oldCache = try Data(contentsOf: DatabaseListStore.cacheLocation(for: reference))
         let observations = TailMergeObservations()
@@ -1628,12 +1625,12 @@ final class PendingLocalSaveTests: XCTestCase {
                 XCTAssertEqual(vm.pendingUploadMergeFailure, .localSaveBookkeeping)
                 XCTAssertTrue(PendingLocalSaveStore.hasSaves(for: reference.id))
             } else { XCTAssertTrue(retained.needsRecovery || retained.isRevoked) }
-            XCTAssertTrue(retained.receipts.contains(where: { (try? PendingLocalSaveStore.export($0, for: reference.id)) == diverged }))
+            XCTAssertTrue(retained.receipts.contains(where: { (try? PendingLocalSaveStore.export($0, for: reference.id)) == unreadable }))
         } else if fault != "removal" {
-            let backup = try XCTUnwrap(DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == diverged })
-            XCTAssertEqual(try Data(contentsOf: backup), diverged)
-            guard case .attachmentsDivergedFromFile(let reported)? = vm.pendingUploadMergeFailure else {
-                return XCTFail("Exact divergent backup must remain actionable: \(fault ?? "positive") " + trace.summary)
+            let backup = try XCTUnwrap(DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == unreadable })
+            XCTAssertEqual(try Data(contentsOf: backup), unreadable)
+            guard case .changeUnreadable(.backup(let reported))? = vm.pendingUploadMergeFailure else {
+                return XCTFail("Exact unreadable backup must remain actionable: \(fault ?? "positive") " + trace.summary)
             }
             XCTAssertEqualFilePaths(reported, backup)
         }
@@ -1657,20 +1654,43 @@ final class PendingLocalSaveTests: XCTestCase {
         func record(_ renewal: DatabaseListStore.DatabaseBookmarkRenewal) { lock.withLock { value = renewal } }
     }
 
-    func testAPendingSaveWithDivergedAttachmentsMovesToTheBackupsAndIsReported() async throws {
+    func testAPendingSaveWithAnAttachmentIsMergedWithIt() async throws {
         let databaseURL = try makeScratchDatabaseCopy()
         let reference = try TestDatabaseSupport.makeReference(for: databaseURL)
-        let original = try Data(contentsOf: databaseURL)
-        let diverged = try makeVariantData(
-            of: original,
+        let pending = try makeVariantData(
+            of: Data(contentsOf: databaseURL),
             binaryPoolFields: [Data([0x00]) + Data("attachment-bytes".utf8)]
         ) { visibleRoot in
             var entry = KPEntry(title: "Entry With Attachment")
             entry.attachments = [KPAttachment(name: "note.txt", ref: 0)]
             visibleRoot.entries.append(entry)
         }
+        try seedPendingSave(pending, for: reference)
+        let vm = DatabaseViewModel(databaseReference: reference)
+        defer { vm.lock() }
+
+        await vm.unlock(password: fixturePassword)
+
+        XCTAssertNil(vm.pendingUploadMergeFailure)
+        let written = try KDBXParser.parseWithMetaAndHeader(
+            data: Data(contentsOf: databaseURL), password: fixturePassword, sessionKey: SymmetricKey(size: .bits256)
+        )
+        let attachment = try XCTUnwrap(written.rootGroup.allEntries.first { $0.title == "Entry With Attachment" }?.attachments.first)
+        XCTAssertEqual(
+            BinaryPool(rawFields: written.header.innerHeaderBinaryFields)[attachment.ref]?.data,
+            Data("attachment-bytes".utf8)
+        )
+    }
+
+    func testAPendingSaveThatDoesNotOpenMovesToTheBackupsAndIsReported() async throws {
+        let databaseURL = try makeScratchDatabaseCopy()
+        let reference = try TestDatabaseSupport.makeReference(for: databaseURL)
+        let original = try Data(contentsOf: databaseURL)
+        let unreadable = try makeVariantData(of: original, password: "another password") {
+            $0.entries.append(KPEntry(title: "Unreadable Entry"))
+        }
         let mergeable = try makeVariantData(of: original) { $0.entries.append(KPEntry(title: "New Passkey")) }
-        try seedPendingSave(diverged, for: reference, now: Date(timeIntervalSince1970: 1_800_000_000))
+        try seedPendingSave(unreadable, for: reference, now: Date(timeIntervalSince1970: 1_800_000_000))
         try seedAcceptedSource(mergeable, for: reference.id, now: Date(timeIntervalSince1970: 1_800_000_060))
         let trace = TestDatabaseSupport.LocalPublicationTrace()
         let vm = diagnosticViewModel(reference, trace: trace)
@@ -1680,19 +1700,19 @@ final class PendingLocalSaveTests: XCTestCase {
 
         XCTAssertFalse(PendingLocalSaveStore.hasSaves(for: reference.id))
         let backupURL = try XCTUnwrap(
-            DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == diverged }
+            DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == unreadable }
         )
-        guard case .attachmentsDivergedFromFile(let reportedURL)? = vm.pendingUploadMergeFailure else {
-            return XCTFail("Expected the diverged save to be reported, got \(String(describing: vm.pendingUploadMergeFailure))")
+        guard case .changeUnreadable(.backup(let reportedURL))? = vm.pendingUploadMergeFailure else {
+            return XCTFail("Expected the unreadable save to be reported, got \(String(describing: vm.pendingUploadMergeFailure))")
         }
         XCTAssertEqual(normalizedPath(reportedURL), normalizedPath(backupURL))
         let titles = try entryTitles(in: try Data(contentsOf: databaseURL))
         XCTAssertTrue(titles.contains("New Passkey"), "One unmergeable save must not hold back the others")
-        XCTAssertFalse(titles.contains("Entry With Attachment"))
+        XCTAssertFalse(titles.contains("Unreadable Entry"))
         XCTAssertEqual(
             try Data(contentsOf: DatabaseListStore.cacheLocation(for: reference)),
             try Data(contentsOf: databaseURL),
-            "diverged-cache-byte-comparison boundaries=" + trace.summary
+            "unreadable-cache-byte-comparison boundaries=" + trace.summary
         )
     }
 
@@ -1700,19 +1720,14 @@ final class PendingLocalSaveTests: XCTestCase {
         let databaseURL = try makeScratchDatabaseCopy()
         let reference = try TestDatabaseSupport.makeReference(for: databaseURL)
         let original = try Data(contentsOf: databaseURL)
-        let diverged = try makeVariantData(
-            of: original,
-            binaryPoolFields: [Data([0x00]) + Data("attachment-bytes".utf8)]
-        ) { visibleRoot in
-            var entry = KPEntry(title: "Only Copy Of This Passkey")
-            entry.attachments = [KPAttachment(name: "note.txt", ref: 0)]
-            visibleRoot.entries.append(entry)
+        let unreadable = try makeVariantData(of: original, password: "another password") {
+            $0.entries.append(KPEntry(title: "Only Copy Of This Passkey"))
         }
-        try seedPendingSave(diverged, for: reference)
+        try seedPendingSave(unreadable, for: reference)
         let vm = DatabaseViewModel(databaseReference: reference)
         await vm.unlock(password: fixturePassword)
         let retainedURL = try XCTUnwrap(
-            DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == diverged }
+            DatabaseListStore.recentBackups(for: reference).first { (try? Data(contentsOf: $0)) == unreadable }
         )
 
         for index in 1...6 {
@@ -1726,8 +1741,7 @@ final class PendingLocalSaveTests: XCTestCase {
         )
         let backups = DatabaseListStore.recentBackups(for: reference)
         XCTAssertEqual(backups.filter { DatabaseListStore.isRetainedBackup($0) == false }.count, 5, "Ordinary backups still rotate")
-        XCTAssertEqual(try Data(contentsOf: retainedURL), diverged)
-        XCTAssertTrue(try entryTitles(in: try Data(contentsOf: retainedURL)).contains("Only Copy Of This Passkey"))
+        XCTAssertEqual(try Data(contentsOf: retainedURL), unreadable)
     }
 
     func testAPendingSaveWaitsForUnsavedEditsAndIsMergedByTheSaveThatWritesThem() async throws {
@@ -2091,7 +2105,8 @@ final class PendingLocalSaveTests: XCTestCase {
             meta: KPMeta(
                 recycleBin: rootGroup.recycleBinUUID.map { .group($0) }
             ),
-            sessionKey: try XCTUnwrap(viewModel.sessionKey)
+            sessionKey: try XCTUnwrap(viewModel.sessionKey),
+            binaryPoolFields: viewModel.binaryPool?.rawFields
         )
         return try cleanDraft.apply(
             .createEntry(
@@ -2106,6 +2121,7 @@ final class PendingLocalSaveTests: XCTestCase {
     private func makeVariantData(
         of data: Data,
         binaryPoolFields: [Data]? = nil,
+        password: String? = nil,
         mutate: (KPGroup) -> Void
     ) throws -> Data {
         let compositeKey = try KDBXCrypto.compositeKey(password: fixturePassword, keyFileData: nil)
@@ -2128,7 +2144,7 @@ final class PendingLocalSaveTests: XCTestCase {
         return try KDBXWriter.write(
             rootGroup: parsed.rootGroup,
             meta: parsed.meta,
-            compositeKey: compositeKey,
+            compositeKey: try password.map { try KDBXCrypto.compositeKey(password: $0, keyFileData: nil) } ?? compositeKey,
             header: header,
             sessionKey: sessionKey,
             kdfPolicy: .mainApp

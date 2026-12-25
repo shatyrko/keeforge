@@ -116,6 +116,7 @@ struct EntryVersionComparison: Equatable {
         let period: Int
         let digits: Int
         let algorithm: TOTPAlgorithm
+        let encoder: TOTPEncoder
     }
 
     private static func plaintext(of value: EncryptedValue, _ key: SymmetricKey) -> Data? {
@@ -126,7 +127,7 @@ struct EntryVersionComparison: Equatable {
         entry.totpConfig.map {
             VerificationCode(secret: plaintext(of: $0.secret, key),
                              decodedSecret: $0.decodedSecret.flatMap { plaintext(of: $0, key) },
-                             period: $0.period, digits: $0.digits, algorithm: $0.algorithm)
+                             period: $0.period, digits: $0.digits, algorithm: $0.algorithm, encoder: $0.encoder)
         }
     }
 

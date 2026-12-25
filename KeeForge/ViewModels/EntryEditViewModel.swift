@@ -89,6 +89,7 @@ final class EntryEditViewModel {
         var totpPeriod: Int
         var totpDigits: Int
         var totpAlgorithm: TOTPAlgorithm
+        var totpEncoder: TOTPEncoder
         var enrolledOTPAuthURI: String?
         var expiry: Date?
         var attachments: [Attachment]
@@ -131,6 +132,8 @@ final class EntryEditViewModel {
     var totpPeriod: Int
     var totpDigits: Int
     var totpAlgorithm: TOTPAlgorithm
+    /// Whether the code is a Steam one. Only a setup link or removing the code changes it.
+    private(set) var totpEncoder: TOTPEncoder
     /// The entry's attachments in file order, new files appended.
     private(set) var attachments: [Attachment]
     /// The verbatim `otpauth://` URI this editing session enrolled from, nil
@@ -151,7 +154,7 @@ final class EntryEditViewModel {
     let protectedStandardFields: Set<ProtectedStandardField>
     private let originalSnapshot: Snapshot
     private let decodedTOTPSecret: Data?
-    private let keeOTPSource: KeeOTPSource?
+    private var keeOTPSource: KeeOTPSource?
     /// The database's distinct tags as of the moment the editor opened, already
     /// in display order. A snapshot on purpose: the editor is modal over a
     /// stable tree, so the strip does not chase concurrent external changes —
@@ -186,6 +189,7 @@ final class EntryEditViewModel {
         totpPeriod: Int = 30,
         totpDigits: Int = 6,
         totpAlgorithm: TOTPAlgorithm = .sha1,
+        totpEncoder: TOTPEncoder = .decimal,
         expiryTime: Date? = nil,
         attachments: [KPAttachment] = [],
         passkeyCredential: PasskeyCredential? = nil,
@@ -215,6 +219,7 @@ final class EntryEditViewModel {
         self.totpPeriod = totpPeriod
         self.totpDigits = totpDigits
         self.totpAlgorithm = totpAlgorithm
+        self.totpEncoder = totpEncoder
         self.expires = expiryTime != nil
         // KeePass 2.x parity: without a changed date, turning Expires on expires the entry.
         self.expiryDate = expiryTime ?? Calendar.current.startOfDay(for: .now)
@@ -243,6 +248,7 @@ final class EntryEditViewModel {
                 totpPeriod: 30,
                 totpDigits: 6,
                 totpAlgorithm: .sha1,
+                totpEncoder: .decimal,
                 enrolledOTPAuthURI: nil,
                 expiry: nil,
                 attachments: []
@@ -261,6 +267,7 @@ final class EntryEditViewModel {
                 totpPeriod: totpPeriod,
                 totpDigits: totpDigits,
                 totpAlgorithm: totpAlgorithm,
+                totpEncoder: totpEncoder,
                 enrolledOTPAuthURI: nil,
                 expiry: expiryTime,
                 attachments: seededAttachments
@@ -323,6 +330,7 @@ final class EntryEditViewModel {
             totpPeriod: entry.totpConfig?.period ?? 30,
             totpDigits: entry.totpConfig?.digits ?? 6,
             totpAlgorithm: entry.totpConfig?.algorithm ?? .sha1,
+            totpEncoder: entry.totpConfig?.encoder ?? .decimal,
             expiryTime: entry.enabledExpiryTime,
             attachments: entry.attachments,
             passkeyCredential: entry.passkeyCredential,
@@ -366,6 +374,7 @@ final class EntryEditViewModel {
             totpPeriod: entry.totpConfig?.period ?? 30,
             totpDigits: entry.totpConfig?.digits ?? 6,
             totpAlgorithm: entry.totpConfig?.algorithm ?? .sha1,
+            totpEncoder: entry.totpConfig?.encoder ?? .decimal,
             isSeededFromExistingEntry: true
         )
     }
@@ -454,8 +463,10 @@ final class EntryEditViewModel {
 
     /// The digit counts this entry can actually store: a KeeOTP-sourced entry
     /// keeps its legacy query, whose `size` the parser only accepts as 6 or 8.
+    /// A Steam code always has five characters.
     var supportedTOTPDigits: [Int] {
-        keeOTPSource == nil ? [6, 7, 8] : [6, 8]
+        if totpEncoder == .steam { return [TOTPEncoder.steamCodeLength] }
+        return keeOTPSource == nil ? [6, 7, 8] : [6, 8]
     }
 
     /// KeeOTP edits outside its supported digit counts would revert to the
@@ -499,7 +510,8 @@ final class EntryEditViewModel {
                   keeOTPSource: configuration.keeOTPSource,
                   period: configuration.period,
                   digits: configuration.digits,
-                  algorithm: configuration.algorithm
+                  algorithm: configuration.algorithm,
+                  encoder: configuration.encoder
               ),
               let parameters = TOTPGenerator.parameters(for: config, sessionKey: key) else { return nil }
         return TOTPPreview(parameters: parameters)
@@ -638,6 +650,9 @@ final class EntryEditViewModel {
         totpPeriod = uri.period
         totpDigits = uri.digits
         totpAlgorithm = uri.algorithm
+        totpEncoder = uri.encoder
+        // A KeeOTP query cannot mark a Steam code, so the link takes its place.
+        if uri.encoder == .steam { keeOTPSource = nil }
         enrolledOTPAuthURI = keeOTPSource == nil ? uri.rawURI : nil
     }
 
@@ -672,7 +687,13 @@ final class EntryEditViewModel {
     func applySetupInput(_ text: String) -> OTPAuthURIError? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.isEmpty == false else { return nil }
-        if URLComponents(string: trimmed)?.scheme != nil {
+        if let link = URLComponents(string: trimmed), let scheme = link.scheme {
+            // Bitwarden and Strongbox show a Steam key as `steam://KEY`.
+            if scheme.lowercased() == "steam", let key = Base32.decode(String(trimmed.dropFirst("steam://".count))), !key.isEmpty {
+                return applySetupLink(OTPAuthURI.string(
+                    secret: Base32.encode(key), issuer: "Steam", accountName: "", encoder: .steam
+                ))
+            }
             return applySetupLink(trimmed)
         }
         let compact = String(trimmed.unicodeScalars.filter { CharacterSet.whitespacesAndNewlines.contains($0) == false })
@@ -702,6 +723,7 @@ final class EntryEditViewModel {
         totpPeriod = 30
         totpDigits = 6
         totpAlgorithm = .sha1
+        totpEncoder = .decimal
     }
 
     /// Appends a file as a new attachment. KeePassXC keys an entry's
@@ -902,6 +924,7 @@ final class EntryEditViewModel {
             totpPeriod: totpPeriod,
             totpDigits: totpDigits,
             totpAlgorithm: totpAlgorithm,
+            totpEncoder: totpEncoder,
             enrolledOTPAuthURI: enrolledOTPAuthURI,
             expiry: expires ? expiryDate : nil,
             attachments: attachments
@@ -1012,6 +1035,7 @@ final class EntryEditViewModel {
             period: totpPeriod,
             digits: totpDigits,
             algorithm: totpAlgorithm,
+            encoder: totpEncoder,
             otpauthURI: enrolledURI
         )
     }

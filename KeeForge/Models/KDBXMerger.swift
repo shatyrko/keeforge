@@ -727,6 +727,7 @@ extension KDBXMerger {
                 guard left.period == right.period,
                       left.digits == right.digits,
                       left.algorithm == right.algorithm,
+                      left.encoder == right.encoder,
                       left.keeOTPSource == right.keeOTPSource,
                       left.keePassSecretField == right.keePassSecretField
                 else { return false }

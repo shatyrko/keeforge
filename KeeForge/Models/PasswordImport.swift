@@ -250,6 +250,7 @@ enum ApplePasswordsCSVImporter {
                     period: uri.period,
                     digits: uri.digits,
                     algorithm: uri.algorithm,
+                    encoder: uri.encoder,
                     otpauthURI: uri.rawURI
                 )
             } else {

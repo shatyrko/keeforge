@@ -115,6 +115,16 @@ final class TOTPTests: XCTestCase {
         XCTAssertEqual(defaults.algorithm, .sha1)
     }
 
+    /// Known answers from a separate Python implementation, matching `keepassxc-cli show -t`.
+    func testSteamCodes() throws {
+        let secret = try XCTUnwrap(Base32.decode("JBSWY3DPEHPK3PXP"))
+        let parameters = try XCTUnwrap(TOTPParameters(secret: secret, digits: 8, encoder: .steam))
+        XCTAssertEqual(parameters.digits, 5)
+        for (time, code) in [(59, "2YXGV"), (1_111_111_109, "CWDGV"), (1_234_567_890, "K8G5W"), (2_000_000_000, "HNCVQ")] {
+            XCTAssertEqual(TOTP.code(for: parameters, at: Date(timeIntervalSince1970: TimeInterval(time))), code)
+        }
+    }
+
     func testDatesBefore1970UseTheFirstTimeStep() throws {
         let parameters = try parameters(Self.rfc4226Secret)
 

@@ -2027,7 +2027,8 @@ final class CredentialProviderCoordinator {
                 keeOTPSource: config.keeOTPSource,
                 period: config.period,
                 digits: config.digits,
-                algorithm: config.algorithm
+                algorithm: config.algorithm,
+                encoder: config.encoder
             )
         }
 

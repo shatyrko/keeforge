@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+- Steam verification codes show as Steam's five letters and digits, everywhere a code is shown, copied or filled, and survive editing the entry. Set one up by pasting an `otpauth://` link with `encoder=steam` or a `steam://` key.
+
 ### Fixes
 
 - Fix a Mac App Group path comparison that could block database saves or recovery.
